@@ -21,6 +21,8 @@ export default class GameScene extends Phaser.Scene {
     this.dKey      = this.input.keyboard.addKey('D');
     this.spaceKey  = this.input.keyboard.addKey('SPACE');
     this.spaceKey.on('down', () => this.activateSuperpower());
+    this.pKey = this.input.keyboard.addKey('P');
+    this.pKey.on('down', () => this._togglePause());
 
     // Touch input
     this.touchStart = null;
@@ -42,6 +44,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.msgTid      = null;
     this.pigFreedTid = null;
+    this.paused      = false;
 
     // Draw custom canvas content after Phaser's own render step clears the canvas
     this.events.on('render', () => {
@@ -55,6 +58,8 @@ export default class GameScene extends Phaser.Scene {
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.1);
     const t  = time / 1000;
+
+    if (this.paused) return;
 
     if (this.phase === 'playing') {
       this._handleInput(dt);
@@ -82,6 +87,7 @@ export default class GameScene extends Phaser.Scene {
     this.day       = 1;
     this.dayTime   = 0;
     this.phase     = 'playing';
+    this.paused    = false;
     this.babies    = 0;
     this.nirvanaTick = 0;
     this.butcherTimer = 0.25 * YEAR_DAYS * DAY_LEN + 3;
@@ -122,6 +128,12 @@ export default class GameScene extends Phaser.Scene {
 
   _diff() {
     return window.__hhDifficulty || 'medium';
+  }
+
+  _togglePause() {
+    if (this.phase !== 'playing') return;
+    this.paused = !this.paused;
+    this.showMsg(this.paused ? '⏸ Paused — press P to resume' : '▶ Resumed', this.paused ? 99999 : 1500);
   }
 
   _selectLifeEvents() {
@@ -298,10 +310,13 @@ export default class GameScene extends Phaser.Scene {
 
     const hpFill = document.getElementById('happyFill');
     if (hpFill) hpFill.style.width = (this.happy / this.maxHappy * 100) + '%';
-    const sMood = document.getElementById('sMood');
-    if (sMood) sMood.textContent = this.maxHappy < 100
+    const happyVal = document.getElementById('happyVal');
+    const happyTxt = this.maxHappy < 100
       ? `${Math.round(this.happy)}/${Math.round(this.maxHappy)}`
       : Math.round(this.happy);
+    if (happyVal) happyVal.textContent = happyTxt;
+    const sMood = document.getElementById('sMood');
+    if (sMood) sMood.textContent = happyTxt;
 
     const pp = (1 - this.sp.cd / this.sp.maxCd) * 100;
     const pFill = document.getElementById('powerFill');
@@ -425,7 +440,7 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    const spd = this._butcherSpeed() * 0.75;
+    const spd = this._butcherSpeed();
     for (let i = this.farmers.length - 1; i >= 0; i--) {
       const f = this.farmers[i];
       f.wt += dt;
@@ -824,6 +839,19 @@ export default class GameScene extends Phaser.Scene {
       const a = Math.min(0.4, this.nirvanaTick * 0.07);
       ctx.fillStyle = `rgba(255,220,80,${a})`; ctx.fillRect(0, 0, W, H);
     }
+
+    if (this.paused) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,248,231,0.95)';
+      ctx.font = 'bold 36px Nunito,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⏸ PAUSED', W / 2, H / 2 - 10);
+      ctx.font = '14px Nunito,sans-serif';
+      ctx.fillStyle = '#C4A87A';
+      ctx.fillText('Press P to resume', W / 2, H / 2 + 20);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
   }
 
   _drawGrass(ctx) {
@@ -905,10 +933,29 @@ export default class GameScene extends Phaser.Scene {
     // Eyes
     ctx.fillStyle = '#2A1A0A';
     [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-    // Baby bubble
+    // Baby bubble (chasing) or carried piglet + rope (fleeing)
     if (!flee) {
       ctx.fillStyle = 'rgba(255,100,180,.85)'; ctx.beginPath(); ctx.arc(x + 11, y - 20, 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👶', x + 11, y - 18); ctx.textAlign = 'left';
+    } else {
+      // Rope from farmer hand to piglet
+      const px = x + 18, py = y + 4;
+      ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x + 11, y + 8);
+      ctx.bezierCurveTo(x + 14, y + 10, px - 4, py - 2, px, py); ctx.stroke();
+      // Small piglet body
+      ctx.fillStyle = '#FFB6D6'; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FF8BB5'; ctx.beginPath(); ctx.arc(px + 2, py + 2, 4, 0, Math.PI * 2); ctx.fill();
+      // Piglet ears
+      [[px - 4, py - 5], [px + 4, py - 5]].forEach(([ex, ey]) => {
+        ctx.fillStyle = '#FFB6D6'; ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill();
+      });
+      // Piglet snout
+      ctx.fillStyle = '#F06292'; ctx.beginPath(); ctx.ellipse(px, py + 3, 3, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Piglet eyes
+      ctx.fillStyle = '#3E2723';
+      [[px - 2, py - 1], [px + 2, py - 1]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1, 0, Math.PI * 2); ctx.fill(); });
     }
     ctx.restore();
   }
