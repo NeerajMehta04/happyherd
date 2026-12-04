@@ -440,7 +440,7 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    const spd = this._butcherSpeed();
+    const spd = this._butcherSpeed() * (this._diff() === 'easy' ? 1.2 : 1.0);
     for (let i = this.farmers.length - 1; i >= 0; i--) {
       const f = this.farmers[i];
       f.wt += dt;
