@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Happy Herd</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap">
+  <style>
+    :root { --bg:#1C1206; --panel:#2E1D08; --fence:#8B5E3C; --accent:#FFD166; --text:#FFF8E7; --dim:#C4A87A; --bar-bg:#180900; color-scheme:light }
+    *     { box-sizing:border-box; margin:0; padding:0 }
+    body  { background:var(--bg); color:var(--text); font-family:'Nunito',sans-serif; display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); gap:7px }
+
+    header { width:100%; max-width:520px; display:flex; align-items:center; justify-content:space-between }
+    .logo  { font-size:1.4rem; font-weight:900; letter-spacing:-.02em; color:var(--accent) }
+    .logo span { color:var(--text) }
+    .hdr-right { display:flex; align-items:center; gap:7px }
+    .gender-pill { font-size:.68rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--panel) }
+    .gender-pill.male   { color:#60A5FA }
+    .gender-pill.female { color:#F472B6 }
+    .day-pill { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); background:var(--panel); padding:3px 10px; border-radius:999px }
+
+    .diff-row { width:100%; max-width:520px; display:flex; gap:6px }
+    .diff-btn { flex:1; padding:6px 4px; font-family:'Nunito',sans-serif; font-size:.72rem; font-weight:700; border:2px solid var(--panel); border-radius:9px; background:var(--panel); color:var(--dim); cursor:pointer; transition:all .15s }
+    .diff-btn.active     { border-color:var(--accent); color:var(--accent); background:#3D2910 }
+    .diff-btn:hover:not(.active) { border-color:var(--dim) }
+
+    .needs    { width:100%; max-width:520px; background:var(--panel); border-radius:14px; padding:9px 14px; display:flex; flex-direction:column; gap:6px }
+    .need-row { display:flex; align-items:center; gap:9px }
+    .need-icon { font-size:.9rem; width:20px; text-align:center }
+    .need-lbl  { font-size:.6rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); width:50px }
+    .need-track { flex:1; height:8px; background:var(--bar-bg); border-radius:999px; overflow:hidden }
+    .need-fill  { height:100%; border-radius:999px; transition:width .2s,background .4s }
+    .hunger-fill { background:linear-gradient(90deg,#E55D00,#F97316,#FFAD3B) }
+    .happy-fill  { background:linear-gradient(90deg,#FBBF24,#34D399) }
+    .life-fill   { background:linear-gradient(90deg,#16A34A,#22C55E) }
+    .age-fill    { background:linear-gradient(90deg,#34D399,#FBBF24 50%,#F97316 75%,#DC2626) }
+    .need-val    { font-size:.6rem; font-weight:700; color:var(--dim); width:36px; text-align:right }
+    .age-wrap  { flex:1; position:relative }
+    .age-track { width:100%; height:8px; background:var(--bar-bg); border-radius:999px; overflow:hidden }
+    .age-ms    { position:absolute; top:-2px; width:2px; height:12px; background:rgba(255,255,255,.25); transform:translateX(-50%); pointer-events:none }
+
+    .game-wrap { width:100%; max-width:520px; aspect-ratio:1; border-radius:18px; overflow:hidden; border:4px solid var(--fence); position:relative; box-shadow:0 8px 32px rgba(0,0,0,.5) }
+    #game-container { width:100%; height:100% }
+    #game-container canvas { display:block; width:100%; height:100% }
+
+    .msg-banner { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.72); color:#fff; font-family:'Nunito',sans-serif; font-size:.78rem; font-weight:700; padding:4px 14px; border-radius:999px; white-space:nowrap; opacity:0; transition:opacity .3s; pointer-events:none; z-index:3; max-width:94% }
+    #visitorHint { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:rgba(20,8,2,.9); border:1.5px solid #FFD166; border-radius:10px; padding:5px 13px; font-size:.68rem; font-weight:700; color:#FFF8E7; white-space:nowrap; opacity:0; transition:opacity .3s; pointer-events:none; z-index:4; max-width:94% }
+    #visitorHint.show { opacity:1 }
+    #pigFreedPopup { position:absolute; bottom:48px; left:50%; transform:translateX(-50%) translateY(0); background:linear-gradient(135deg,#1a4d10,#2E6B1E); border:2px solid #FFD166; border-radius:12px; padding:7px 14px; font-size:.72rem; font-weight:700; color:#FFF8E7; opacity:0; transition:opacity .4s,transform .4s; pointer-events:none; text-align:center; max-width:270px; z-index:4; line-height:1.4 }
+    #pigFreedPopup.show { opacity:1; transform:translateX(-50%) translateY(-8px) }
+    #farmCounter { position:absolute; top:8px; right:10px; background:rgba(10,5,2,.75); border:1px solid var(--fence); border-radius:8px; padding:4px 9px; font-size:.63rem; font-weight:700; color:var(--dim); z-index:4; pointer-events:none }
+
+    .power-row { width:100%; max-width:520px; background:var(--panel); border-radius:10px; padding:7px 14px; display:flex; align-items:center; gap:9px }
+    .power-lbl   { font-size:.6rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); width:62px }
+    .power-track { flex:1; height:8px; background:var(--bar-bg); border-radius:999px; overflow:hidden }
+    .power-fill  { height:100%; border-radius:999px; transition:width .1s; background:linear-gradient(90deg,#A78BFA,#FFD166) }
+    .power-hint  { font-size:.6rem; color:var(--dim); min-width:52px; text-align:right }
+    .power-ready { color:#FFD166; font-weight:700 }
+
+    .stats   { width:100%; max-width:520px; display:flex; gap:7px }
+    .stat    { flex:1; background:var(--panel); border-radius:12px; padding:7px 8px; text-align:center }
+    .stat-num { font-size:1.35rem; font-weight:900; color:var(--accent); line-height:1.1 }
+    .stat-lbl { font-size:.57rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); margin-top:1px }
+
+    .ctrl-hint { width:100%; max-width:520px; background:var(--panel); border-radius:10px; padding:7px 14px; font-size:.67rem; color:var(--dim); text-align:center; line-height:1.5 }
+    .ctrl-hint strong { color:var(--accent) }
+
+    /* Overlays */
+    .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; opacity:0; pointer-events:none; transition:opacity .6s; z-index:100; font-family:'Nunito',sans-serif; padding:24px }
+    .overlay.show { opacity:1; pointer-events:all }
+    .ov-go  { background:rgba(20,4,4,.93) }
+    .ov-nv  { background:rgba(10,8,2,.9) }
+    .overlay h1 { font-size:2.2rem; font-weight:900 }
+    .overlay p  { font-size:.9rem; color:var(--dim); max-width:300px; text-align:center; line-height:1.5 }
+    .ov-stats { display:flex; gap:20px; margin-top:4px }
+    .ov-stat  { text-align:center }
+    .ov-n { font-size:1.7rem; font-weight:900; color:var(--accent) }
+    .ov-l { font-size:.58rem; text-transform:uppercase; letter-spacing:.06em; color:var(--dim) }
+    .btn { margin-top:4px; padding:10px 28px; font-family:'Nunito',sans-serif; font-size:.95rem; font-weight:700; border:none; border-radius:999px; cursor:pointer; background:var(--accent); color:#1C1206; transition:transform .1s }
+    .btn:hover { transform:scale(1.05) }
+
+    /* Journal */
+    .ov-journal   { background:rgba(10,5,2,.96); overflow-y:auto; align-items:flex-start; justify-content:flex-start; padding:0 }
+    .journal-wrap { width:100%; max-width:480px; margin:0 auto; padding:22px 18px 36px }
+    .journal-title { font-size:1.5rem; font-weight:900; color:var(--accent); margin-bottom:3px }
+    .journal-sub   { font-size:.72rem; color:var(--dim); margin-bottom:14px; line-height:1.5 }
+    .j-stats { display:flex; gap:8px; margin-bottom:16px }
+    .j-stat  { flex:1; background:var(--panel); border-radius:9px; padding:7px; text-align:center }
+    .j-stat .n { font-size:1.1rem; font-weight:900; color:var(--accent) }
+    .j-stat .l { font-size:.56rem; text-transform:uppercase; letter-spacing:.06em; color:var(--dim) }
+    .pig-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:18px }
+    .pig-card { background:var(--panel); border-radius:9px; padding:8px 10px; border-left:3px solid #4B5563 }
+    .pig-card.freed { border-color:#34D399 }
+    .pig-card-name  { font-size:.76rem; font-weight:900; color:var(--dim) }
+    .pig-card.freed .pig-card-name { color:#34D399 }
+    .pig-card-story { font-size:.58rem; color:var(--dim); margin-top:2px; line-height:1.4 }
+    .pig-card-meta  { font-size:.54rem; color:#6B7280; margin-top:3px }
+    .j-btns { display:flex; gap:8px; flex-wrap:wrap }
+    .btn-j  { padding:9px 20px; font-family:'Nunito',sans-serif; font-size:.82rem; font-weight:700; border:none; border-radius:999px; cursor:pointer; transition:transform .1s }
+    .btn-j:hover { transform:scale(1.05) }
+    .btn-reincarnate { background:var(--accent); color:#1C1206 }
+    .btn-reset { background:var(--panel); color:var(--dim); border:1px solid var(--dim) }
+
+    /* True end */
+    .ov-true-end { background:rgba(0,20,5,.97) }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Happy<span>Herd</span></div>
+  <div class="hdr-right">
+    <div class="gender-pill female" id="genderPill">♀ Sow</div>
+    <div class="day-pill" id="dayPill">Year 0</div>
+  </div>
+</header>
+
+<div class="diff-row">
+  <button class="diff-btn"        data-d="easy"   onclick="setDiff('easy')">🌸 Easy</button>
+  <button class="diff-btn active" data-d="medium" onclick="setDiff('medium')">⚔️ Medium</button>
+  <button class="diff-btn"        data-d="hard"   onclick="setDiff('hard')">💀 Hard</button>
+</div>
+
+<div class="needs">
+  <div class="need-row">
+    <div class="need-icon">🌱</div>
+    <div class="need-lbl">Age</div>
+    <div class="age-wrap">
+      <div class="age-track"><div class="need-fill age-fill" id="ageFill" style="width:0%"></div></div>
+      <div class="age-ms" style="left:25%"></div>
+      <div class="age-ms" style="left:50%"></div>
+      <div class="age-ms" style="left:75%"></div>
+    </div>
+    <div class="need-val" id="ageVal">0</div>
+  </div>
+  <div class="need-row">
+    <div class="need-icon">❤️</div>
+    <div class="need-lbl">Life</div>
+    <div class="need-track"><div class="need-fill life-fill" id="lifeFill" style="width:100%"></div></div>
+    <div class="need-val" id="lifeVal">100</div>
+  </div>
+  <div class="need-row">
+    <div class="need-icon">🌿</div>
+    <div class="need-lbl">Hunger</div>
+    <div class="need-track"><div class="need-fill hunger-fill" id="hungerFill" style="width:100%"></div></div>
+  </div>
+  <div class="need-row">
+    <div class="need-icon">😊</div>
+    <div class="need-lbl">Happy</div>
+    <div class="need-track"><div class="need-fill happy-fill" id="happyFill" style="width:100%"></div></div>
+  </div>
+</div>
+
+<div class="game-wrap">
+  <div id="game-container"></div>
+  <div class="msg-banner" id="msg"></div>
+  <div id="visitorHint"></div>
+  <div id="pigFreedPopup"></div>
+  <div id="farmCounter">🐷 12 in captivity</div>
+</div>
+
+<div class="power-row">
+  <div class="need-icon">⚡</div>
+  <div class="power-lbl">Oink Blast</div>
+  <div class="power-track"><div class="power-fill" id="powerFill" style="width:100%"></div></div>
+  <div class="power-hint" id="powerHint"><span class="power-ready">SPACE ready!</span></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num" id="sFed">0</div><div class="stat-lbl">Fed</div></div>
+  <div class="stat"><div class="stat-num" id="sDay">1</div><div class="stat-lbl">Days</div></div>
+  <div class="stat"><div class="stat-num" id="sMood">100</div><div class="stat-lbl">Mood</div></div>
+  <div class="stat" id="sBabyStat"><div class="stat-num" id="sBabyNum">0</div><div class="stat-lbl">Taken 💔</div></div>
+</div>
+
+<div class="ctrl-hint">
+  <strong>WASD</strong>/arrows move &nbsp;·&nbsp; walk over <strong>food</strong> &nbsp;·&nbsp; <strong>SPACE</strong>/double-tap = Oink Blast &nbsp;·&nbsp; touch &amp; drag mobile
+</div>
+
+<!-- Game over -->
+<div class="overlay ov-go" id="overlayGO">
+  <div style="font-size:3rem">💀</div>
+  <h1 style="color:#EF4444">Life Ended</h1>
+  <p>The herd falls quiet… but the movement continues.</p>
+  <div class="ov-stats">
+    <div class="ov-stat"><div class="ov-n" id="goAge">0</div><div class="ov-l">Years</div></div>
+    <div class="ov-stat"><div class="ov-n" id="goFed">0</div><div class="ov-l">Fed</div></div>
+    <div class="ov-stat"><div class="ov-n" id="goDay">0</div><div class="ov-l">Days</div></div>
+  </div>
+  <button class="btn" onclick="showJournal()">📖 The Movement</button>
+</div>
+
+<!-- Nirvana -->
+<div class="overlay ov-nv" id="overlayNV">
+  <div style="font-size:4rem">🌸</div>
+  <h1 style="color:#FFD166">NIRVANA</h1>
+  <p style="color:var(--text)">Your pig lived a full <strong>20 years</strong> and has transcended.<br>The movement lives on.</p>
+  <div class="ov-stats">
+    <div class="ov-stat"><div class="ov-n" id="nvFed">0</div><div class="ov-l">Fed</div></div>
+    <div class="ov-stat"><div class="ov-n" id="nvDay">0</div><div class="ov-l">Days</div></div>
+  </div>
+  <button class="btn" onclick="showJournal()">📖 The Movement</button>
+</div>
+
+<!-- Movement Journal -->
+<div class="overlay ov-journal" id="overlayJournal">
+  <div class="journal-wrap">
+    <div class="journal-title">📖 The Movement</div>
+    <div class="journal-sub" id="jSub">Lives lived. Pigs freed. The struggle continues.</div>
+    <div class="j-stats">
+      <div class="j-stat"><div class="n" id="jLives">0</div><div class="l">Lives</div></div>
+      <div class="j-stat"><div class="n" id="jFreed">0</div><div class="l">Freed</div></div>
+      <div class="j-stat"><div class="n" id="jRemain">12</div><div class="l">Waiting</div></div>
+    </div>
+    <div class="pig-grid" id="jPigGrid"></div>
+    <div class="j-btns">
+      <button class="btn-j btn-reincarnate" onclick="reincarnate()">🌸 Reincarnate</button>
+      <button class="btn-j btn-reset"       onclick="resetProgress()">🔄 New Journey</button>
+    </div>
+  </div>
+</div>
+
+<!-- True ending -->
+<div class="overlay ov-true-end" id="overlayTrueEnd">
+  <div style="font-size:4rem">🌿</div>
+  <h1 style="color:#34D399;font-size:1.8rem;text-align:center">All 12 Pigs Free</h1>
+  <p style="color:#FFF8E7;max-width:320px;text-align:center;line-height:1.7">Because one pig lived its full life — again, and again — humanity finally listened.</p>
+  <p style="color:var(--dim);font-size:.8rem;max-width:300px;text-align:center;line-height:1.6;margin-top:8px">This is a story that could be true.<br>It isn't yet.</p>
+  <div style="margin-top:12px;text-align:center;font-size:.7rem;color:#34D399;font-weight:700">Real sanctuaries that make it possible:</div>
+  <div style="color:var(--dim);font-size:.65rem;text-align:center;line-height:1.9">Farm Sanctuary · The Gentle Barn<br>Edgar's Mission · Pigs Peace Sanctuary</div>
+  <button class="btn" onclick="resetProgress()" style="margin-top:12px;background:#34D399">🌱 Begin Again</button>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
