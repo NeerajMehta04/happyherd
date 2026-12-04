@@ -43,6 +43,12 @@ export default class GameScene extends Phaser.Scene {
     this.msgTid      = null;
     this.pigFreedTid = null;
 
+    // Draw custom canvas content after Phaser's own render step clears the canvas
+    this.events.on('render', () => {
+      const t = this.sys.game.loop.time / 1000;
+      this._render(t);
+    });
+
     this.initGame();
   }
 
@@ -56,8 +62,6 @@ export default class GameScene extends Phaser.Scene {
     } else if (this.phase === 'nirvana') {
       this._updateNirvana(dt, t);
     }
-
-    this._render(t);
   }
 
   // ─── Initialisation ───────────────────────────────────────────────────────
