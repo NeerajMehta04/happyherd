@@ -105,7 +105,7 @@ export default class GameScene extends Phaser.Scene {
     this.seqOrbs      = [];
     this.blastUsedThisVisit = false;
 
-    this._spawnFood(7);
+    this._spawnFood(DIFF[this._diff()].foodInit);
     this._selectLifeEvents();
     this._updateFarmCounter();
 
@@ -216,8 +216,8 @@ export default class GameScene extends Phaser.Scene {
       this.dayTime = 0;
       this.day++;
       document.getElementById('sDay') && (document.getElementById('sDay').textContent = this.day);
-      if (this.foods.length < 4) this._spawnFood(2);
-      else if (this.foods.length < 6) this._spawnFood(1);
+      if (this.foods.length < diff.foodLo) this._spawnFood(2);
+      else if (this.foods.length < diff.foodHi) this._spawnFood(1);
     }
 
     // Food collision
@@ -232,7 +232,7 @@ export default class GameScene extends Phaser.Scene {
         this._burst(fx, fy, golden ? '#FFD166' : f.type === 'apple' ? '#D92B1E' : '#F4821F', 5);
         this.showMsg(golden ? '✨ Golden food! +32' : f.type === 'apple' ? '🍎 Yummy! +32' : '🥕 Crunch! +32');
         this._notifyEatNearVisitor(fx, fy, !!golden);
-        if (this.foods.length < 4) this._spawnFood(1);
+        if (this.foods.length < diff.foodLo) this._spawnFood(1);
       }
     }
 
@@ -436,7 +436,7 @@ export default class GameScene extends Phaser.Scene {
     const diff = DIFF[this._diff()];
     if (this.age >= FARMER_SPAWN_MIN_AGE) {
       this.farmerTimer -= dt;
-      if (this.farmers.filter(f => f.state !== 'done').length < 1 && this.farmerTimer <= 0) {
+      if (this.farmers.filter(f => f.state !== 'done').length < diff.maxFarmers && this.farmerTimer <= 0) {
         if (this.age < FARMER_SPAWN_MAX_AGE || Math.random() < 0.15) this._spawnFarmer();
         this.farmerTimer = this.age < FARMER_SPAWN_MAX_AGE
           ? diff.respawn * 0.9
