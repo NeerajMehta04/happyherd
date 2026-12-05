@@ -525,6 +525,7 @@ export default class GameScene extends Phaser.Scene {
       const d = Math.hypot(this.player.x - f.x, this.player.y - f.y);
       if (d < 145 && f.state === 'chasing') {
         f.state = 'fleeing';
+        f.stunned = true;
         const dx = f.x - this.player.x, dy = f.y - this.player.y, dist = Math.hypot(dx, dy) || 1;
         f.fleeVx = (dx / dist) * 185 + (Math.random() - 0.5) * 40;
         f.fleeVy = (dy / dist) * 185 + (Math.random() - 0.5) * 40;
@@ -937,12 +938,27 @@ export default class GameScene extends Phaser.Scene {
     // Eyes
     ctx.fillStyle = '#2A1A0A';
     [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-    // Baby bubble (chasing) or carried piglet + rope (fleeing)
+    // Baby bubble (chasing), dizzy stars (Oink Blasted), or piglet on rope (caught)
     if (!flee) {
       ctx.fillStyle = 'rgba(255,100,180,.85)'; ctx.beginPath(); ctx.arc(x + 11, y - 20, 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👶', x + 11, y - 18); ctx.textAlign = 'left';
+    } else if (f.stunned) {
+      // Dizzy spinning stars — Oink Blasted, no baby taken
+      const cols = ['#FFD166', '#A78BFA', '#FFD166'];
+      for (let i = 0; i < 3; i++) {
+        const angle = (t * 5) + (i / 3) * Math.PI * 2;
+        const sx = x + Math.cos(angle) * 13;
+        const sy = (y - 23) + Math.sin(angle) * 5;
+        ctx.fillStyle = cols[i];
+        ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('★', sx, sy);
+      }
+      // × dizzy eyes
+      ctx.fillStyle = '#2A1A0A'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('×', x - 4, y - 7); ctx.fillText('×', x + 4, y - 7);
+      ctx.textAlign = 'left';
     } else {
-      // Rope from farmer hand to piglet
+      // Rope from farmer hand to piglet (caught a baby)
       const px = x + 18, py = y + 4;
       ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x + 11, y + 8);
