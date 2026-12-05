@@ -586,7 +586,8 @@ export default class GameScene extends Phaser.Scene {
       });
     }
 
-    this._showVisitorHint(ev.hint);
+    const _vCols = { 'child-bond': '#60A5FA', 'photographer': '#F472B6', 'scientist': '#A78BFA', 'journalist': '#FCD34D', 'chef': '#86EFAC', 'tech-founder': '#67E8F9', 'lawyer': '#C4B5FD', 'sanctuary-founder': '#86EFAC', 'author': '#FCA5A5', 'politician': '#60A5FA', 'butcher-redemption': '#EF4444', 'news-crew': '#FCD34D' };
+    this._showVisitorHint(ev.hint, ev.label, _vCols[ev.id] || '#FFD166');
     this.showMsg(`👤 ${ev.label} appeared! ${ev.hint}`, 5000);
     if (ev.action === 'alive') setTimeout(() => this.succeedEvent(), 500);
   }
@@ -614,6 +615,15 @@ export default class GameScene extends Phaser.Scene {
 
     v.timer -= dt;
     if (v.timer <= 0) { v.ev.triggered = false; v.ev.done = false; this._failEvent(); return; }
+
+    // Update quest card ring + seconds
+    if (v.ev.action !== 'alive') {
+      const frac = Math.max(0, v.timer / (v.maxTimer || 15));
+      const ring = document.getElementById('qRing');
+      const secs = document.getElementById('qSecs');
+      if (ring) ring.setAttribute('stroke-dasharray', (frac * 69.1).toFixed(2) + ' 69.1');
+      if (secs) secs.textContent = Math.ceil(v.timer) + 's';
+    }
 
     const { ev } = v;
     const dist = Math.hypot(this.player.x - v.x, this.player.y - v.y);
@@ -733,9 +743,23 @@ export default class GameScene extends Phaser.Scene {
     if (el) el.textContent = r > 0 ? `🐷 ${r} in captivity` : '🌿 Farm is a sanctuary!';
   }
 
-  _showVisitorHint(text) {
+  _showVisitorHint(text, label, color) {
     const el = document.getElementById('visitorHint');
-    if (el) { el.textContent = text; el.classList.add('show'); }
+    if (!el) return;
+    const c = color || '#FFD166';
+    const bar = document.getElementById('qBar');
+    const dot = document.getElementById('qDot');
+    const name = document.getElementById('qName');
+    const hint = document.getElementById('qHint');
+    const ring = document.getElementById('qRing');
+    const secs = document.getElementById('qSecs');
+    if (bar)  bar.style.background = c;
+    if (dot)  dot.style.background = c;
+    if (name) name.textContent = (label || '').toUpperCase();
+    if (hint) hint.textContent = text;
+    if (ring) { ring.style.stroke = c; ring.setAttribute('stroke-dasharray', '69.1 69.1'); }
+    if (secs) secs.textContent = '15s';
+    el.classList.add('show');
   }
 
   _hideVisitorHint() {
