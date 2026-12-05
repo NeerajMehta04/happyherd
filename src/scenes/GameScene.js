@@ -437,7 +437,13 @@ export default class GameScene extends Phaser.Scene {
     if (this.age >= FARMER_SPAWN_MIN_AGE) {
       this.farmerTimer -= dt;
       if (this.farmers.filter(f => f.state !== 'done').length < diff.maxFarmers && this.farmerTimer <= 0) {
-        if (this.age < FARMER_SPAWN_MAX_AGE || Math.random() < 0.15) this._spawnFarmer();
+        if (this.age < FARMER_SPAWN_MAX_AGE || Math.random() < 0.15) {
+          this._spawnFarmer();
+          if (this.age < FARMER_SPAWN_MAX_AGE && Math.random() < diff.raidChance) {
+            this._spawnButcher();
+            this.showMsg('⚠️ Raiding party!', 2000);
+          }
+        }
         this.farmerTimer = this.age < FARMER_SPAWN_MAX_AGE
           ? diff.respawn * 0.9
           : diff.respawn * 5;

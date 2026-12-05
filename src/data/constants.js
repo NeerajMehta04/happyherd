@@ -14,9 +14,9 @@ export const DAY_LEN = 30;
 export const YEAR_DAYS = 1;
 
 export const DIFF = {
-  easy:   { spdMult: 0.5, cd: 8,  respawn: 20, maxDmg: 8,  maxFarmers: 1, foodInit: 7, foodLo: 4, foodHi: 6 },
-  medium: { spdMult: 0.5, cd: 15, respawn: 12, maxDmg: 15, maxFarmers: 2, foodInit: 5, foodLo: 3, foodHi: 5 },
-  hard:   { spdMult: 0.5, cd: 22, respawn: 7,  maxDmg: 22, maxFarmers: 3, foodInit: 4, foodLo: 2, foodHi: 4 },
+  easy:   { spdMult: 0.5, cd: 8,  respawn: 20, maxDmg: 8,  maxFarmers: 1, foodInit: 7, foodLo: 4, foodHi: 6, raidChance: 0.12 },
+  medium: { spdMult: 0.5, cd: 15, respawn: 12, maxDmg: 15, maxFarmers: 2, foodInit: 5, foodLo: 3, foodHi: 5, raidChance: 0.25 },
+  hard:   { spdMult: 0.5, cd: 22, respawn: 7,  maxDmg: 22, maxFarmers: 3, foodInit: 4, foodLo: 2, foodHi: 4, raidChance: 0.45 },
 };
 
 export const TREES = [
