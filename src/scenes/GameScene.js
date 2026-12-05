@@ -130,6 +130,15 @@ export default class GameScene extends Phaser.Scene {
     return window.__hhDifficulty || 'medium';
   }
 
+  _ageLabel(age, long) {
+    let yrs = Math.floor(age);
+    let mos = Math.round((age - yrs) * 12);
+    if (mos === 12) { yrs++; mos = 0; }
+    if (yrs === 0)  return long ? `${mos} mo`      : `${mos}m`;
+    if (mos === 0)  return long ? `Year ${yrs}`    : `${yrs}y`;
+    return long ? `Year ${yrs}, ${mos}mo` : `${yrs}y ${mos}m`;
+  }
+
   _togglePause() {
     if (this.phase !== 'playing') return;
     this.paused = !this.paused;
@@ -303,10 +312,10 @@ export default class GameScene extends Phaser.Scene {
     const ageFill = document.getElementById('ageFill');
     if (ageFill) ageFill.style.width = (this.age / 20 * 100) + '%';
     const ageVal = document.getElementById('ageVal');
-    if (ageVal) ageVal.textContent = this.age < 1 ? `${Math.round(this.age * 12)}m` : Math.floor(this.age);
+    if (ageVal) ageVal.textContent = this._ageLabel(this.age, false);
 
     const dp = document.getElementById('dayPill');
-    if (dp) dp.textContent = this.age < 1 ? `${Math.round(this.age * 12)} mo` : `Year ${Math.floor(this.age)}`;
+    if (dp) dp.textContent = this._ageLabel(this.age, true);
 
     const hpFill = document.getElementById('happyFill');
     if (hpFill) hpFill.style.width = (this.happy / this.maxHappy * 100) + '%';
