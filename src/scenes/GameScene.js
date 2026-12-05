@@ -133,7 +133,9 @@ export default class GameScene extends Phaser.Scene {
   _togglePause() {
     if (this.phase !== 'playing') return;
     this.paused = !this.paused;
-    this.showMsg(this.paused ? '⏸ Paused — press P to resume' : '▶ Resumed', this.paused ? 99999 : 1500);
+    const btn = document.getElementById('pauseBtn');
+    if (btn) btn.textContent = this.paused ? '▶' : '⏸';
+    this.showMsg(this.paused ? '⏸ Paused — tap ▶ or press P to resume' : '▶ Resumed', this.paused ? 99999 : 1500);
   }
 
   _selectLifeEvents() {
@@ -325,6 +327,8 @@ export default class GameScene extends Phaser.Scene {
     if (pHint) pHint.innerHTML = this.sp.cd <= 0
       ? '<span class="power-ready">SPACE ready!</span>'
       : `${this.sp.cd.toFixed(1)}s`;
+    const oinkBtn = document.getElementById('oinkBtn');
+    if (oinkBtn) oinkBtn.disabled = this.sp.cd > 0;
   }
 
   // ─── Spawning ─────────────────────────────────────────────────────────────
