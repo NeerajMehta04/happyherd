@@ -368,7 +368,7 @@ export default class GameScene extends Phaser.Scene {
     else if (e === 1) { fx = W - m; fy = m + Math.random() * (H - m * 2); }
     else if (e === 2) { fx = m + Math.random() * (W - m * 2); fy = H - m; }
     else              { fx = m; fy = m + Math.random() * (H - m * 2); }
-    this.farmers.push({ x: fx, y: fy, r: 14, state: 'chasing', cooldown: 0, wt: 0, fleeVx: 0, fleeVy: 0 });
+    this.farmers.push({ x: fx, y: fy, r: 14, state: 'chasing', cooldown: 0, wt: 0, fleeVx: 0, fleeVy: 0, caughtBaby: false, blasted: false });
   }
 
   // ─── Entity updates ───────────────────────────────────────────────────────
@@ -468,6 +468,7 @@ export default class GameScene extends Phaser.Scene {
             document.getElementById('sBabyNum') && (document.getElementById('sBabyNum').textContent = this.babies);
             this._burst(this.player.x, this.player.y - 20, '#F472B6', 14);
             this.showMsg('😢 Baby taken away… she won\'t forget.', 3500);
+            f.caughtBaby = true;
             f.state = 'fleeing';
             const ex = f.x - this.player.x, ey = f.y - this.player.y, ed = Math.hypot(ex, ey) || 1;
             f.fleeVx = (ex / ed) * 185 + (Math.random() - 0.5) * 40;
@@ -512,7 +513,7 @@ export default class GameScene extends Phaser.Scene {
     this.sp.cd = diff.cd; this.sp.maxCd = diff.cd;
     this.sp.flashR = 5; this.sp.flashA = 1.0;
     this._notifyBlastNearVisitor();
-    let n = 0;
+    let nButcher = 0, nFarmer = 0;
 
     this.butchers.forEach(b => {
       const d = Math.hypot(this.player.x - b.x, this.player.y - b.y);
@@ -522,7 +523,7 @@ export default class GameScene extends Phaser.Scene {
         b.fleeVx = (dx / dist) * 185 + (Math.random() - 0.5) * 40;
         b.fleeVy = (dy / dist) * 185 + (Math.random() - 0.5) * 40;
         this._burst(b.x, b.y, '#B0BEC5', 10); this._burst(b.x, b.y, '#FFD166', 5);
-        n++;
+        nButcher++;
       }
     });
 
@@ -530,17 +531,24 @@ export default class GameScene extends Phaser.Scene {
       const d = Math.hypot(this.player.x - f.x, this.player.y - f.y);
       if (d < 145 && f.state === 'chasing') {
         f.state = 'fleeing';
+        f.blasted = true;
         const dx = f.x - this.player.x, dy = f.y - this.player.y, dist = Math.hypot(dx, dy) || 1;
         f.fleeVx = (dx / dist) * 185 + (Math.random() - 0.5) * 40;
         f.fleeVy = (dy / dist) * 185 + (Math.random() - 0.5) * 40;
-        this._burst(f.x, f.y, '#86EFAC', 8);
-        n++;
+        this._burst(f.x, f.y, '#FFD166', 10); this._burst(f.x, f.y, '#86EFAC', 6);
+        nFarmer++;
       }
     });
 
     this._burst(this.player.x, this.player.y, '#FFD166', 24);
     this._burst(this.player.x, this.player.y, 'rgba(255,255,255,.8)', 12);
-    this.showMsg(n > 0 ? `💥 OINK BLAST! ${n} hunter${n > 1 ? 's' : ''} fled!` : '⚡ Oink Blast! No hunters in range.', n > 0 ? 3000 : 1800);
+    const n = nButcher + nFarmer;
+    let msg;
+    if (n === 0)        msg = '⚡ Oink Blast! No one in range.';
+    else if (nFarmer && nButcher) msg = `💥 OINK BLAST! Farmer and butcher ran away!`;
+    else if (nFarmer)   msg = `💥 OINK BLAST! Farmer got dizzy and ran away! 😵`;
+    else                msg = `💥 OINK BLAST! ${nButcher} butcher${nButcher > 1 ? 's' : ''} fled!`;
+    this.showMsg(msg, n > 0 ? 3000 : 1800);
   }
 
   // ─── Visitor / event system ───────────────────────────────────────────────
@@ -922,9 +930,10 @@ export default class GameScene extends Phaser.Scene {
   _drawFarmer(ctx, f, t) {
     const { x, y, state } = f;
     const flee = state === 'fleeing';
+    const blasted = flee && f.blasted;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
-    if (flee) { ctx.translate(x, y); ctx.rotate(0.15); ctx.translate(-x, -y); }
+    if (flee) { ctx.translate(x, y); ctx.rotate(blasted ? 0.35 : 0.15); ctx.translate(-x, -y); }
     // Body (overalls)
     ctx.fillStyle = '#5C7A52'; ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
     // Shirt
@@ -942,11 +951,21 @@ export default class GameScene extends Phaser.Scene {
     // Eyes
     ctx.fillStyle = '#2A1A0A';
     [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-    // Baby bubble (chasing) or carried piglet + rope (fleeing)
+    // Baby bubble (chasing) or carried piglet + rope (fleeing with catch) or dizzy (blasted)
     if (!flee) {
       ctx.fillStyle = 'rgba(255,100,180,.85)'; ctx.beginPath(); ctx.arc(x + 11, y - 20, 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👶', x + 11, y - 18); ctx.textAlign = 'left';
-    } else {
+    } else if (blasted) {
+      // Dizzy stars spinning around head
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + t * 4;
+        const sx = x + Math.cos(a) * 13, sy = y - 22 + Math.sin(a) * 6;
+        ctx.fillStyle = i % 2 === 0 ? '#FFD166' : '#FFF176';
+        ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('★', sx, sy);
+      }
+      ctx.textAlign = 'left';
+    } else if (f.caughtBaby) {
       // Rope from farmer hand to piglet
       const px = x + 18, py = y + 4;
       ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 1.5;
