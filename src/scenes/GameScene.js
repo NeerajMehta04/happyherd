@@ -105,7 +105,7 @@ export default class GameScene extends Phaser.Scene {
     this.seqOrbs      = [];
     this.blastUsedThisVisit = false;
 
-    this._spawnFood(7);
+    this._spawnFood(DIFF[this._diff()].foodInit);
     this._selectLifeEvents();
     this._updateFarmCounter();
 
@@ -334,6 +334,8 @@ export default class GameScene extends Phaser.Scene {
     if (pHint) pHint.innerHTML = this.sp.cd <= 0
       ? '<span class="power-ready">SPACE ready!</span>'
       : `${this.sp.cd.toFixed(1)}s`;
+    const oinkBtn = document.getElementById('oinkBtn');
+    if (oinkBtn) oinkBtn.disabled = this.sp.cd > 0;
   }
 
   // ─── Spawning ─────────────────────────────────────────────────────────────
@@ -379,7 +381,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _butcherSpeed() {
-    return Math.min(15 + this.age * 18, 115) * DIFF[this._diff()].spdMult;
+    return (15 + this.age * 18) * DIFF[this._diff()].spdMult;
   }
 
   _updateButchers(dt) {
@@ -441,15 +443,21 @@ export default class GameScene extends Phaser.Scene {
     const diff = DIFF[this._diff()];
     if (this.age >= FARMER_SPAWN_MIN_AGE) {
       this.farmerTimer -= dt;
-      if (this.farmers.filter(f => f.state !== 'done').length < 1 && this.farmerTimer <= 0) {
-        if (this.age < FARMER_SPAWN_MAX_AGE || Math.random() < 0.15) this._spawnFarmer();
+      if (this.farmers.filter(f => f.state !== 'done').length < diff.maxFarmers && this.farmerTimer <= 0) {
+        if (this.age < FARMER_SPAWN_MAX_AGE || Math.random() < 0.15) {
+          this._spawnFarmer();
+          if (this.age < FARMER_SPAWN_MAX_AGE && Math.random() < diff.raidChance) {
+            this._spawnButcher();
+            this.showMsg('⚠️ Raiding party!', 2000);
+          }
+        }
         this.farmerTimer = this.age < FARMER_SPAWN_MAX_AGE
           ? diff.respawn * 0.9
           : diff.respawn * 5;
       }
     }
 
-    const spd = this._butcherSpeed() * (this._diff() === 'easy' ? 1.2 : 1.0);
+    const spd = this._butcherSpeed();
     for (let i = this.farmers.length - 1; i >= 0; i--) {
       const f = this.farmers[i];
       f.wt += dt;
