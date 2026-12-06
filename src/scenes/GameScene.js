@@ -379,7 +379,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _butcherSpeed() {
-    return (15 + this.age * 18) * DIFF[this._diff()].spdMult;
+    return Math.min(15 + this.age * 18, 115) * DIFF[this._diff()].spdMult;
   }
 
   _updateButchers(dt) {
