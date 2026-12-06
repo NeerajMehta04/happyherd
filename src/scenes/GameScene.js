@@ -630,6 +630,15 @@ export default class GameScene extends Phaser.Scene {
     v.timer -= dt;
     if (v.timer <= 0) { v.ev.triggered = false; v.ev.done = false; this._failEvent(); return; }
 
+    // Update quest card timer ring
+    if (v.ev.action !== 'alive') {
+      const frac = Math.max(0, v.timer / (v.maxTimer || 15));
+      const ring = document.getElementById('qRing');
+      const secs = document.getElementById('qSecs');
+      if (ring) ring.setAttribute('stroke-dasharray', (frac * 62.8).toFixed(2) + ' 62.8');
+      if (secs) secs.textContent = Math.ceil(v.timer) + 's';
+    }
+
     const { ev } = v;
     const dist = Math.hypot(this.player.x - v.x, this.player.y - v.y);
 
@@ -762,7 +771,7 @@ export default class GameScene extends Phaser.Scene {
     if (dot)  dot.style.background = c;
     if (name) name.textContent = (label || '').toUpperCase();
     if (hint) hint.textContent = text;
-    if (ring) { ring.style.stroke = c; ring.setAttribute('stroke-dasharray', '69.1 69.1'); }
+    if (ring) { ring.style.stroke = c; ring.setAttribute('stroke-dasharray', '62.8 62.8'); }
     if (secs) secs.textContent = '15s';
     el.classList.add('show');
   }

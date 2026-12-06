@@ -44,18 +44,18 @@
     #game-container canvas { display:block; width:100%; height:100% }
 
     .msg-banner { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.72); color:#fff; font-family:'Nunito',sans-serif; font-size:.78rem; font-weight:700; padding:4px 14px; border-radius:999px; white-space:nowrap; opacity:0; transition:opacity .3s; pointer-events:none; z-index:3; max-width:94% }
-    #visitorHint { position:absolute; left:10px; bottom:62px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:4; }
-    #visitorHint.show { opacity:1 }
-    #visitorHint .qCard { width:230px; border-radius:9px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,209,102,.28); font-family:'Nunito',sans-serif; }
-    #visitorHint .qBar  { height:4px; }
-    #visitorHint .qBody { background:rgba(12,7,2,.97); padding:10px 13px 12px; }
-    #visitorHint .qHead { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
-    #visitorHint .qId   { display:flex; align-items:center; gap:7px; }
-    #visitorHint .qDot  { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
-    #visitorHint .qName { font-size:10px; font-weight:900; color:#FFF8E7; letter-spacing:.07em; }
-    #visitorHint .qTimer{ position:relative; width:28px; height:28px; flex-shrink:0; }
-    #visitorHint .qSecs { position:absolute; top:50%; left:50%; transform:translate(-50%,-54%); font-size:7px; font-weight:900; color:#FFD166; line-height:1; white-space:nowrap; }
-    #visitorHint .qHint { font-size:12px; font-weight:700; color:#FFF8E7; line-height:1.35; }
+    #visitorHint { width:100%; max-width:520px; opacity:0; transition:opacity .3s; pointer-events:none; display:none; }
+    #visitorHint.show { opacity:1; display:block; }
+    #visitorHint .qCard { border-radius:10px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,.4),0 0 0 1.5px rgba(255,209,102,.28); font-family:'Nunito',sans-serif; }
+    #visitorHint .qBar  { height:3px; }
+    #visitorHint .qBody { background:var(--panel); padding:8px 12px; display:flex; align-items:center; gap:10px; }
+    #visitorHint .qHead { display:none; }
+    #visitorHint .qId   { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+    #visitorHint .qDot  { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    #visitorHint .qName { font-size:9px; font-weight:900; color:#FFF8E7; letter-spacing:.07em; white-space:nowrap; }
+    #visitorHint .qTimer{ position:relative; width:26px; height:26px; flex-shrink:0; }
+    #visitorHint .qSecs { position:absolute; top:50%; left:50%; transform:translate(-50%,-54%); font-size:6px; font-weight:900; color:#FFD166; line-height:1; white-space:nowrap; }
+    #visitorHint .qHint { font-size:.72rem; font-weight:700; color:#FFF8E7; line-height:1.3; flex:1; }
     #pigFreedPopup { position:absolute; bottom:48px; left:50%; transform:translateX(-50%) translateY(0); background:linear-gradient(135deg,#1a4d10,#2E6B1E); border:2px solid #FFD166; border-radius:12px; padding:7px 14px; font-size:.72rem; font-weight:700; color:#FFF8E7; opacity:0; transition:opacity .4s,transform .4s; pointer-events:none; text-align:center; max-width:270px; z-index:4; line-height:1.4 }
     #pigFreedPopup.show { opacity:1; transform:translateX(-50%) translateY(-8px) }
     #farmCounter { position:absolute; top:8px; right:10px; background:rgba(10,5,2,.75); border:1px solid var(--fence); border-radius:8px; padding:4px 9px; font-size:.63rem; font-weight:700; color:var(--dim); z-index:4; pointer-events:none }
@@ -168,33 +168,32 @@
 <div class="game-wrap">
   <div id="game-container"></div>
   <div class="msg-banner" id="msg"></div>
-  <div id="visitorHint">
-    <div class="qCard">
-      <div class="qBar" id="qBar"></div>
-      <div class="qBody">
-        <div class="qHead">
-          <div class="qId">
-            <div class="qDot" id="qDot"></div>
-            <span class="qName" id="qName"></span>
-          </div>
-          <div class="qTimer">
-            <svg width="28" height="28" aria-hidden="true" style="position:absolute;top:0;left:0">
-              <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2.5"/>
-              <circle id="qRing" cx="14" cy="14" r="11" fill="none" stroke="#FFD166" stroke-width="2.5"
-                stroke-dasharray="69.1 69.1" stroke-dashoffset="0" stroke-linecap="round"
-                transform="rotate(-90 14 14)"/>
-            </svg>
-            <span class="qSecs" id="qSecs">15s</span>
-          </div>
-        </div>
-        <div class="qHint" id="qHint"></div>
-      </div>
-    </div>
-  </div>
   <div id="pigFreedPopup"></div>
   <div id="farmCounter">🐷 20 in captivity</div>
   <button id="pauseBtn" onclick="window.hhScene&&window.hhScene._togglePause()">⏸</button>
   <button id="oinkBtn"  onclick="window.hhScene&&window.hhScene.activateSuperpower()">⚡ Oink!</button>
+</div>
+
+<div id="visitorHint">
+  <div class="qCard">
+    <div class="qBar" id="qBar"></div>
+    <div class="qBody">
+      <div class="qId">
+        <div class="qDot" id="qDot"></div>
+        <span class="qName" id="qName"></span>
+      </div>
+      <div class="qHint" id="qHint"></div>
+      <div class="qTimer">
+        <svg width="26" height="26" aria-hidden="true" style="position:absolute;top:0;left:0">
+          <circle cx="13" cy="13" r="10" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2.5"/>
+          <circle id="qRing" cx="13" cy="13" r="10" fill="none" stroke="#FFD166" stroke-width="2.5"
+            stroke-dasharray="69.1 69.1" stroke-dashoffset="0" stroke-linecap="round"
+            transform="rotate(-90 13 13)"/>
+        </svg>
+        <span class="qSecs" id="qSecs">15s</span>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="power-row">
