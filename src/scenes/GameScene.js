@@ -123,7 +123,7 @@ export default class GameScene extends Phaser.Scene {
     document.getElementById('visitorHint')?.classList.remove('show');
     document.getElementById('pigFreedPopup')?.classList.remove('show');
 
-    this.showMsg('🐷 Survive to 20 years! Visitors bring change — help them!', 5000);
+    this.showMsg('🐷 Survive 20 years! Help every visitor you meet.', 5000);
   }
 
   _diff() {
