@@ -154,7 +154,7 @@ export default class GameScene extends Phaser.Scene {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    const count = Math.min(pool.length, 4 + (Math.random() > 0.5 ? 1 : 0));
+    const count = Math.min(pool.length, 7 + Math.floor(Math.random() * 2));
     this.lifeEvents = pool.slice(0, count)
       .sort((a, b) => a.age - b.age)
       .map(e => ({ ...e, triggered: false, done: false }));
@@ -600,7 +600,8 @@ export default class GameScene extends Phaser.Scene {
       });
     }
 
-    this._showVisitorHint(ev.hint);
+    const _vCols = { 'child-bond': '#60A5FA', 'photographer': '#F472B6', 'investigator': '#F87171', 'scientist': '#A78BFA', 'journalist': '#FCD34D', 'kind-vet': '#34D399', 'chef': '#86EFAC', 'filmmaker': '#C084FC', 'tech-founder': '#67E8F9', 'whistleblower': '#FB923C', 'schoolteacher': '#60A5FA', 'lawyer': '#C4B5FD', 'ballot-organizer': '#FBBF24', 'sanctuary-founder': '#86EFAC', 'env-lawyer': '#4ADE80', 'author': '#FCA5A5', 'corp-ethics': '#94A3B8', 'politician': '#60A5FA', 'butcher-redemption': '#EF4444', 'news-crew': '#FCD34D' };
+    this._showVisitorHint(ev.hint, ev.label, _vCols[ev.id] || '#FFD166');
     this.showMsg(`👤 ${ev.label} appeared! ${ev.hint}`, 5000);
     if (ev.action === 'alive') setTimeout(() => this.succeedEvent(), 500);
   }
@@ -665,7 +666,7 @@ export default class GameScene extends Phaser.Scene {
       this._showPigFreed(pig);
       this._burst(this.visitor.x, this.visitor.y, '#34D399', 20);
       this._burst(this.visitor.x, this.visitor.y, '#FFD166', 12);
-      if (this.freedPigs.length >= 12) setTimeout(() => this._triggerTrueEnd(), 3500);
+      if (this.freedPigs.length >= 20) setTimeout(() => this._triggerTrueEnd(), 3500);
     }
   }
 
@@ -742,14 +743,28 @@ export default class GameScene extends Phaser.Scene {
   // ─── Journal / UI helpers ─────────────────────────────────────────────────
 
   _updateFarmCounter() {
-    const r = Math.max(0, 12 - this.freedPigs.length);
+    const r = Math.max(0, 20 - this.freedPigs.length);
     const el = document.getElementById('farmCounter');
     if (el) el.textContent = r > 0 ? `🐷 ${r} in captivity` : '🌿 Farm is a sanctuary!';
   }
 
-  _showVisitorHint(text) {
+  _showVisitorHint(text, label, color) {
     const el = document.getElementById('visitorHint');
-    if (el) { el.textContent = text; el.classList.add('show'); }
+    if (!el) return;
+    const c = color || '#FFD166';
+    const bar  = document.getElementById('qBar');
+    const dot  = document.getElementById('qDot');
+    const name = document.getElementById('qName');
+    const hint = document.getElementById('qHint');
+    const ring = document.getElementById('qRing');
+    const secs = document.getElementById('qSecs');
+    if (bar)  bar.style.background = c;
+    if (dot)  dot.style.background = c;
+    if (name) name.textContent = (label || '').toUpperCase();
+    if (hint) hint.textContent = text;
+    if (ring) { ring.style.stroke = c; ring.setAttribute('stroke-dasharray', '69.1 69.1'); }
+    if (secs) secs.textContent = '15s';
+    el.classList.add('show');
   }
 
   _hideVisitorHint() {
@@ -769,10 +784,10 @@ export default class GameScene extends Phaser.Scene {
     ['overlayGO','overlayNV'].forEach(id => document.getElementById(id)?.classList.remove('show'));
     document.getElementById('jLives')  && (document.getElementById('jLives').textContent  = this.livesLived);
     document.getElementById('jFreed')  && (document.getElementById('jFreed').textContent  = this.freedPigs.length);
-    document.getElementById('jRemain') && (document.getElementById('jRemain').textContent = Math.max(0, 12 - this.freedPigs.length));
+    document.getElementById('jRemain') && (document.getElementById('jRemain').textContent = Math.max(0, 20 - this.freedPigs.length));
 
-    const subs = ['The movement has just begun…','Every life moves the needle…','Every life moves the needle…','The tide is turning…','The tide is turning…','The tide is turning…','So close to change…','So close to change…','So close to change…','So close to change…','One final life may free them all…','One final life may free them all…','All pigs are free — but the story must be told.'];
-    document.getElementById('jSub') && (document.getElementById('jSub').textContent = subs[Math.min(this.freedPigs.length, 12)]);
+    const subs = ['The movement has just begun…','Every life moves the needle…','Every life moves the needle…','The tide is turning…','The tide is turning…','The tide is turning…','Half the farm senses something new…','Half the farm senses something new…','So close to change…','So close to change…','So close to change…','So close to change…','The world is watching…','The world is watching…','The world is watching…','One final push…','One final push…','One final push…','One final life may free them all…','One final life may free them all…','All 20 pigs are free — the story must be told.'];
+    document.getElementById('jSub') && (document.getElementById('jSub').textContent = subs[Math.min(this.freedPigs.length, 20)]);
 
     const grid = document.getElementById('jPigGrid');
     if (grid) {
