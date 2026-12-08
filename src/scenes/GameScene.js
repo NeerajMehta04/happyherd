@@ -1167,31 +1167,19 @@ export default class GameScene extends Phaser.Scene {
         ctx.beginPath(); ctx.arc(x + Math.cos(a) * 25, ny + Math.sin(a) * 25, 3.5, 0, Math.PI * 2); ctx.fill();
       }
     }
-    // Ears (bigger)
-    [[x - 11, ny - 12], [x + 11, ny - 12]].forEach(([ex, ey]) => {
-      ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(ex, ey, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = nv ? '#C07000' : '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, Math.PI * 2); ctx.fill();
+    [[x - 10, ny - 11], [x + 10, ny - 11]].forEach(([ex, ey]) => {
+      ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = nv ? '#C07000' : '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
     });
-    // Snout
     ctx.fillStyle = nv ? '#E8A000' : '#F06292'; ctx.beginPath(); ctx.ellipse(x, ny + 5, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = nv ? '#C07000' : '#AD1457';
     [[x - 2.5, ny + 6], [x + 2.5, ny + 6]].forEach(([nx2, ny2]) => { ctx.beginPath(); ctx.arc(nx2, ny2, 1.5, 0, Math.PI * 2); ctx.fill(); });
-    // Eyes
     ctx.fillStyle = '#3E2723';
     [[x - 5, ny - 2], [x + 5, ny - 2]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillStyle = '#fff';
     [[x - 4.2, ny - 2.9], [x + 5.8, ny - 2.9]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 0.8, 0, Math.PI * 2); ctx.fill(); });
-    // Tail
     ctx.strokeStyle = sc; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x + this.player.r - 1, ny, 3.5, -Math.PI * 0.5, Math.PI * 0.6); ctx.stroke();
-    // Body oval below head
-    ctx.fillStyle = bc; ctx.beginPath(); ctx.ellipse(x, ny + 20, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = sc; ctx.beginPath(); ctx.ellipse(x + 2, ny + 21, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
-    // Legs
-    ctx.fillStyle = nv ? '#F4A800' : '#FFB6D6';
-    [[x - 5, ny + 25], [x + 2, ny + 25]].forEach(([lx, ly]) => {
-      ctx.beginPath(); ctx.roundRect(lx, ly, 5, 7, 2); ctx.fill();
-    });
     if (nv) ctx.restore();
   }
 
