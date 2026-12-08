@@ -1154,12 +1154,6 @@ export default class GameScene extends Phaser.Scene {
     const sc = nv ? '#F4A800' : '#FF8BB5';
     ctx.fillStyle = bc; ctx.beginPath(); ctx.arc(x, ny, this.player.r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(x + 3, ny + 3, this.player.r * 0.55, 0, Math.PI * 2); ctx.fill();
-    // Bow (always female)
-    if (!nv) {
-      ctx.fillStyle = '#FF4499'; ctx.beginPath(); ctx.ellipse(x - 9, ny - 14, 5, 3.5, -0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x - 3, ny - 16, 5, 3.5, 0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FF66AA'; ctx.beginPath(); ctx.arc(x - 6, ny - 15, 2.5, 0, Math.PI * 2); ctx.fill();
-    }
     if (nv) {
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * Math.PI * 2 + t;
