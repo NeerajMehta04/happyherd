@@ -1299,23 +1299,53 @@ export default class GameScene extends Phaser.Scene {
   _drawTakenBabies(ctx, t) {
     if (this.takenBabies.length === 0) return;
     this.takenBabies.forEach((b, i) => {
-      const cx = 52 + i * 34, cy = 52;
+      const cx = 56 + i * 42, cy = 56;
       const frac = b.timer / b.maxTimer;
+      const alarm = frac < 0.25;
       ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+
+      // Card background
+      ctx.fillStyle = alarm ? 'rgba(80,0,0,.65)' : 'rgba(0,0,0,.52)';
+      ctx.beginPath(); ctx.roundRect(cx - 17, cy - 17, 34, 34, 7); ctx.fill();
+
+      // Timer ring track
+      ctx.strokeStyle = 'rgba(255,100,157,.22)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.stroke();
+      // Timer ring fill
+      ctx.strokeStyle = alarm ? '#EF4444' : '#FF69B4'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 15, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+
+      // Pig face — head
       ctx.fillStyle = '#FFB6D6'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FF8BB5'; ctx.beginPath(); ctx.arc(cx + 2, cy + 1, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2A1A0A';
-      [[cx - 2, cy - 1], [cx + 2, cy - 1]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1.2, 0, Math.PI * 2); ctx.fill(); });
-      ctx.strokeStyle = 'rgba(255,100,157,.25)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = frac > 0.25 ? '#FF69B4' : '#EF4444'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(cx, cy, 13, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
-      if (frac < 0.2) {
-        const pulse = 0.5 + Math.sin(t * 10) * 0.5;
-        ctx.globalAlpha = pulse; ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
+      // Cheek highlight
+      ctx.fillStyle = '#FF8BB5'; ctx.beginPath(); ctx.arc(cx + 2, cy + 2, 4.5, 0, Math.PI * 2); ctx.fill();
+      // Ears
+      [[cx - 5, cy - 7], [cx + 5, cy - 7]].forEach(([ex, ey]) => {
+        ctx.fillStyle = '#FFB6D6'; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill();
+      });
+      // Snout
+      ctx.fillStyle = '#F06292'; ctx.beginPath(); ctx.ellipse(cx, cy + 3, 4.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#AD1457';
+      [[cx - 1.5, cy + 3.5], [cx + 1.5, cy + 3.5]].forEach(([nx, ny]) => { ctx.beginPath(); ctx.arc(nx, ny, 1, 0, Math.PI * 2); ctx.fill(); });
+      // Eyes — worried when alarm
+      ctx.fillStyle = '#3E2723';
+      [[cx - 3, cy - 2], [cx + 3, cy - 2]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill(); });
+      if (alarm) {
+        // Furrowed brow lines
+        ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx - 2, cy - 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 5, cy - 5); ctx.lineTo(cx + 2, cy - 4); ctx.stroke();
       }
+
+      // Pulse ring when critical
+      if (alarm) {
+        const pulse = 0.4 + Math.sin(t * 12) * 0.4;
+        ctx.globalAlpha = pulse; ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, 19, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
       ctx.restore();
     });
   }
