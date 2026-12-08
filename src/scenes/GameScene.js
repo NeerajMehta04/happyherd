@@ -1172,8 +1172,6 @@ export default class GameScene extends Phaser.Scene {
     [[x - 5, ny - 2], [x + 5, ny - 2]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillStyle = '#fff';
     [[x - 4.2, ny - 2.9], [x + 5.8, ny - 2.9]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 0.8, 0, Math.PI * 2); ctx.fill(); });
-    ctx.strokeStyle = sc; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x + this.player.r - 1, ny, 3.5, -Math.PI * 0.5, Math.PI * 0.6); ctx.stroke();
     if (nv) ctx.restore();
   }
 
