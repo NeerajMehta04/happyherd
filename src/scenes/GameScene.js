@@ -10,8 +10,34 @@ export default class GameScene extends Phaser.Scene {
 
   // ─── Phaser lifecycle ─────────────────────────────────────────────────────
 
+  preload() {
+    this.load.image('spr-pig',      'assets/animals/kenney_animal-pack-remastered/PNG/Round/pig.png');
+    this.load.image('spr-hitman',   'assets/characters/kenney_top-down-shooter/PNG/Hitman 1/hitman1_stand.png');
+    this.load.image('spr-manbrown', 'assets/characters/kenney_top-down-shooter/PNG/Man Brown/manBrown_stand.png');
+    this.load.image('spr-manblue',  'assets/characters/kenney_top-down-shooter/PNG/Man Blue/manBlue_stand.png');
+    this.load.image('spr-manold',   'assets/characters/kenney_top-down-shooter/PNG/Man Old/manOld_stand.png');
+    this.load.image('spr-woman',    'assets/characters/kenney_top-down-shooter/PNG/Woman Green/womanGreen_stand.png');
+    this.load.image('spr-survivor', 'assets/characters/kenney_top-down-shooter/PNG/Survivor 1/survivor1_stand.png');
+  }
+
   create() {
     this.ctx = this.sys.game.canvas.getContext('2d');
+
+    // Cache Kenney sprite images for canvas drawing
+    this._imgs = {};
+    ['spr-pig','spr-hitman','spr-manbrown','spr-manblue','spr-manold','spr-woman','spr-survivor'].forEach(k => {
+      const tex = this.textures.get(k);
+      if (tex) this._imgs[k] = tex.getSourceImage();
+    });
+    this._visitorSprite = {
+      'child-bond':'spr-manblue','photographer':'spr-woman','investigator':'spr-woman',
+      'scientist':'spr-manold','journalist':'spr-manbrown','kind-vet':'spr-woman',
+      'chef':'spr-woman','filmmaker':'spr-woman','tech-founder':'spr-survivor',
+      'whistleblower':'spr-manbrown','schoolteacher':'spr-manold','lawyer':'spr-manblue',
+      'ballot-organizer':'spr-manblue','sanctuary-founder':'spr-woman','env-lawyer':'spr-manblue',
+      'author':'spr-manold','corp-ethics':'spr-survivor','politician':'spr-manblue',
+      'butcher-redemption':'spr-hitman','news-crew':'spr-woman',
+    };
 
     // Keyboard input
     this.cursors   = this.input.keyboard.createCursorKeys();
@@ -963,60 +989,52 @@ export default class GameScene extends Phaser.Scene {
     const { x, y, state } = f;
     const flee = state === 'fleeing';
     const blasted = flee && f.blasted;
+
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     if (flee) { ctx.translate(x, y); ctx.rotate(blasted ? 0.35 : 0.15); ctx.translate(-x, -y); }
-    // Body (overalls)
-    ctx.fillStyle = '#5C7A52'; ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
-    // Shirt
-    ctx.fillStyle = '#DEB887'; ctx.fillRect(x - 5, y - 2, 10, 14);
-    // Dungaree front
-    ctx.fillStyle = '#7A5C14'; ctx.fillRect(x - 4, y + 2, 8, 10);
-    // Straps
-    ctx.fillStyle = '#4A3A10'; ctx.fillRect(x - 5, y + 2, 2, 10); ctx.fillRect(x + 3, y + 2, 2, 10);
-    // Head
-    ctx.fillStyle = '#C8936A'; ctx.beginPath(); ctx.arc(x, y - 10, 11, 0, Math.PI * 2); ctx.fill();
-    // Straw hat brim
-    ctx.fillStyle = '#D4A843'; ctx.fillRect(x - 13, y - 21, 26, 4);
-    // Straw hat crown
-    ctx.fillStyle = '#C49A30'; ctx.fillRect(x - 7, y - 30, 14, 9);
-    // Eyes
-    ctx.fillStyle = '#2A1A0A';
-    [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-    // Baby bubble (chasing) or carried piglet + rope (fleeing with catch) or dizzy (blasted)
+
+    // Farmer sprite (brown worker)
+    const img = this._imgs?.['spr-manbrown'];
+    if (img) { const s = 56; ctx.drawImage(img, x - s / 2, y - s / 2 - 10, s, s); }
+
+    // Overlays: baby bubble threat indicator, dizzy stars, or caught piglet
     if (!flee) {
-      ctx.fillStyle = 'rgba(255,100,180,.85)'; ctx.beginPath(); ctx.arc(x + 11, y - 20, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👶', x + 11, y - 18); ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(255,100,180,.85)';
+      ctx.beginPath(); ctx.arc(x + 14, y - 32, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('👶', x + 14, y - 29); ctx.textAlign = 'left';
     } else if (blasted) {
-      // Dizzy stars spinning around head
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + t * 4;
-        const sx = x + Math.cos(a) * 13, sy = y - 22 + Math.sin(a) * 6;
+        const sx = x + Math.cos(a) * 14, sy = y - 36 + Math.sin(a) * 6;
         ctx.fillStyle = i % 2 === 0 ? '#FFD166' : '#FFF176';
-        ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+        ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('★', sx, sy);
       }
       ctx.textAlign = 'left';
     } else if (f.caughtBaby) {
-      // Rope from farmer hand to piglet
-      const px = x + 18, py = y + 4;
+      const px = x + 20, py = y + 6;
       ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(x + 11, y + 8);
-      ctx.bezierCurveTo(x + 14, y + 10, px - 4, py - 2, px, py); ctx.stroke();
-      // Small piglet body
+      ctx.beginPath(); ctx.moveTo(x + 12, y + 10);
+      ctx.bezierCurveTo(x + 15, y + 12, px - 4, py - 2, px, py); ctx.stroke();
       ctx.fillStyle = '#FFB6D6'; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#FF8BB5'; ctx.beginPath(); ctx.arc(px + 2, py + 2, 4, 0, Math.PI * 2); ctx.fill();
-      // Piglet ears
       [[px - 4, py - 5], [px + 4, py - 5]].forEach(([ex, ey]) => {
         ctx.fillStyle = '#FFB6D6'; ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill();
       });
-      // Piglet snout
       ctx.fillStyle = '#F06292'; ctx.beginPath(); ctx.ellipse(px, py + 3, 3, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Piglet eyes
       ctx.fillStyle = '#3E2723';
       [[px - 2, py - 1], [px + 2, py - 1]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1, 0, Math.PI * 2); ctx.fill(); });
     }
+
     ctx.restore();
   }
 
@@ -1024,42 +1042,31 @@ export default class GameScene extends Phaser.Scene {
     const { x, y } = b;
     const enl = b.state === 'enlightened', flee = b.state === 'fleeing';
     const alpha = enl ? Math.max(0.05, b.wt / 8) : 1;
-    ctx.save(); ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+
     if (flee) { ctx.translate(x, y); ctx.rotate(0.3); ctx.translate(-x, -y); }
-    ctx.fillStyle = enl ? 'rgba(240,230,200,.5)' : flee ? '#5D3A28' : '#4A3728';
-    ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
-    if (!enl) {
-      ctx.fillStyle = flee ? '#D4A050' : '#E8D5B0'; ctx.fillRect(x - 5, y - 2, 10, 14);
-      ctx.fillStyle = flee ? '#9A7020' : '#B8860B'; ctx.fillRect(x - 4, y + 2, 8, 10);
-    } else {
-      ctx.fillStyle = 'rgba(255,255,210,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = enl ? '#D4A87A' : flee ? '#C07050' : '#C8936A';
-    ctx.beginPath(); ctx.arc(x, y - 10, 11, 0, Math.PI * 2); ctx.fill();
+
+    // Butcher sprite (hitman)
+    const img = this._imgs?.['spr-hitman'];
+    if (img) { const s = 56; ctx.drawImage(img, x - s / 2, y - s / 2 - 10, s, s); }
+
+    // Enlightened halo overlay
     if (enl) {
       ctx.strokeStyle = `rgba(255,215,100,${b.halo})`; ctx.lineWidth = 3;
       ctx.shadowBlur = 12 * b.halo; ctx.shadowColor = '#FFD166';
-      ctx.beginPath(); ctx.ellipse(x, y - 24, 13, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y - 36, 13, 4, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.shadowBlur = 0;
-    } else {
-      ctx.fillStyle = '#2A1A0A'; ctx.fillRect(x - 9, y - 20, 18, 6); ctx.fillRect(x - 7, y - 25, 14, 5);
     }
-    if (enl) {
-      ctx.strokeStyle = '#5D4037'; ctx.lineWidth = 1.5;
-      [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, Math.PI, Math.PI * 2); ctx.stroke(); });
-    } else if (flee) {
-      ctx.fillStyle = '#FFF'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#1A0A00'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#5D1A00'; ctx.beginPath(); ctx.ellipse(x, y - 5, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillStyle = '#1A0A00'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#CC0000'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1, 0, Math.PI * 2); ctx.fill(); });
-      ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x - 7, y - 13); ctx.lineTo(x - 1, y - 11); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x + 7, y - 13); ctx.lineTo(x + 1, y - 11); ctx.stroke();
-    }
+
     ctx.restore();
+
+    // Weapon (kept as separate overlay so it appears above the sprite)
     if (b.state === 'chasing') this._drawWeapon(ctx, b);
     else if (enl && b.dropT < 1) {
       ctx.save(); ctx.globalAlpha = (1 - b.dropT) * alpha;
@@ -1100,38 +1107,32 @@ export default class GameScene extends Phaser.Scene {
   _drawPig(ctx, x, y, t) {
     const nv = this.phase === 'nirvana';
     const ny = nv ? y - this.nirvanaTick * 16 : y;
-    if (nv) { ctx.save(); ctx.shadowBlur = 28 + Math.sin(t * 3) * 8; ctx.shadowColor = '#FFD166'; }
-    ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(x, y + this.player.r + 2, this.player.r * 0.9, 4, 0, 0, Math.PI * 2); ctx.fill();
-    const bc = nv ? '#FFD166' : '#FFB6D6';
-    const sc = nv ? '#F4A800' : '#FF8BB5';
-    ctx.fillStyle = bc; ctx.beginPath(); ctx.arc(x, ny, this.player.r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(x + 3, ny + 3, this.player.r * 0.55, 0, Math.PI * 2); ctx.fill();
-    // Bow (always female)
-    if (!nv) {
-      ctx.fillStyle = '#FF4499'; ctx.beginPath(); ctx.ellipse(x - 9, ny - 14, 5, 3.5, -0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x - 3, ny - 16, 5, 3.5, 0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FF66AA'; ctx.beginPath(); ctx.arc(x - 6, ny - 15, 2.5, 0, Math.PI * 2); ctx.fill();
-    }
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + this.player.r + 2, this.player.r * 0.9, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     if (nv) {
+      ctx.save();
+      ctx.shadowBlur = 28 + Math.sin(t * 3) * 8;
+      ctx.shadowColor = '#FFD166';
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * Math.PI * 2 + t;
         ctx.fillStyle = `rgba(255,200,80,${0.5 + Math.sin(t * 3 + i) * 0.3})`;
-        ctx.beginPath(); ctx.arc(x + Math.cos(a) * 25, ny + Math.sin(a) * 25, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * 25, ny + Math.sin(a) * 25, 3.5, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
-    [[x - 10, ny - 11], [x + 10, ny - 11]].forEach(([ex, ey]) => {
-      ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = nv ? '#C07000' : '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.fillStyle = nv ? '#E8A000' : '#F06292'; ctx.beginPath(); ctx.ellipse(x, ny + 5, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = nv ? '#C07000' : '#AD1457';
-    [[x - 2.5, ny + 6], [x + 2.5, ny + 6]].forEach(([nx2, ny2]) => { ctx.beginPath(); ctx.arc(nx2, ny2, 1.5, 0, Math.PI * 2); ctx.fill(); });
-    ctx.fillStyle = '#3E2723';
-    [[x - 5, ny - 2], [x + 5, ny - 2]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill(); });
-    ctx.fillStyle = '#fff';
-    [[x - 4.2, ny - 2.9], [x + 5.8, ny - 2.9]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 0.8, 0, Math.PI * 2); ctx.fill(); });
-    ctx.strokeStyle = sc; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x + this.player.r - 1, ny, 3.5, -Math.PI * 0.5, Math.PI * 0.6); ctx.stroke();
+
+    const img = this._imgs?.['spr-pig'];
+    if (img) {
+      const s = 56;
+      ctx.drawImage(img, x - s / 2, ny - s / 2, s, s);
+    }
+
     if (nv) ctx.restore();
   }
 
@@ -1140,43 +1141,48 @@ export default class GameScene extends Phaser.Scene {
     const { x, y, state, timer, maxTimer, ev } = v;
     const alpha = state === 'leaving' ? Math.max(0, 1 - (v.leaveT || 0) / 1.2) : 1;
     if (alpha <= 0) return;
-    ctx.save(); ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
-    const cols = { 'child-bond': '#60A5FA', 'photographer': '#F472B6', 'scientist': '#A78BFA', 'journalist': '#FCD34D', 'chef': '#86EFAC', 'tech-founder': '#67E8F9', 'lawyer': '#C4B5FD', 'sanctuary-founder': '#86EFAC', 'author': '#FCA5A5', 'politician': '#60A5FA', 'butcher-redemption': '#EF4444', 'news-crew': '#FCD34D' };
-    const col = cols[ev.id] || '#FFF8E7';
-    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y + 5, 10, 13, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 5, y - 2, 10, 2); ctx.fillRect(x - 5, y + 4, 10, 2);
-    ctx.fillStyle = '#C8936A'; ctx.beginPath(); ctx.arc(x, y - 10, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1A0A00';
-    [[x - 3.5, y - 11], [x + 3.5, y - 11]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1.8, 0, Math.PI * 2); ctx.fill(); });
-    ctx.strokeStyle = '#5D1A00'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x, y - 7, 3, 0.1, Math.PI - 0.1); ctx.stroke();
-    // Label
-    ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.beginPath(); ctx.roundRect(x - 32, y - 32, 64, 14, 4); ctx.fill();
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,.2)';
+    ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Character sprite based on visitor type
+    const sprKey = this._visitorSprite?.[ev.id] || 'spr-manblue';
+    const img = this._imgs?.[sprKey];
+    if (img) { const s = 56; ctx.drawImage(img, x - s / 2, y - s / 2 - 10, s, s); }
+
+    // Label pill above head
+    ctx.fillStyle = 'rgba(0,0,0,.72)';
+    ctx.beginPath(); ctx.roundRect(x - 32, y - 46, 64, 14, 4); ctx.fill();
     ctx.fillStyle = '#FFF8E7'; ctx.font = 'bold 8px Nunito,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(ev.label, x, y - 21); ctx.textAlign = 'left';
-    // Timer ring
+    ctx.fillText(ev.label, x, y - 35); ctx.textAlign = 'left';
+
+    // Timer ring countdown
     if (state === 'waiting' && ev.action !== 'alive') {
       const frac = timer / (maxTimer || 15);
       ctx.strokeStyle = 'rgba(255,209,102,.25)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 32, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#FFD166'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 32, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
     }
     // Approach hold progress
     if (state === 'waiting' && (ev.action === 'approach' || ev.action === 'approach_butcher') && v.holdTimer > 0) {
       const frac = Math.min(1, v.holdTimer / (ev.approachSecs || 3));
       ctx.strokeStyle = '#34D399'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 32, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
     }
-    // Survive timer
+    // Survive timer arc
     if (state === 'waiting' && ev.action === 'survive' && v.surviveTimer > 0) {
       const frac = Math.min(1, v.surviveTimer / (ev.surviveSecs || 15));
       ctx.strokeStyle = 'rgba(167,139,250,.3)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 32, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#A78BFA'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 32, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
     }
+
     ctx.restore();
   }
 
