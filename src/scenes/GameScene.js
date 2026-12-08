@@ -95,8 +95,9 @@ export default class GameScene extends Phaser.Scene {
 
     this.player = { x: 240, y: 240, r: 15, spd: 115 };
     this.sp     = { cd: 0, maxCd: DIFF[this._diff()].cd, flashR: 5, flashA: 0 };
-    this.hitFlash = 0;
-    this.shake    = 0;
+    this.hitFlash  = 0;
+    this.babyFlash = 0;
+    this.shake     = 0;
 
     this.butchers     = [];
     this.foods        = [];
@@ -259,7 +260,8 @@ export default class GameScene extends Phaser.Scene {
     this._updateFarmers(dt);
     this._updateButchers(dt);
 
-    if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 3.5);
+    if (this.hitFlash > 0)  this.hitFlash  = Math.max(0, this.hitFlash  - dt * 3.5);
+    if (this.babyFlash > 0) this.babyFlash = Math.max(0, this.babyFlash - dt * 1.8);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 4);
 
     // Particles
@@ -483,17 +485,29 @@ export default class GameScene extends Phaser.Scene {
             this.takenBabies.push({ id: Date.now() + Math.random(), timer: BABY_TIMER_SECS, maxTimer: BABY_TIMER_SECS });
             this.babies++;
             document.getElementById('sBabyNum') && (document.getElementById('sBabyNum').textContent = this.babies);
-            this._burst(this.player.x, this.player.y - 20, '#F472B6', 14);
+            this._burst(this.player.x, this.player.y - 10, '#F472B6', 20);
+            this._burst(this.player.x, this.player.y - 10, '#fff', 8);
+            this.babyFlash = 1;
+            this.shake = 0.7;
             this.showMsg('😢 Baby taken away… she won\'t forget.', 3500);
             f.caughtBaby = true;
-            f.state = 'fleeing';
+            f.state = 'grabPause';
+            f.grabT = 0.65;
             const ex = f.x - this.player.x, ey = f.y - this.player.y, ed = Math.hypot(ex, ey) || 1;
-            f.fleeVx = (ex / ed) * 185 + (Math.random() - 0.5) * 40;
-            f.fleeVy = (ey / ed) * 185 + (Math.random() - 0.5) * 40;
+            f.fleeVx = (ex / ed) * 95 + (Math.random() - 0.5) * 25;
+            f.fleeVy = (ey / ed) * 95 + (Math.random() - 0.5) * 25;
           }
         }
+      } else if (f.state === 'grabPause') {
+        f.grabT -= dt;
+        if (f.grabT <= 0) f.state = 'fleeing';
       } else if (f.state === 'fleeing') {
         f.x += f.fleeVx * dt; f.y += f.fleeVy * dt;
+        // Distress trail from piglet
+        if (f.caughtBaby && Math.random() < dt * 10) {
+          const px = f.x + 18, py = f.y + 4;
+          this.particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 30, r: 2.5, life: 0.9, color: '#F472B6' });
+        }
         if (f.x < FM - 50 || f.x > W - FM + 50 || f.y < FM - 50 || f.y > H - FM + 50) f.state = 'done';
       } else if (f.state === 'done') {
         this.farmers.splice(i, 1);
@@ -926,6 +940,11 @@ export default class GameScene extends Phaser.Scene {
       ctx.fillStyle = `rgba(220,30,30,${this.hitFlash * 0.32})`;
       ctx.fillRect(0, 0, W, H);
     }
+    // Baby taken flash (pink overlay)
+    if (this.babyFlash > 0) {
+      ctx.fillStyle = `rgba(244,114,182,${this.babyFlash * 0.28})`;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     if (shakeAmt) ctx.restore();
 
@@ -1002,9 +1021,11 @@ export default class GameScene extends Phaser.Scene {
   _drawFarmer(ctx, f, t) {
     const { x, y, state } = f;
     const flee = state === 'fleeing';
+    const grab = state === 'grabPause';
     const blasted = flee && f.blasted;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+    if (grab) { ctx.translate(x, y); ctx.rotate(Math.sin(t * 18) * 0.12); ctx.translate(-x, -y); }
     if (flee) { ctx.translate(x, y); ctx.rotate(blasted ? 0.35 : 0.15); ctx.translate(-x, -y); }
     // Body (overalls) — wider shoulders
     ctx.fillStyle = '#5C7A52'; ctx.beginPath(); ctx.ellipse(x, y + 5, 13, 14, 0, 0, Math.PI * 2); ctx.fill();
@@ -1041,8 +1062,8 @@ export default class GameScene extends Phaser.Scene {
     // Eyes
     ctx.fillStyle = '#2A1A0A';
     [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-    // Baby bubble (chasing) or carried piglet + rope (fleeing with catch) or dizzy (blasted)
-    if (!flee) {
+    // Baby bubble (chasing) or carried piglet + rope (grabPause/fleeing with catch) or dizzy (blasted)
+    if (!flee && !grab) {
       ctx.fillStyle = 'rgba(255,100,180,.85)'; ctx.beginPath(); ctx.arc(x + 11, y - 20, 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👶', x + 11, y - 18); ctx.textAlign = 'left';
     } else if (blasted) {
@@ -1055,9 +1076,10 @@ export default class GameScene extends Phaser.Scene {
         ctx.fillText('★', sx, sy);
       }
       ctx.textAlign = 'left';
-    } else if (f.caughtBaby) {
-      // Rope from farmer hand to piglet
-      const px = x + 18, py = y + 4;
+    } else if (grab || f.caughtBaby) {
+      // Rope from farmer hand to piglet (struggling during grab, carried while fleeing)
+      const struggle = grab ? Math.sin(t * 20) * 5 : 0;
+      const px = x + 18 + struggle, py = y + 4 - Math.abs(struggle) * 0.5;
       ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x + 11, y + 8);
       ctx.bezierCurveTo(x + 14, y + 10, px - 4, py - 2, px, py); ctx.stroke();
