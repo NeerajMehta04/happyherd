@@ -95,6 +95,8 @@ export default class GameScene extends Phaser.Scene {
 
     this.player = { x: 240, y: 240, r: 15, spd: 115 };
     this.sp     = { cd: 0, maxCd: DIFF[this._diff()].cd, flashR: 5, flashA: 0 };
+    this.hitFlash = 0;
+    this.shake    = 0;
 
     this.butchers     = [];
     this.foods        = [];
@@ -257,12 +259,15 @@ export default class GameScene extends Phaser.Scene {
     this._updateFarmers(dt);
     this._updateButchers(dt);
 
+    if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 3.5);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 4);
+
     // Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.vy += 60 * dt; p.vx *= 0.98;
-      p.life -= dt * 1.4;
+      p.life -= dt * (p.slash ? 2.5 : 1.4);
       if (p.life <= 0) this.particles.splice(i, 1);
     }
 
@@ -412,7 +417,11 @@ export default class GameScene extends Phaser.Scene {
             const dmg = diff.maxDmg;
             this.life = Math.max(0, this.life - dmg);
             b.cooldown = 2.5;
-            this._burst(this.player.x, this.player.y, '#EF4444', 8);
+            this._burst(this.player.x, this.player.y, '#EF4444', 14);
+            this._burst(this.player.x, this.player.y, '#fff', 6);
+            this._slashBurst(this.player.x, this.player.y, Math.atan2(dy, dx));
+            this.hitFlash = 1;
+            this.shake = 1;
             this._notifyHitWhileVisitor();
             this.showMsg(`🔪 Strike! −${dmg} life`);
             if (this.life <= 0) this._triggerGO();
@@ -841,6 +850,15 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
+  _slashBurst(x, y, hitAngle) {
+    // 3 slash lines fanning out from impact
+    for (let i = 0; i < 3; i++) {
+      const a = hitAngle - 0.5 + i * 0.5;
+      const s = 90 + Math.random() * 60;
+      this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1.5, life: 1, color: '#fff', slash: true, angle: a, len: 18 + i * 6 });
+    }
+  }
+
   showMsg(txt, dur = 2000) {
     const el = document.getElementById('msg');
     if (!el) return;
@@ -855,6 +873,10 @@ export default class GameScene extends Phaser.Scene {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, W, H);
 
+    // Screen shake
+    const shakeAmt = this.shake > 0 ? Math.sin(this.shake * 40) * 6 * this.shake : 0;
+    if (shakeAmt) { ctx.save(); ctx.translate(shakeAmt, shakeAmt * 0.5); }
+
     this._drawGrass(ctx);
     TREES.forEach(tr => this._drawTree(ctx, tr.x, tr.y));
 
@@ -865,8 +887,18 @@ export default class GameScene extends Phaser.Scene {
     this.particles.forEach(p => {
       ctx.save();
       ctx.globalAlpha = p.life;
-      ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
+      if (p.slash) {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.5 * p.life;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x - Math.cos(p.angle) * p.len * 0.3, p.y - Math.sin(p.angle) * p.len * 0.3);
+        ctx.lineTo(p.x + Math.cos(p.angle) * p.len * 0.7, p.y + Math.sin(p.angle) * p.len * 0.7);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     });
 
@@ -888,6 +920,14 @@ export default class GameScene extends Phaser.Scene {
       const a = Math.min(0.4, this.nirvanaTick * 0.07);
       ctx.fillStyle = `rgba(255,220,80,${a})`; ctx.fillRect(0, 0, W, H);
     }
+
+    // Hit flash (red overlay)
+    if (this.hitFlash > 0) {
+      ctx.fillStyle = `rgba(220,30,30,${this.hitFlash * 0.32})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (shakeAmt) ctx.restore();
 
     if (this.paused) {
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
