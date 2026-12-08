@@ -1304,9 +1304,6 @@ export default class GameScene extends Phaser.Scene {
       const alarm = frac < 0.25;
       ctx.save();
 
-      // Card background
-      ctx.fillStyle = alarm ? 'rgba(80,0,0,.65)' : 'rgba(0,0,0,.52)';
-      ctx.beginPath(); ctx.roundRect(cx - 17, cy - 17, 34, 34, 7); ctx.fill();
 
       // Timer ring track
       ctx.strokeStyle = 'rgba(255,100,157,.22)'; ctx.lineWidth = 3;
