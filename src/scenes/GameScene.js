@@ -966,20 +966,38 @@ export default class GameScene extends Phaser.Scene {
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
     if (flee) { ctx.translate(x, y); ctx.rotate(blasted ? 0.35 : 0.15); ctx.translate(-x, -y); }
-    // Body (overalls)
-    ctx.fillStyle = '#5C7A52'; ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+    // Body (overalls) — wider shoulders
+    ctx.fillStyle = '#5C7A52'; ctx.beginPath(); ctx.ellipse(x, y + 5, 13, 14, 0, 0, Math.PI * 2); ctx.fill();
     // Shirt
-    ctx.fillStyle = '#DEB887'; ctx.fillRect(x - 5, y - 2, 10, 14);
+    ctx.fillStyle = '#DEB887'; ctx.fillRect(x - 6, y - 2, 12, 14);
     // Dungaree front
     ctx.fillStyle = '#7A5C14'; ctx.fillRect(x - 4, y + 2, 8, 10);
     // Straps
     ctx.fillStyle = '#4A3A10'; ctx.fillRect(x - 5, y + 2, 2, 10); ctx.fillRect(x + 3, y + 2, 2, 10);
+    // Arms
+    ctx.fillStyle = '#DEB887';
+    ctx.fillRect(x - 18, y, 8, 5); ctx.fillRect(x + 10, y, 8, 5);
+    // Hands
+    ctx.fillStyle = '#C8936A';
+    ctx.beginPath(); ctx.arc(x - 17, y + 2, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 17, y + 2, 3.5, 0, Math.PI * 2); ctx.fill();
+    // Pitchfork (right hand)
+    ctx.strokeStyle = '#6B4226'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 17, y + 2); ctx.lineTo(x + 20, y - 28); ctx.stroke();
+    ctx.lineWidth = 1.5;
+    [x + 17, x + 20, x + 23].forEach(px => {
+      ctx.beginPath(); ctx.moveTo(px, y - 20); ctx.lineTo(px, y - 28); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.moveTo(x + 15, y - 20); ctx.lineTo(x + 25, y - 20); ctx.stroke();
     // Head
     ctx.fillStyle = '#C8936A'; ctx.beginPath(); ctx.arc(x, y - 10, 11, 0, Math.PI * 2); ctx.fill();
-    // Straw hat brim
-    ctx.fillStyle = '#D4A843'; ctx.fillRect(x - 13, y - 21, 26, 4);
+    // Straw hat brim (wider)
+    ctx.fillStyle = '#D4A843'; ctx.fillRect(x - 17, y - 21, 34, 5);
+    ctx.fillStyle = '#C8982A'; ctx.fillRect(x - 17, y - 21, 34, 2);
     // Straw hat crown
-    ctx.fillStyle = '#C49A30'; ctx.fillRect(x - 7, y - 30, 14, 9);
+    ctx.fillStyle = '#C49A30'; ctx.fillRect(x - 8, y - 31, 16, 10);
+    // Hat band
+    ctx.fillStyle = '#8B6914'; ctx.fillRect(x - 8, y - 23, 16, 2);
     // Eyes
     ctx.fillStyle = '#2A1A0A';
     [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
@@ -1027,24 +1045,52 @@ export default class GameScene extends Phaser.Scene {
     ctx.save(); ctx.globalAlpha = alpha;
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 16, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
     if (flee) { ctx.translate(x, y); ctx.rotate(0.3); ctx.translate(-x, -y); }
-    ctx.fillStyle = enl ? 'rgba(240,230,200,.5)' : flee ? '#5D3A28' : '#4A3728';
-    ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+    // Body — wider shoulders for intimidating look
+    ctx.fillStyle = enl ? 'rgba(240,230,200,.5)' : flee ? '#5D3A28' : '#3A2820';
+    ctx.beginPath(); ctx.ellipse(x, y + 5, 14, 14, 0, 0, Math.PI * 2); ctx.fill();
     if (!enl) {
-      ctx.fillStyle = flee ? '#D4A050' : '#E8D5B0'; ctx.fillRect(x - 5, y - 2, 10, 14);
-      ctx.fillStyle = flee ? '#9A7020' : '#B8860B'; ctx.fillRect(x - 4, y + 2, 8, 10);
+      // Dark shirt
+      ctx.fillStyle = flee ? '#5A3A18' : '#2E1E14'; ctx.fillRect(x - 7, y - 2, 14, 14);
+      // White apron
+      ctx.fillStyle = flee ? 'rgba(220,210,200,.7)' : 'rgba(240,235,225,.9)';
+      ctx.beginPath(); ctx.roundRect(x - 5, y, 10, 14, 2); ctx.fill();
+      // Apron string tie at top
+      ctx.fillStyle = 'rgba(200,190,180,.8)'; ctx.fillRect(x - 7, y, 3, 2); ctx.fillRect(x + 4, y, 3, 2);
+      // Blood splatter on apron (chasing only)
+      if (!flee) {
+        ctx.fillStyle = 'rgba(160,0,0,.7)';
+        [[x - 1, y + 4, 2.5], [x + 3, y + 7, 1.5], [x - 3, y + 10, 2], [x + 1, y + 11, 1]].forEach(([bx, by, br]) => {
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      // Arms
+      ctx.fillStyle = flee ? '#5A3A18' : '#2E1E14';
+      ctx.fillRect(x - 20, y - 1, 9, 5); ctx.fillRect(x + 11, y - 1, 9, 5);
+      ctx.fillStyle = '#C8936A';
+      ctx.beginPath(); ctx.arc(x - 19, y + 2, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 19, y + 2, 3.5, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillStyle = 'rgba(255,255,210,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 5, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,210,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 5, 14, 14, 0, 0, Math.PI * 2); ctx.fill();
     }
+    // Head
     ctx.fillStyle = enl ? '#D4A87A' : flee ? '#C07050' : '#C8936A';
     ctx.beginPath(); ctx.arc(x, y - 10, 11, 0, Math.PI * 2); ctx.fill();
+    // Cap / hat
     if (enl) {
       ctx.strokeStyle = `rgba(255,215,100,${b.halo})`; ctx.lineWidth = 3;
       ctx.shadowBlur = 12 * b.halo; ctx.shadowColor = '#FFD166';
       ctx.beginPath(); ctx.ellipse(x, y - 24, 13, 4, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.shadowBlur = 0;
     } else {
-      ctx.fillStyle = '#2A1A0A'; ctx.fillRect(x - 9, y - 20, 18, 6); ctx.fillRect(x - 7, y - 25, 14, 5);
+      // Butcher cap — wide flat cap
+      ctx.fillStyle = flee ? '#5A3A18' : '#1A1008';
+      ctx.fillRect(x - 11, y - 22, 22, 7);
+      ctx.beginPath(); ctx.roundRect(x - 8, y - 27, 16, 6, 3); ctx.fill();
+      // Cap brim
+      ctx.fillStyle = flee ? '#4A2A10' : '#0A0806';
+      ctx.fillRect(x - 13, y - 17, 26, 3);
     }
+    // Eyes
     if (enl) {
       ctx.strokeStyle = '#5D4037'; ctx.lineWidth = 1.5;
       [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, Math.PI, Math.PI * 2); ctx.stroke(); });
@@ -1053,11 +1099,13 @@ export default class GameScene extends Phaser.Scene {
       ctx.fillStyle = '#1A0A00'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill(); });
       ctx.fillStyle = '#5D1A00'; ctx.beginPath(); ctx.ellipse(x, y - 5, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillStyle = '#1A0A00'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2, 0, Math.PI * 2); ctx.fill(); });
-      ctx.fillStyle = '#CC0000'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1, 0, Math.PI * 2); ctx.fill(); });
+      // Chasing: glowing red eyes
+      ctx.fillStyle = '#1A0A00'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#EE1100'; [[x - 4, y - 10], [x + 4, y - 10]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 1.3, 0, Math.PI * 2); ctx.fill(); });
+      // Furrowed brow lines
       ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x - 7, y - 13); ctx.lineTo(x - 1, y - 11); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x + 7, y - 13); ctx.lineTo(x + 1, y - 11); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 7, y - 14); ctx.lineTo(x - 2, y - 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 7, y - 14); ctx.lineTo(x + 2, y - 12); ctx.stroke();
     }
     ctx.restore();
     if (b.state === 'chasing') this._drawWeapon(ctx, b);
@@ -1119,19 +1167,31 @@ export default class GameScene extends Phaser.Scene {
         ctx.beginPath(); ctx.arc(x + Math.cos(a) * 25, ny + Math.sin(a) * 25, 3.5, 0, Math.PI * 2); ctx.fill();
       }
     }
-    [[x - 10, ny - 11], [x + 10, ny - 11]].forEach(([ex, ey]) => {
-      ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = nv ? '#C07000' : '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
+    // Ears (bigger)
+    [[x - 11, ny - 12], [x + 11, ny - 12]].forEach(([ex, ey]) => {
+      ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(ex, ey, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = nv ? '#C07000' : '#E91E8C'; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, Math.PI * 2); ctx.fill();
     });
+    // Snout
     ctx.fillStyle = nv ? '#E8A000' : '#F06292'; ctx.beginPath(); ctx.ellipse(x, ny + 5, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = nv ? '#C07000' : '#AD1457';
     [[x - 2.5, ny + 6], [x + 2.5, ny + 6]].forEach(([nx2, ny2]) => { ctx.beginPath(); ctx.arc(nx2, ny2, 1.5, 0, Math.PI * 2); ctx.fill(); });
+    // Eyes
     ctx.fillStyle = '#3E2723';
     [[x - 5, ny - 2], [x + 5, ny - 2]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillStyle = '#fff';
     [[x - 4.2, ny - 2.9], [x + 5.8, ny - 2.9]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.arc(ex, ey, 0.8, 0, Math.PI * 2); ctx.fill(); });
+    // Tail
     ctx.strokeStyle = sc; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x + this.player.r - 1, ny, 3.5, -Math.PI * 0.5, Math.PI * 0.6); ctx.stroke();
+    // Body oval below head
+    ctx.fillStyle = bc; ctx.beginPath(); ctx.ellipse(x, ny + 20, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sc; ctx.beginPath(); ctx.ellipse(x + 2, ny + 21, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    // Legs
+    ctx.fillStyle = nv ? '#F4A800' : '#FFB6D6';
+    [[x - 5, ny + 25], [x + 2, ny + 25]].forEach(([lx, ly]) => {
+      ctx.beginPath(); ctx.roundRect(lx, ly, 5, 7, 2); ctx.fill();
+    });
     if (nv) ctx.restore();
   }
 
