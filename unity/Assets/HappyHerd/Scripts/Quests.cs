@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HappyHerd
+{
+    [Serializable]
+    public class FreedPig
+    {
+        public string name;
+        public string story;
+        public int life;
+        public float age;
+    }
+
+    /// <summary>What carries over from one life to the next.</summary>
+    [Serializable]
+    public class Progress
+    {
+        public List<FreedPig> freedPigs = new List<FreedPig>();
+        public List<string> completedQuests = new List<string>();
+        public int livesLived;
+    }
+
+    public class Visitor
+    {
+        public Quest quest;
+        public Vector2 position;
+        public float timer;
+        public float duration = 15f;
+        public float holdTime, surviveTime, age, leavingTime;
+        public bool leaving, wasHit, blastUsed;
+        public int nextOrb = 1;
+        public readonly HashSet<int> spins = new HashSet<int>();
+    }
+
+    public class Orb
+    {
+        public Vector2 position;
+        public int step;
+        public bool collected;
+    }
+
+    /// <summary>Visitors and their quests, ported from GameScene.js.</summary>
+    public partial class HerdSim
+    {
+        public const float OrbRadius = 11f;
+
+        class Planned { public Quest quest; public bool triggered, done; }
+
+        readonly QuestBook book;
+        readonly List<Planned> lifeQuests = new List<Planned>();
+        readonly List<Orb> orbs = new List<Orb>();
+
+        public Progress Progress { get; }
+        public Visitor Visitor { get; private set; }
+        public IReadOnlyList<Orb> Orbs => orbs;
+        /// <summary>The quests that can turn up in this life, youngest first.</summary>
+        public IEnumerable<Quest> LifeQuests
+        {
+            get { foreach (var planned in lifeQuests) yield return planned.quest; }
+        }
+
+        public event Action<Visitor> VisitorArrived;
+        public event Action<Visitor> QuestCompleted;
+        public event Action<FreedPig> PigFreed;
+        public event Action<Orb> OrbCollected;
+
+        void SelectLifeQuests()
+        {
+            if (book == null) return;
+            var pool = new List<Quest>();
+            foreach (var quest in book.quests)
+                if (!Progress.completedQuests.Contains(quest.id) && Progress.livesLived >= quest.minLives)
+                    pool.Add(quest);
+
+            for (int i = pool.Count - 1; i > 0; i--)
+            {
+                int j = Mathf.Min(i, (int)(Next() * (i + 1)));
+                (pool[i], pool[j]) = (pool[j], pool[i]);
+            }
+            int count = Mathf.Min(pool.Count, 7 + (int)(Next() * 2f));
+            var chosen = pool.GetRange(0, count);
+            chosen.Sort((a, b) => a.age.CompareTo(b.age));
+            foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest });
+        }
+
+        void UpdateQuests(float dt, Vector2 direction)
+        {
+            CheckSpin(direction);
+            if (Visitor == null)
+                foreach (var planned in lifeQuests)
+                {
+                    var quest = planned.quest;
+                    if (planned.done || planned.triggered || Age < quest.age || Age >= quest.age + 0.5f) continue;
+                    planned.triggered = true;
+                    Visit(quest, RandomVisitorPoint());
+                    break;
+                }
+            UpdateVisitor(dt);
+            CollectOrbs();
+        }
+
+        Vector2 RandomVisitorPoint()
+        {
+            const float m = 58f;
+            float size = config.fieldSize, along = m + Next() * (size - m * 2f);
+            switch ((int)(Next() * 4f) % 4)
+            {
+                case 0: return new Vector2(along, m);
+                case 1: return new Vector2(size - m, along);
+                case 2: return new Vector2(along, size - m);
+                default: return new Vector2(m, along);
+            }
+        }
+
+        Vector2 Inside(Vector2 p, float extra)
+        {
+            float min = config.fenceMargin + extra, max = config.fieldSize - config.fenceMargin - extra;
+            return new Vector2(Mathf.Clamp(p.x, min, max), Mathf.Clamp(p.y, min, max));
+        }
+
+        public Visitor Visit(Quest quest, Vector2 position)
+        {
+            Visitor = new Visitor { quest = quest, position = position, timer = quest.action == QuestAction.Alive ? 1f : 15f };
+            orbs.Clear();
+            if (quest.action == QuestAction.Sequence)
+                for (int i = 0; i < 3; i++)
+                {
+                    float angle = i / 3f * Mathf.PI * 2f, distance = 85f + Next() * 35f;
+                    var at = position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+                    orbs.Add(new Orb { position = Inside(at, 12f), step = i + 1 });
+                }
+            else if (quest.action == QuestAction.EatGolden)
+            {
+                float angle = Next() * Mathf.PI * 2f;
+                var at = position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 70f;
+                AddFood(new Food { position = Inside(at, 10f), type = FoodType.Golden });
+            }
+            VisitorArrived?.Invoke(Visitor);
+            Message?.Invoke($"{quest.label} appeared! {quest.hint}", 5f);
+            return Visitor;
+        }
+
+        bool Waiting => Visitor != null && !Visitor.leaving;
+        float DistanceTo(Visitor visitor) => Vector2.Distance(PlayerPosition, visitor.position);
+
+        void CheckSpin(Vector2 direction)
+        {
+            if (!Waiting || Visitor.quest.action != QuestAction.Spin || DistanceTo(Visitor) >= 90f) return;
+            if (direction.x < 0f) Visitor.spins.Add(0);
+            if (direction.x > 0f) Visitor.spins.Add(1);
+            if (direction.y < 0f) Visitor.spins.Add(2);
+            if (direction.y > 0f) Visitor.spins.Add(3);
+            if (Visitor.spins.Count >= 4) Succeed();
+        }
+
+        void UpdateVisitor(float dt)
+        {
+            var v = Visitor;
+            if (v == null) return;
+            if (v.leaving)
+            {
+                v.leavingTime += dt;
+                if (v.leavingTime > 1.2f) Visitor = null;
+                return;
+            }
+
+            v.age += dt;
+            if (v.quest.action == QuestAction.Alive && v.age >= 0.5f) { Succeed(); return; }
+
+            v.timer -= dt;
+            if (v.timer <= 0f)
+            {
+                foreach (var planned in lifeQuests)
+                    if (planned.quest == v.quest) planned.triggered = false;
+                Fail();
+                return;
+            }
+
+            switch (v.quest.action)
+            {
+                case QuestAction.Approach:
+                case QuestAction.ApproachButcher:
+                    if (v.blastUsed) { Fail(); return; }
+                    if (DistanceTo(v) < 65f)
+                    {
+                        v.holdTime += dt;
+                        if (v.holdTime >= v.quest.seconds) Succeed();
+                    }
+                    else v.holdTime = Mathf.Max(0f, v.holdTime - dt * 0.5f);
+                    break;
+                case QuestAction.SurviveAttack:
+                    if (v.wasHit) Succeed();
+                    break;
+                case QuestAction.Survive:
+                    v.surviveTime += dt;
+                    if (v.surviveTime >= v.quest.seconds) Succeed();
+                    break;
+            }
+        }
+
+        void CollectOrbs()
+        {
+            if (!Waiting || Visitor.quest.action != QuestAction.Sequence) return;
+            foreach (var orb in orbs)
+            {
+                if (orb.collected) continue;
+                // Only the next orb in order can be picked up.
+                if (orb.step == Visitor.nextOrb && Vector2.Distance(PlayerPosition, orb.position) < config.playerRadius + OrbRadius)
+                {
+                    orb.collected = true;
+                    OrbCollected?.Invoke(orb);
+                    Visitor.nextOrb++;
+                    if (Visitor.nextOrb > 3) Succeed();
+                }
+                break;
+            }
+        }
+
+        void Succeed()
+        {
+            if (!Waiting) return;
+            var visitor = Visitor;
+            var quest = visitor.quest;
+            visitor.leaving = true;
+            orbs.Clear();
+            foreach (var planned in lifeQuests)
+                if (planned.quest == quest) planned.done = true;
+            if (!Progress.completedQuests.Contains(quest.id)) Progress.completedQuests.Add(quest.id);
+            QuestCompleted?.Invoke(visitor);
+
+            if (Progress.freedPigs.Exists(p => p.name == quest.pigName)) return;
+            var pig = new FreedPig { name = quest.pigName, story = quest.pigStory, life = Progress.livesLived + 1, age = Age };
+            Progress.freedPigs.Add(pig);
+            PigFreed?.Invoke(pig);
+        }
+
+        void Fail()
+        {
+            if (!Waiting) return;
+            Visitor.leaving = true;
+            orbs.Clear();
+            Message?.Invoke("They couldn't wait - but will return another life...", 3f);
+        }
+
+        void QuestBlast()
+        {
+            if (!Waiting) return;
+            if (Visitor.quest.action == QuestAction.Blast && DistanceTo(Visitor) < 170f) Succeed();
+            else if (Visitor.quest.action == QuestAction.ApproachButcher) { Visitor.blastUsed = true; Fail(); }
+        }
+
+        void QuestAte(Food food)
+        {
+            if (!Waiting) return;
+            var action = Visitor.quest.action;
+            if (action == QuestAction.EatNear && Vector2.Distance(food.position, Visitor.position) < 160f) Succeed();
+            if (action == QuestAction.EatGolden && food.type == FoodType.Golden) Succeed();
+        }
+
+        void QuestHit()
+        {
+            if (!Waiting) return;
+            if (Visitor.quest.action == QuestAction.SurviveAttack) Visitor.wasHit = true;
+            if (Visitor.quest.action == QuestAction.Survive)
+            {
+                Visitor.surviveTime = 0f;
+                Message?.Invoke("Timer reset - avoid hunters!", 1.8f);
+            }
+        }
+    }
+}

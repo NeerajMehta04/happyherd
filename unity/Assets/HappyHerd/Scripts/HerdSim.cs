@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    public enum FoodType { Apple, Carrot }
+    public enum FoodType { Apple, Carrot, Golden }
 
     public enum Phase { Playing, GameOver, Nirvana }
 
@@ -48,8 +48,10 @@ namespace HappyHerd
         /// <summary>Text for the message banner and how many seconds to show it.</summary>
         public event Action<string, float> Message;
 
-        public HerdSim(GameConfig config, System.Random random = null)
+        public HerdSim(GameConfig config, System.Random random = null, QuestBook book = null, Progress progress = null)
         {
+            this.book = book;
+            Progress = progress ?? new Progress();
             this.config = config;
             this.random = random ?? new System.Random();
             PlayerPosition = config.playerStart;
@@ -57,7 +59,18 @@ namespace HappyHerd
             ResetHunterTimers();
         }
 
-        public void Start() => SpawnFood(Level.foodInit);
+        public void Start()
+        {
+            SpawnFood(Level.foodInit);
+            SelectLifeQuests();
+        }
+
+        void EndLife(Phase phase)
+        {
+            if (Phase != Phase.Playing) return;
+            Phase = phase;
+            Progress.livesLived++;
+        }
 
         /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down.</param>
         public void Step(float dt, Vector2 direction)
@@ -72,9 +85,10 @@ namespace HappyHerd
             UpdateDay(dt);
             EatFood();
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
+            UpdateQuests(dt, direction);
             UpdateFarmers(dt);
             UpdateTakenBabies(dt);
-            if (Life <= 0f) Phase = Phase.GameOver;
+            if (Life <= 0f) EndLife(Phase.GameOver);
             if (Phase != Phase.Playing) return;
             UpdateButchers(dt);
         }
@@ -91,7 +105,7 @@ namespace HappyHerd
         void Grow(float dt)
         {
             Age = Mathf.Min(config.lifespanYears, Age + dt / (config.daysPerYear * config.dayLength));
-            if (Age >= config.lifespanYears) Phase = Phase.Nirvana;
+            if (Age >= config.lifespanYears) EndLife(Phase.Nirvana);
         }
 
         void UpdateNeeds(float dt)
@@ -100,7 +114,7 @@ namespace HappyHerd
             if (Hunger == 0f)
             {
                 Life = Mathf.Max(0f, Life - config.starveDamage * dt);
-                if (Life <= 0f) { Phase = Phase.GameOver; return; }
+                if (Life <= 0f) { EndLife(Phase.GameOver); return; }
             }
             Happy = Hunger > config.happyAbove
                 ? Mathf.Min(MaxHappy, Happy + config.happyGain * dt)
@@ -161,7 +175,9 @@ namespace HappyHerd
                 Fed++;
                 Hunger = Mathf.Min(100f, Hunger + config.foodValue);
                 FoodEaten?.Invoke(food);
-                Message?.Invoke((food.type == FoodType.Apple ? "Yummy! +" : "Crunch! +") + config.foodValue, 2f);
+                var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +" : "Crunch! +";
+                Message?.Invoke(praise + config.foodValue, 2f);
+                QuestAte(food);
                 if (foods.Count < config.minFood) SpawnFood(1);
             }
         }

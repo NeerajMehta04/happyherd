@@ -17,6 +17,7 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 ## Intended differences from the web game
 - No farmers from age 5 (the sow can't conceive): none spawn, and any still chasing leave.
 - Oink Blast does nothing while paused.
+- The "perform" (four directions) quests also accept touch drag.
 
 ## Order
 1. Movement, field, food

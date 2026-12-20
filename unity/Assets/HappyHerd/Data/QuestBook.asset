@@ -1,0 +1,235 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7f70f12d2e645c4991fbb217eea3372, type: 3}
+  m_Name: QuestBook
+  m_EditorClassIdentifier: HappyHerd::HappyHerd.QuestBook
+  quests:
+  - id: child-bond
+    age: 0.5
+    label: A child
+    hint: Walk close - stay near them for 3 seconds!
+    action: 0
+    seconds: 3
+    minLives: 0
+    bodyColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+    cardColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+    pigName: Bella
+    pigStory: A child's bond began a lifetime of advocacy
+  - id: photographer
+    age: 1
+    label: A photographer
+    hint: Eat food while nearby!
+    action: 2
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.95686275, g: 0.44705883, b: 0.7137255, a: 1}
+    cardColor: {r: 0.95686275, g: 0.44705883, b: 0.7137255, a: 1}
+    pigName: Oink
+    pigStory: A viral photo reached millions of hearts
+  - id: investigator
+    age: 2
+    label: An investigator
+    hint: Use Oink Blast while they film the cruelty!
+    action: 4
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.972549, g: 0.44313726, b: 0.44313726, a: 1}
+    pigName: Maya
+    pigStory: Undercover footage from a farrowing crate changed everything
+  - id: scientist
+    age: 3
+    label: A scientist
+    hint: Collect the 3 glowing orbs in order!
+    action: 5
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
+    cardColor: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
+    pigName: Milo
+    pigStory: A cognition paper changed how science saw pigs
+  - id: journalist
+    age: 4
+    label: A journalist
+    hint: Use Oink Blast near them - make the front page!
+    action: 4
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.9882353, g: 0.827451, b: 0.3019608, a: 1}
+    cardColor: {r: 0.9882353, g: 0.827451, b: 0.3019608, a: 1}
+    pigName: Rosie
+    pigStory: Hidden-camera footage exposed factory conditions
+  - id: kind-vet
+    age: 5
+    label: A caring vet
+    hint: Walk close and stay near them for 4 seconds!
+    action: 0
+    seconds: 4
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.20392157, g: 0.827451, b: 0.6, a: 1}
+    pigName: Hazel
+    pigStory: A vet's refusal to dock tails sparked an industry debate
+  - id: chef
+    age: 6
+    label: A plant-based chef
+    hint: Eat the golden food near the chef!
+    action: 3
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
+    cardColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
+    pigName: Clover
+    pigStory: A chef's plant-based menu changed 10,000 meals
+  - id: filmmaker
+    age: 7
+    label: A documentary filmmaker
+    hint: Collect the 3 glowing orbs for your close-up!
+    action: 5
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.7529412, g: 0.5176471, b: 0.9882353, a: 1}
+    pigName: River
+    pigStory: A documentary seen by 50 million revealed pigs feel grief
+  - id: tech-founder
+    age: 8
+    label: A tech founder
+    hint: Get hit by a hunter while they watch!
+    action: 6
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.40392157, g: 0.9098039, b: 0.9764706, a: 1}
+    cardColor: {r: 0.40392157, g: 0.9098039, b: 0.9764706, a: 1}
+    pigName: Pip
+    pigStory: Lab-grown meat startup launched after witnessing survival
+  - id: whistleblower
+    age: 9
+    label: A whistleblower
+    hint: Survive 15 seconds - they need solid evidence!
+    action: 7
+    seconds: 15
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.9843137, g: 0.57254905, b: 0.23529412, a: 1}
+    pigName: Cedar
+    pigStory: A whistleblower's testimony led to the first criminal farm case
+  - id: schoolteacher
+    age: 10
+    label: A school teacher
+    hint: Press all 4 direction keys while nearby - perform!
+    action: 8
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+    pigName: Willow
+    pigStory: A generation grew up learning pigs score higher than dogs in IQ tests
+  - id: lawyer
+    age: 11
+    label: A lawyer
+    hint: Avoid hunters for 15 seconds!
+    action: 7
+    seconds: 15
+    minLives: 0
+    bodyColor: {r: 0.76862746, g: 0.70980394, b: 0.99215686, a: 1}
+    cardColor: {r: 0.76862746, g: 0.70980394, b: 0.99215686, a: 1}
+    pigName: Sage
+    pigStory: Animal personhood lawsuit filed and won
+  - id: ballot-organizer
+    age: 12
+    label: A ballot organizer
+    hint: Get hit by a hunter while they witness the fight!
+    action: 6
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.9843137, g: 0.7490196, b: 0.14117648, a: 1}
+    pigName: Pearl
+    pigStory: The ballot measure passed - gestation crates banned statewide
+  - id: sanctuary-founder
+    age: 13
+    label: A sanctuary founder
+    hint: Walk close - stay near them for 3 seconds!
+    action: 0
+    seconds: 3
+    minLives: 0
+    bodyColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
+    cardColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
+    pigName: Fern
+    pigStory: A sanctuary opened after one pig's story moved a nation
+  - id: env-lawyer
+    age: 14
+    label: An env. lawyer
+    hint: Avoid hunters for 20 seconds while the case builds!
+    action: 7
+    seconds: 20
+    minLives: 0
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.2901961, g: 0.87058824, b: 0.5019608, a: 1}
+    pigName: Ash
+    pigStory: An environmental lawsuit shut down the state's largest hog farm
+  - id: author
+    age: 15
+    label: A children's author
+    hint: Press all 4 direction keys while nearby!
+    action: 8
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.9882353, g: 0.64705884, b: 0.64705884, a: 1}
+    cardColor: {r: 0.9882353, g: 0.64705884, b: 0.64705884, a: 1}
+    pigName: Bramble
+    pigStory: Millions of children grew up knowing pigs have feelings
+  - id: corp-ethics
+    age: 16
+    label: A corporate exec
+    hint: Walk close and stay near them for 3 seconds!
+    action: 0
+    seconds: 3
+    minLives: 1
+    bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
+    cardColor: {r: 0.5803922, g: 0.6392157, b: 0.72156864, a: 1}
+    pigName: Bruno
+    pigStory: A retailer pledge to go crate-free shifted 10 million purchases
+  - id: politician
+    age: 17
+    label: A politician
+    hint: Avoid hunters for 20 seconds!
+    action: 7
+    seconds: 20
+    minLives: 0
+    bodyColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+    cardColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+    pigName: Acorn
+    pigStory: A national welfare law passed - first of its kind
+  - id: butcher-redemption
+    age: 18
+    label: The butcher (hesitating)
+    hint: Walk toward them slowly - no Oink Blast!
+    action: 1
+    seconds: 3
+    minLives: 2
+    bodyColor: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+    cardColor: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+    pigName: Storm
+    pigStory: A butcher who'd seen thousands - this one had a story
+  - id: news-crew
+    age: 19
+    label: A global news crew
+    hint: Simply be alive - survival IS the story!
+    action: 9
+    seconds: 0
+    minLives: 0
+    bodyColor: {r: 0.9882353, g: 0.827451, b: 0.3019608, a: 1}
+    cardColor: {r: 0.9882353, g: 0.827451, b: 0.3019608, a: 1}
+    pigName: Nova
+    pigStory: An international treaty signed as the world watched

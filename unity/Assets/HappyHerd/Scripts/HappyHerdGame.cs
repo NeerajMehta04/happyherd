@@ -11,6 +11,7 @@ namespace HappyHerd
         public const float PixelsPerUnit = 48f;
 
         [SerializeField] GameConfig config;
+        [SerializeField] QuestBook questBook;
 
         readonly Dictionary<Food, (Transform body, GameObject root)> foodViews = new();
         HerdSim sim;
@@ -25,6 +26,11 @@ namespace HappyHerd
         HunterViews hunterViews;
         Difficulty difficulty;
         float lastTap = -1f;
+        readonly Progress progress = new();   // kept between lives; saved to disk in the next step
+        QuestViews questViews;
+        Sprite golden;
+        FreedPig freed;
+        float freedUntil;
         Sprite apple, carrot, foodShadow;
         Vector2? touchStart;
 
@@ -37,6 +43,7 @@ namespace HappyHerd
         void Awake()
         {
             if (config == null) config = ScriptableObject.CreateInstance<GameConfig>();
+            if (questBook == null) questBook = ScriptableObject.CreateInstance<QuestBook>();
             view = Camera.main;
             view.orthographic = true;
             view.clearFlags = CameraClearFlags.SolidColor;
@@ -60,6 +67,10 @@ namespace HappyHerd
             hunterViews.transform.SetParent(transform, false);
             hunterViews.Init(config.fieldSize);
             difficulty = config.difficulty;
+            golden = PlaceholderArt.Golden(config.foodRadius, ppu);
+            questViews = new GameObject("Quests").AddComponent<QuestViews>();
+            questViews.transform.SetParent(transform, false);
+            questViews.Init(config.fieldSize);
 
             night = MakeOverlay("Night", 50);
             glow = MakeOverlay("Nirvana Glow", 51);
@@ -77,7 +88,21 @@ namespace HappyHerd
 
             effects.Clear();
             hunterViews.Clear();
-            sim = new HerdSim(config) { Difficulty = difficulty };
+            questViews.Clear();
+            freed = null;
+            sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
+            sim.PigFreed += pig =>
+            {
+                freed = pig;
+                freedUntil = Time.time + 4.5f;
+            };
+            sim.QuestCompleted += visitor =>
+            {
+                effects.Burst(visitor.position, Painter.Hex("#34D399"), 20);
+                effects.Burst(visitor.position, Painter.Hex("#FFD166"), 12);
+            };
+            sim.OrbCollected += orb => effects.Burst(orb.position,
+                Painter.Hex(orb.step == 1 ? "#FFD166" : orb.step == 2 ? "#34D399" : "#A78BFA"), 8);
             sim.Struck += (damage, angle) =>
             {
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#EF4444"), 14);
@@ -110,7 +135,7 @@ namespace HappyHerd
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#86EFAC" : "#FFD166"), 5);
             };
             sim.FoodEaten += food =>
-                effects.Burst(food.position, Painter.Hex(food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
+                effects.Burst(food.position, Painter.Hex(food.type == FoodType.Golden ? "#FFD166" : food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
             sim.FoodSpawned += AddFoodView;
             sim.FoodEaten += RemoveFoodView;
             sim.Message += Show;
@@ -147,6 +172,7 @@ namespace HappyHerd
             }
             Sync();
             hunterViews.Sync(sim, effects, paused ? 0f : dt);
+            questViews.Sync(sim);
         }
 
         /// <summary>Two taps on the field within 0.3s, the touch control for Oink Blast.</summary>
@@ -211,6 +237,55 @@ namespace HappyHerd
                 if (GUILayout.Button("Reincarnate (R)")) StartLife();
             }
             GUILayout.EndArea();
+            QuestPanel(Screen.width / scale);
+        }
+
+        /// <summary>Temporary quest card on the right, plus the labels drawn over the field.</summary>
+        void QuestPanel(float screenWidth)
+        {
+            var progressNow = sim.Progress;
+            GUILayout.BeginArea(new Rect(screenWidth - 262, 12, 250, 690));
+            int captive = questBook.quests.Count - progressNow.freedPigs.Count;
+            GUILayout.Label(captive > 0 ? $"{captive} pigs in captivity" : "The farm is a sanctuary!");
+            GUILayout.Label($"Lives lived: {progressNow.livesLived}");
+
+            var visitor = sim.Visitor;
+            if (visitor != null && !visitor.leaving)
+            {
+                GUILayout.Space(12);
+                var before = GUI.color;
+                GUI.color = visitor.quest.cardColor;
+                GUILayout.Label(visitor.quest.label.ToUpperInvariant());
+                GUI.color = before;
+                GUILayout.Label(visitor.quest.hint);
+                if (visitor.quest.action != QuestAction.Alive) GUILayout.Label($"{Mathf.CeilToInt(visitor.timer)}s left");
+            }
+            if (freed != null && Time.time < freedUntil)
+            {
+                GUILayout.Space(12);
+                GUILayout.Label($"{freed.name} is free!\n{freed.story}");
+            }
+            if (progressNow.freedPigs.Count > 0)
+            {
+                GUILayout.Space(12);
+                GUILayout.Label("Freed: " + string.Join(", ", progressNow.freedPigs.ConvertAll(p => p.name)));
+            }
+            GUILayout.EndArea();
+
+            var centred = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 13, wordWrap = false };
+            if (visitor != null && !visitor.leaving)
+                FieldLabel(visitor.position - new Vector2(0, 28), visitor.quest.label, centred);
+            centred.normal.textColor = Painter.Hex("#1C1206");
+            foreach (var orb in sim.Orbs)
+                if (!orb.collected) FieldLabel(orb.position, orb.step.ToString(), centred);
+        }
+
+        void FieldLabel(Vector2 position, string text, GUIStyle style)
+        {
+            float scale = Screen.height / 720f;
+            var screen = view.WorldToScreenPoint(ToWorld(position, config.fieldSize));
+            var at = new Vector2(screen.x, Screen.height - screen.y) / scale;
+            GUI.Label(new Rect(at.x - 100, at.y - 12, 200, 24), text, style);
         }
 
         static void Bar(string label, float value, float max, string color)
@@ -289,7 +364,7 @@ namespace HappyHerd
             root.transform.SetParent(transform, false);
             var shadow = Make("Shadow", foodShadow, 1, root.transform);
             shadow.position = ToWorld(food.position + new Vector2(0, config.foodRadius + 1), config.fieldSize);
-            var body = Make("Body", food.type == FoodType.Apple ? apple : carrot, 2, root.transform);
+            var body = Make("Body", food.type == FoodType.Golden ? golden : food.type == FoodType.Apple ? apple : carrot, 2, root.transform);
             body.position = ToWorld(food.position, config.fieldSize);
             foodViews[food] = (body, root);
         }

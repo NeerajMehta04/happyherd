@@ -198,9 +198,10 @@ namespace HappyHerd
             float damage = Level.damage;
             Life = Mathf.Max(0f, Life - damage);
             butcher.cooldown = 2.5f;
+            QuestHit();
             Struck?.Invoke(damage, Mathf.Atan2(toPig.y, toPig.x));
             Message?.Invoke($"Strike! -{damage} life", 2f);
-            if (Life <= 0f) Phase = Phase.GameOver;
+            if (Life <= 0f) EndLife(Phase.GameOver);
         }
 
         void Flee(Hunter hunter, float dt)
@@ -240,6 +241,7 @@ namespace HappyHerd
             if (BlastCooldown > 0f || Phase != Phase.Playing) return false;
             BlastCooldown = BlastRecharge;
             Blasted?.Invoke();
+            QuestBlast();
 
             int scaredButchers = 0, scaredFarmers = 0;
             foreach (var butcher in butchers)

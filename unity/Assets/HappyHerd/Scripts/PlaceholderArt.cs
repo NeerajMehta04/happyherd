@@ -94,6 +94,21 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
+        public static Sprite Golden(float r, float ppu)
+        {
+            var p = new Painter(new Rect(-18, -18, 36, 36));
+            p.Circle(0, 0, r + 6, C("#FFD166", 0.18f));
+            p.Circle(0, 0, r + 3, C("#FFD166", 0.25f));
+            p.Circle(0, 0, r, C("#FFD166"));
+            p.Circle(-2, -2, r * 0.4f, C("#FFFFFF", 0.5f));
+            var ink = C("#1C1206");
+            p.Triangle(new Vector2(0, -4), new Vector2(1.5f, 1), new Vector2(-1.5f, 1), ink);
+            p.Triangle(new Vector2(0, 4), new Vector2(1.5f, 1), new Vector2(-1.5f, 1), ink);
+            p.Triangle(new Vector2(-4, 1), new Vector2(0, -0.5f), new Vector2(0, 2.5f), ink);
+            p.Triangle(new Vector2(4, 1), new Vector2(0, -0.5f), new Vector2(0, 2.5f), ink);
+            return p.ToSprite(ppu);
+        }
+
         public static Sprite Carrot(float r, float ppu)
         {
             var p = new Painter(new Rect(-14, -20, 28, 32));

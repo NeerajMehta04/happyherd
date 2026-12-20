@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: HappyHerd::HappyHerd.HappyHerdGame
   config: {fileID: 11400000, guid: 995d1862a5a621c4fb78b42ca224fe38, type: 2}
+  questBook: {fileID: 11400000, guid: 244d8380bc5cff04aa7268c37d15a7a0, type: 2}
 --- !u!4 &227318862
 Transform:
   m_ObjectHideFlags: 0
