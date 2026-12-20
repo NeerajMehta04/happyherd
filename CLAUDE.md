@@ -23,6 +23,9 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 ## Art style
 Storybook cartoon (chosen over pixel art and golden dusk): chunky dark-brown outlines (`#4A2A20`), expressive faces, bright greens. Sprites are painted in code with `Painter`.
 
+## Sound
+Real pig calls from the Soundwel Database (CC BY 4.0), in `unity/Assets/HappyHerd/Resources/Sounds/Pig`. Keep the credit line in the journal screen and `CREDITS.txt`. Sound mode (Full / Gentle / Off) is saved in PlayerPrefs `hh_sound`; Gentle must never play the scream clips (hit, taken).
+
 ## Order
 1. Movement, field, food
 2. Hunger, life, age, day cycle

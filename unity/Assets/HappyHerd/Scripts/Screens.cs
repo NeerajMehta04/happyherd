@@ -178,6 +178,9 @@ namespace HappyHerd
                 }
 
                 float buttons = 132 + rows * (cardHeight + 6) + 8;
+                UiKit.Label(page, 0, buttons + 48, width, 30,
+                    "Pig calls: Soundwel Database (Briefer et al. 2022), CC BY 4.0, zenodo.org/records/8252482. Volume adjusted.",
+                    10, UiKit.Dim, TextAnchor.UpperCenter);
                 UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Accent, UiKit.OnAccent, reincarnate);
                 Text label = null;
                 var erase = UiKit.Button(page, width / 2f + 10, buttons, 180, 40,

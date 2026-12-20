@@ -13,27 +13,30 @@ namespace HappyHerd
         Text fed, days, mood, taken, message, freedText, paused, visitorName;
         Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
         Button blast;
+        Text soundLabel;
         readonly List<(Difficulty level, Image image, Text text)> difficulties = new();
         readonly Text[] orbLabels = new Text[3];
         float messageUntil, freedUntil;
 
-        public void Init(Action<Difficulty> chooseDifficulty, Action useBlast, Action togglePause)
+        public void Init(Action<Difficulty> chooseDifficulty, Action useBlast, Action togglePause,
+            Action cycleSound)
         {
             field = UiKit.Node("Field Area", transform, 0, 0, 480, 480);
-            BuildNeeds(chooseDifficulty);
+            BuildNeeds(chooseDifficulty, cycleSound);
             BuildQuest(useBlast, togglePause);
             BuildOverField();
         }
 
-        void BuildNeeds(Action<Difficulty> chooseDifficulty)
+        void BuildNeeds(Action<Difficulty> chooseDifficulty, Action cycleSound)
         {
             const float w = ScreenLayout.PanelWidth;
             first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.PanelHeight);
             UiKit.Label(first, 0, 0, w, 32, "<color=#C2410C>Happy</color>Herd", 26, UiKit.Ink, bold: true);
-            age = UiKit.Label(first, 0, 0, w, 32, "", 15, UiKit.Dim, TextAnchor.MiddleRight, true);
+            var sound = UiKit.Button(first, w - 112, 2, 112, 28, "", UiKit.Panel, UiKit.Ink, cycleSound, 13);
+            soundLabel = sound.GetComponentInChildren<Text>();
             UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
 
-            ageBar = NeedRow(41, "Age", "#2BA77A", out _);
+            ageBar = NeedRow(41, "Age", "#2BA77A", out age);
             lifeBar = NeedRow(79, "Life", "#3F9B4B", out lifeValue);
             hungerBar = NeedRow(117, "Hunger", "#F08A24", out _);
             happyBar = NeedRow(155, "Happy", "#F2B632", out happyValue);
@@ -123,6 +126,12 @@ namespace HappyHerd
         {
             node.anchoredPosition = new Vector2(rect.x, -rect.y);
             node.sizeDelta = rect.size;
+        }
+
+        public void SetSound(SoundMode mode)
+        {
+            soundLabel.text = PigVoice.Label(mode);
+            soundLabel.color = mode == SoundMode.Off ? UiKit.Dim : UiKit.Ink;
         }
 
         public void Say(string text, float seconds)

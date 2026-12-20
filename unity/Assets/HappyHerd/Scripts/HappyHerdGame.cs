@@ -31,6 +31,7 @@ namespace HappyHerd
         float lastTap = -1f;
         Progress progress;
         Hud hud;
+        PigVoice voice;
         Screens screens;
         Canvas canvas;
         ScreenLayout layout;
@@ -78,6 +79,8 @@ namespace HappyHerd
             questViews.transform.SetParent(transform, false);
             questViews.Init(config.fieldSize);
 
+            voice = new GameObject("Pig Voice").AddComponent<PigVoice>();
+            voice.transform.SetParent(transform, false);
             progress = ProgressStore.Load();
             BuildInterface();
 
@@ -97,6 +100,7 @@ namespace HappyHerd
             hud.ClearPopups();
             pig.GetComponent<SpriteRenderer>().sprite = pinkPig;
 
+            voice.Stop();
             effects.Clear();
             hunterViews.Clear();
             questViews.Clear();
@@ -104,11 +108,13 @@ namespace HappyHerd
             sim.PigFreed += pig =>
             {
                 hud.ShowFreed(pig);
+                voice.Play(Call.Reunion);
                 ProgressStore.Save(progress);
                 if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), 3.5f);
             };
             sim.QuestCompleted += visitor =>
             {
+                voice.Play(Call.Joy);
                 effects.Burst(visitor.position, Painter.Hex("#34D399"), 20);
                 effects.Burst(visitor.position, Painter.Hex("#FFD166"), 12);
             };
@@ -116,6 +122,7 @@ namespace HappyHerd
                 Painter.Hex(orb.step == 1 ? "#FFD166" : orb.step == 2 ? "#34D399" : "#A78BFA"), 8);
             sim.Struck += (damage, angle) =>
             {
+                voice.Play(Call.Hit);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#EF4444"), 14);
                 effects.Burst(sim.PlayerPosition, Color.white, 6);
                 effects.Slash(sim.PlayerPosition, angle);
@@ -123,6 +130,7 @@ namespace HappyHerd
             };
             sim.BabyGrabbed += () =>
             {
+                voice.Play(Call.Taken);
                 var above = sim.PlayerPosition - new Vector2(0, 10);
                 effects.Burst(above, Painter.Hex("#F472B6"), 20);
                 effects.Burst(above, Color.white, 8);
@@ -145,6 +153,7 @@ namespace HappyHerd
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#FFD166" : "#B0BEC5"), 10);
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#86EFAC" : "#FFD166"), 5);
             };
+            sim.FoodEaten += food => voice.Play(Call.Eat);
             sim.FoodEaten += food =>
                 effects.Burst(food.position, Painter.Hex(food.type == FoodType.Golden ? "#FFD166" : food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
             sim.FoodSpawned += AddFoodView;
@@ -184,6 +193,7 @@ namespace HappyHerd
             }
             Sync();
             hunterViews.Sync(sim, effects, paused ? 0f : dt);
+            voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Refresh(sim, difficulty, questBook.quests.Count - progress.freedPigs.Count, paused, config.fieldSize);
@@ -208,7 +218,12 @@ namespace HappyHerd
             {
                 difficulty = level;
                 sim.Difficulty = level;
-            }, () => { if (!paused) sim.Blast(); }, TogglePause);
+            }, () => { if (!paused) sim.Blast(); }, TogglePause, () =>
+            {
+                voice.Cycle();
+                hud.SetSound(voice.Mode);
+            });
+            hud.SetSound(voice.Mode);
             screens = UiKit.Node("Screens", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Screens>();
             screens.Init(StartLife, NewJourney);
         }
