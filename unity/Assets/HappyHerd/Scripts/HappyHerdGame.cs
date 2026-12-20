@@ -33,6 +33,13 @@ namespace HappyHerd
         Hud hud;
         PigVoice voice;
         CrateView crateView;
+        TerrainViews terrainViews;
+        FriendViews friendViews;
+        Transform aura, cape;
+        float superFade, morph = 2f, sparkleTimer;
+        SeasonView seasonView;
+        SpriteRenderer pigRenderer;
+        float mudTint, hideFade, splashTimer;
         SpriteRenderer crateTint;
         float tint;
         Screens screens;
@@ -64,12 +71,26 @@ namespace HappyHerd
             carrot = PlaceholderArt.Carrot(config.foodRadius, ppu);
             foodShadow = PlaceholderArt.Shadow(config.foodRadius * 0.8f, 3f, ppu);
 
-            var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), 0, transform);
+            var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), -1, transform);
+            var snowField = Make("Winter Field", PlaceholderArt.Field(config.fieldSize, ppu, winter: true), 0, transform);
+            snowField.position = ToWorld(Vector2.zero, config.fieldSize);
+            snowField.GetComponent<SpriteRenderer>().color = Color.clear;
             field.position = ToWorld(Vector2.zero, config.fieldSize);
+            terrainViews = new GameObject("Terrain").AddComponent<TerrainViews>();
+            terrainViews.transform.SetParent(transform, false);
+            terrainViews.Init(config);
             pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.9f, 4f, ppu), 29, transform);
             pinkPig = PlaceholderArt.Pig(r, ppu);
             goldPig = PlaceholderArt.Pig(r, ppu, golden: true);
             pig = Make("Pig", pinkPig, 30, transform);
+            aura = Make("Super Aura", SuperArt.Aura(ppu), 28, transform);
+            cape = Make("Cape", SuperArt.Cape(r, ppu), 29, transform);
+            aura.gameObject.SetActive(false);
+            cape.gameObject.SetActive(false);
+            friendViews = new GameObject("Friends").AddComponent<FriendViews>();
+            friendViews.transform.SetParent(transform, false);
+            friendViews.Init(config.fieldSize, r);
+            pigRenderer = pig.GetComponent<SpriteRenderer>();
             effects = new GameObject("Effects").AddComponent<Effects>();
             effects.transform.SetParent(transform, false);
             effects.Init(config.fieldSize);
@@ -91,6 +112,9 @@ namespace HappyHerd
             BuildInterface();
 
             night = MakeOverlay("Night", 50);
+            seasonView = new GameObject("Seasons").AddComponent<SeasonView>();
+            seasonView.transform.SetParent(transform, false);
+            seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 48), snowField.GetComponent<SpriteRenderer>());
             glow = MakeOverlay("Nirvana Glow", 51);
             crateTint = MakeOverlay("Crate Tint", 49);
             tint = 0f;
@@ -106,7 +130,10 @@ namespace HappyHerd
             nirvanaTime = hop = 0f;
             screens.Hide();
             hud.ClearPopups();
-            pig.GetComponent<SpriteRenderer>().sprite = pinkPig;
+            pigRenderer.sprite = pinkPig;
+            mudTint = hideFade = superFade = 0f;
+            morph = 2f;
+            friendViews.Clear();
 
             voice.Stop();
             effects.Clear();
@@ -161,7 +188,7 @@ namespace HappyHerd
             };
             sim.Blasted += () =>
             {
-                effects.Wave(sim.PlayerPosition);
+                effects.Wave(sim.PlayerPosition, sim.IsSuper);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 24);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFFFFF", 0.8f), 12);
             };
@@ -171,6 +198,25 @@ namespace HappyHerd
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#FFD166" : "#B0BEC5"), 10);
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#86EFAC" : "#FFD166"), 5);
             };
+            sim.FriendArrived += friend =>
+            {
+                effects.Burst(friend.position, friend.color, 14);
+                effects.Burst(friend.position, Color.white, 8);
+            };
+            sim.FriendMet += friend =>
+            {
+                friendViews.Join(friend);
+                voice.Play(Call.Joy);
+                morph = 0f;
+                effects.Glow();
+                effects.Wave(sim.PlayerPosition, true);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 30);
+                effects.Burst(sim.PlayerPosition, friend.color, 16);
+                effects.Burst(sim.PlayerPosition, Color.white, 10);
+            };
+            sim.SuperEnded += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 10);
+            sim.HayAppeared += () => effects.Burst(sim.Hay.position, Painter.Hex("#E7BE55"), 14);
+            sim.HayGone += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#E7BE55"), 4);
             sim.FoodEaten += food => voice.Play(Call.Eat);
             sim.FoodEaten += food =>
                 effects.Burst(food.position, Painter.Hex(food.type == FoodType.Golden ? "#FFD166" : food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
@@ -215,6 +261,9 @@ namespace HappyHerd
             Sync();
             hunterViews.Sync(sim);
             crateView.Sync(sim);
+            terrainViews.Sync(sim);
+            friendViews.Sync(sim, paused ? 0f : dt);
+            seasonView.Sync(sim, paused ? 0f : dt);
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
@@ -380,11 +429,76 @@ namespace HappyHerd
             crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
 
+            // Muddy in the wallow, faded while hidden in the hay.
+            mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, Time.deltaTime * 2.5f);
+            hideFade = Mathf.MoveTowards(hideFade, sim.Hidden ? 1f : 0f, Time.deltaTime * 4f);
+            var muddy = Color.Lerp(Color.white, new Color(0.78f, 0.6f, 0.45f), mudTint);
+            pigRenderer.color = new Color(muddy.r, muddy.g, muddy.b, 1f - 0.3f * hideFade);
+            splashTimer -= Time.deltaTime;
+            if (sim.InMud && !paused && sim.Phase == Phase.Playing && splashTimer <= 0f && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f)
+            {
+                effects.Burst(sim.PlayerPosition + new Vector2(0, 8), Painter.Hex("#7B4E2B"), 3);
+                splashTimer = 0.2f;
+            }
+            SyncSuper(bounce);
+
             foreach (var pair in foodViews)
             {
                 float bob = Mathf.Sin(Time.time * 2.2f + pair.Key.bobPhase) * 2f;
                 pair.Value.root.SetActive(sim.Phase != Phase.GameOver);
                 pair.Value.body.position = ToWorld(pair.Key.position + new Vector2(0, bob), config.fieldSize);
+            }
+        }
+
+        const float MorphSeconds = 1.2f;
+
+        /// <summary>The change into a super pig (a spin and a flash), then a cape, a glow and sparkles while it lasts.</summary>
+        void SyncSuper(float bounce)
+        {
+            float dt = Time.deltaTime;
+            if (!paused) morph = Mathf.Min(2f, morph + dt);
+            superFade = Mathf.MoveTowards(superFade, sim.IsSuper ? 1f : 0f, dt * 3f);
+
+            float spin = 0f, swell = 0f;
+            if (morph < MorphSeconds)
+            {
+                float t = morph / MorphSeconds;
+                spin = 720f * (1f - Mathf.Pow(1f - t, 3f));
+                swell = 0.35f * Mathf.Sin(t * Mathf.PI);
+                if (!paused && Random.value < dt * 30f)
+                    effects.Burst(sim.PlayerPosition, Random.value < 0.5f ? Painter.Hex("#FFD166") : Color.white, 2);
+            }
+            pig.rotation = Quaternion.Euler(0f, 0f, spin);
+            pig.localScale *= 1f + 0.14f * superFade + swell;
+            var gold = new Color(1f, 0.92f, 0.5f);
+            var tinted = Color.Lerp(pigRenderer.color, gold, superFade * 0.45f);
+            tinted.a = pigRenderer.color.a;
+            pigRenderer.color = tinted;
+
+            bool show = superFade > 0.01f;
+            aura.gameObject.SetActive(show);
+            cape.gameObject.SetActive(show);
+            if (!show) return;
+
+            var at = ToWorld(sim.PlayerPosition - new Vector2(0, bounce * 3f), config.fieldSize);
+            bool fading = sim.SuperLeft < 3f && Mathf.Sin(Time.time * 16f) < 0f;   // blinks when about to run out
+            float alpha = superFade * (fading ? 0.35f : 1f);
+            aura.position = at;
+            aura.rotation = Quaternion.Euler(0f, 0f, Time.time * 40f);
+            aura.localScale = Vector3.one * ((0.6f + 0.4f * superFade) * (1f + 0.07f * Mathf.Sin(Time.time * 6f)));
+            aura.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, alpha);
+            cape.position = at + new Vector3(0f, -0.1f, 0f);
+            cape.localScale = new Vector3(1f + 0.07f * Mathf.Sin(Time.time * 9f), 1f, 1f) * (superFade * 1.3f);
+            cape.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 7f) * (hop > 0f ? 7f : 2f));
+            cape.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, alpha);
+
+            sparkleTimer -= dt;
+            if (!paused && sparkleTimer <= 0f)
+            {
+                sparkleTimer = 0.09f;
+                var spot = sim.PlayerPosition + new Vector2(Random.Range(-16f, 16f), Random.Range(-10f, 18f));
+                effects.Emit(spot, new Vector2(Random.Range(-12f, 12f), -35f), 3f, 0.9f,
+                    Random.value < 0.5f ? Painter.Hex("#FFD166") : Painter.Hex("#FFF4B8"));
             }
         }
 

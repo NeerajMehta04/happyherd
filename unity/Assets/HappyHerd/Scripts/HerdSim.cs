@@ -91,12 +91,15 @@ namespace HappyHerd
             UpdateNeeds(dt);
             if (Phase != Phase.Playing) return;
             UpdateDay(dt);
+            UpdateSeason();
+            UpdateTerrain(dt);
             EatFood();
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
             UpdateQuests(dt, direction);
             UpdateFarmers(dt);
             UpdateTakenBabies(real);
             UpdateCrate(real);
+            UpdateFriends(dt);
             if (Life <= 0f) EndLife(Phase.GameOver);
             if (Phase != Phase.Playing) return;
             UpdateButchers(dt);
@@ -119,7 +122,7 @@ namespace HappyHerd
 
         void UpdateNeeds(float dt)
         {
-            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * dt);
+            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * SeasonRules.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * dt);
             if (Hunger == 0f)
             {
                 Life = Mathf.Max(0f, Life - config.starveDamage * dt);
@@ -139,8 +142,9 @@ namespace HappyHerd
             if (DayTime < config.dayLength) return;
             DayTime = 0f;
             Day++;
-            if (foods.Count < 4) SpawnFood(2);
-            else if (foods.Count < 6) SpawnFood(1);
+            float plenty = SeasonRules.foodPlenty;
+            if (foods.Count < 4) SpawnFood(Mathf.RoundToInt(2f * plenty));
+            else if (foods.Count < 6) SpawnFood(Mathf.RoundToInt(plenty));
         }
 
         public void SpawnFood(int count)
@@ -169,7 +173,7 @@ namespace HappyHerd
         {
             if (direction.x != 0f && direction.y != 0f) direction *= Diagonal;
             float min = config.fenceMargin, max = config.fieldSize - config.fenceMargin;
-            var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * dt);
+            var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * TerrainSpeed * dt);
             PlayerPosition = new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max));
         }
 
@@ -187,7 +191,7 @@ namespace HappyHerd
                 var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +" : "Crunch! +";
                 Message?.Invoke(praise + Mathf.RoundToInt(FoodValue), 2f);
                 QuestAte(food);
-                if (foods.Count < config.minFood) SpawnFood(1);
+                if (foods.Count < MinFood) SpawnFood(1);
             }
         }
     }

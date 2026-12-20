@@ -13,8 +13,9 @@ namespace HappyHerd
         Text fed, days, mood, taken, message, freedText, paused, visitorName;
         Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
         Button blast;
-        Text soundLabel;
+        Text soundLabel, seasonLabel;
         readonly List<Text> babyLabels = new();
+        readonly List<Text> friendLabels = new();
         readonly List<(Difficulty level, Image image, Text text)> difficulties = new();
         readonly Text[] orbLabels = new Text[3];
         float messageUntil, freedUntil;
@@ -83,16 +84,24 @@ namespace HappyHerd
             UiKit.Button(second, 226, 134, 36, 32, "II", UiKit.Panel, UiKit.Ink, togglePause, 14);
 
             fed = Stat(0, "Fed");
-            days = Stat(1, "Days");
+            days = Stat(1, "Spring");
+            seasonLabel = statLabel;
             mood = Stat(2, "Mood");
             taken = Stat(3, "Taken");
         }
+
+        static readonly Color[] SeasonColours =
+        {
+            Painter.Hex("#D9608F"), Painter.Hex("#C98A00"), Painter.Hex("#C2410C"), Painter.Hex("#3B7DB8"),
+        };
+
+        Text statLabel;
 
         Text Stat(int column, string name)
         {
             float width = (ScreenLayout.PanelWidth - 18) / 4f, x = column * (width + 6);
             UiKit.Box(second, x, 182, width, 50, UiKit.Panel);
-            UiKit.Label(second, x, 212, width, 16, name, 12, UiKit.Dim, TextAnchor.MiddleCenter, true);
+            statLabel = UiKit.Label(second, x, 212, width, 16, name, 12, UiKit.Dim, TextAnchor.MiddleCenter, true);
             return UiKit.Label(second, x, 186, width, 26, "0", 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
         }
 
@@ -190,6 +199,15 @@ namespace HappyHerd
                 blastHint.color = UiKit.Dim;
                 blast.interactable = false;
             }
+            else if (sim.IsSuper)
+            {
+                // The super Oink: gold, and the bar shows how long it has left.
+                blastBar.color = Painter.Hex("#F5B301");
+                UiKit.SetBar(blastBar, sim.SuperLeft / sim.SuperSeconds);
+                blastHint.text = $"SUPER OINK {Mathf.CeilToInt(sim.SuperLeft)}s (SPACE)";
+                blastHint.color = UiKit.Accent;
+                blast.interactable = sim.BlastCooldown <= 0f;
+            }
             else
             {
                 blastBar.color = Painter.Hex("#8B5CF6");
@@ -215,8 +233,25 @@ namespace HappyHerd
                 PlaceOverField(babyLabels[i], new Vector2(56 + i * 42, 80), fieldSize);
             }
 
+            // The freed pigs on the field, named so they are never mistaken for her.
+            while (friendLabels.Count < sim.Friends.Count)
+            {
+                var label = UiKit.Label(field, 0, 0, 90, 16, "", 12, Color.white, TextAnchor.MiddleCenter, true);
+                label.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
+                friendLabels.Add(label);
+            }
+            for (int i = 0; i < friendLabels.Count; i++)
+            {
+                friendLabels[i].enabled = i < sim.Friends.Count;
+                if (!friendLabels[i].enabled) continue;
+                friendLabels[i].text = sim.Friends[i].name;
+                PlaceOverField(friendLabels[i], sim.Friends[i].position + new Vector2(0, 30), fieldSize);
+            }
+
             fed.text = sim.Fed.ToString();
             days.text = sim.Day.ToString();
+            seasonLabel.text = HerdSim.SeasonName(sim.Season);
+            seasonLabel.color = SeasonColours[(int)sim.Season];
             mood.text = Mathf.RoundToInt(sim.Happy).ToString();
             taken.text = sim.BabiesTaken.ToString();
 

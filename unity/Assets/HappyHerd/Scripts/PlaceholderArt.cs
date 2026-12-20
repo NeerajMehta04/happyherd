@@ -20,23 +20,39 @@ namespace HappyHerd
         internal static readonly Color Ink = Painter.Hex("#4A2A20");
 
         /// <summary>Pivot is the field's top-left corner.</summary>
-        public static Sprite Field(float size, float ppu)
+        public static Sprite Field(float size, float ppu, bool winter = false)
         {
             var p = new Painter(new Rect(0, 0, size, size));
             float w = size, h = size;
-            p.Rectangle(0, 0, w, h, C("#77B550"));
-            p.RoundRect(30, 30, w - 60, h - 60, 24, C("#9ED36A"));
+            p.Rectangle(0, 0, w, h, C(winter ? "#A9C0D2" : "#77B550"));
+            p.RoundRect(30, 30, w - 60, h - 60, 24, C(winter ? "#EAF3F9" : "#9ED36A"));
 
             // A fixed seed, so the meadow looks the same every time.
             var random = new System.Random(7);
             float Between(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            var tuft = C("#6FAE47");
+            var tuft = C(winter ? "#B7CCDB" : "#6FAE47");
             for (int i = 0; i < 120; i++)
             {
                 float x = Between(46, w - 52), y = Between(52, h - 44);
                 p.Stroke(tuft, 1.4f, V(x, y), V(x + 2, y - 5), V(x + 4, y), V(x + 6.5f, y - 4));
             }
-            for (int i = 0; i < 18; i++)
+            if (winter)
+            {
+                // snow drifts and a few glints instead of flowers
+                for (int i = 0; i < 26; i++)
+                {
+                    float x = Between(52, w - 52), y = Between(56, h - 50), sx = Between(9, 18);
+                    p.Ellipse(x, y + 2, sx, sx * 0.36f, C("#C3D8E8"));
+                    p.Ellipse(x, y, sx, sx * 0.36f, Color.white);
+                }
+                for (int i = 0; i < 30; i++)
+                {
+                    float x = Between(48, w - 48), y = Between(52, h - 46);
+                    p.Line(x - 2.2f, y, x + 2.2f, y, 1.1f, C("#9CC4E4"));
+                    p.Line(x, y - 2.2f, x, y + 2.2f, 1.1f, C("#9CC4E4"));
+                }
+            }
+            else for (int i = 0; i < 18; i++)
             {
                 float x = Between(50, w - 50), y = Between(50, h - 50);
                 foreach (var petal in new[] { V(-2.6f, 0), V(2.6f, 0), V(0, -2.6f), V(0, 2.6f) })
@@ -50,35 +66,51 @@ namespace HappyHerd
                 new Rect(31.5f, 31.5f, w - 63, 5), new Rect(31.5f, h - 36.5f, w - 63, 5),
                 new Rect(31.5f, 31.5f, 5, h - 63), new Rect(w - 36.5f, 31.5f, 5, h - 63),
             })
+            {
                 p.Outlined(Ink, 1.3f, () => p.RoundRect(r.x, r.y, r.width, r.height, 2.5f, rail));
+                if (winter) p.RoundRect(r.x + 1, r.y - 0.4f, r.width - 2, Mathf.Min(3f, r.height), 1.4f, Color.white);
+            }
 
             var post = C("#C48A52");
             for (int i = 0; i <= 7; i++)
             {
                 float at = 34 + i / 7f * (w - 68) - 4;
                 foreach (var corner in new[] { V(at, 27), V(at, h - 42), V(27, at), V(w - 36, at) })
+                {
                     p.Outlined(Ink, 1.3f, () => p.RoundRect(corner.x, corner.y, 9, 15, 3, post));
+                    if (winter) p.Ellipse(corner.x + 4.5f, corner.y + 1f, 5.6f, 3.2f, Color.white);
+                }
             }
 
-            foreach (var tree in Trees) Tree(p, tree);
+            foreach (var tree in Trees) Tree(p, tree, winter);
             return p.ToSprite(ppu);
         }
 
-        static void Tree(Painter p, Vector2 at)
+        static void Tree(Painter p, Vector2 at, bool winter = false)
         {
             p.Place(at.x, at.y - 3, 0.52f);
             p.Ellipse(4, 30, 32, 9, C("#000000", 0.18f));
             p.Outlined(Ink, 2.6f, () => p.RoundRect(-7, 0, 14, 30, 4, C("#7A4A26")));
-            var leaf = C("#4F9D45");
+            var leaf = C(winter ? "#3B7A58" : "#4F9D45");
             p.Outlined(Ink, 2.6f, () =>
             {
                 p.Circle(-18, -6, 20, leaf);
                 p.Circle(18, -6, 20, leaf);
                 p.Circle(0, -20, 25, leaf);
             });
-            var light = C("#7CC456");
+            var light = C(winter ? "#5DA07A" : "#7CC456");
             p.Circle(-8, -28, 13, light);
             p.Circle(14, -10, 8, light);
+            if (winter)
+            {
+                // snow resting on the branches
+                p.Outlined(Ink, 2f, () =>
+                {
+                    p.Ellipse(0, -42, 19, 8, Color.white);
+                    p.Ellipse(-24, -22, 12, 6, Color.white);
+                    p.Ellipse(24, -22, 12, 6, Color.white);
+                });
+            }
             p.Place(0, 0, 1);
         }
 
@@ -100,11 +132,11 @@ namespace HappyHerd
         /// <summary>
         /// A front-facing pig about 42 units in radius. A small one (a piglet) has no legs or tail.
         /// </summary>
-        internal static void PigShapes(Painter p, bool golden, bool small, bool worried, float line)
+        internal static void PigShapes(Painter p, bool golden, bool small, bool worried, float line, string[] coat = null)
         {
-            var skin = C(golden ? "#FFD166" : "#FFB3CF");
-            var shade = C(golden ? "#E8AE38" : "#F593B8");
-            var deep = C(golden ? "#F4A800" : "#F4679C");
+            var skin = C(coat != null ? coat[0] : golden ? "#FFD166" : "#FFB3CF");
+            var shade = C(coat != null ? coat[1] : golden ? "#E8AE38" : "#F593B8");
+            var deep = C(coat != null ? coat[2] : golden ? "#F4A800" : "#F4679C");
             void Edge(Action draw) => p.Outlined(Ink, line, draw);
 
             if (!small)
@@ -128,7 +160,7 @@ namespace HappyHerd
             {
                 p.Circle(s * 16, -10, 6.5f, Ink);
                 p.Circle(s * 16 + 2, -12.5f, 2.4f, Color.white);
-                p.Ellipse(s * 29, 6, 7, 4.5f, C(golden ? "#F4A800" : "#F4679C", 0.55f));
+                p.Ellipse(s * 29, 6, 7, 4.5f, C(coat != null ? coat[2] : golden ? "#F4A800" : "#F4679C", 0.55f));
                 if (worried) p.Line(s * 24, -22, s * 10, -18, 4, Ink);
             }
         }

@@ -143,6 +143,11 @@ namespace HappyHerd
                 Play(Call.Hungry);
                 hungryTimer = HungryEvery;
             }
+            if (sim.InMud && calmTimer <= 0f)
+            {
+                Play(Call.Calm);
+                calmTimer = CalmEvery;
+            }
             if (dangerTimer <= 0f && HuntersNear(sim) >= 2)
             {
                 Play(Call.Danger);

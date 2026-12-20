@@ -47,7 +47,7 @@ namespace HappyHerd
         public Difficulty Difficulty { get; set; }
         GameConfig.DifficultySettings Level => config.For(Difficulty);
         public float BlastRecharge => Level.blastCooldown * (1f - Perks[PerkKind.BlastRecharge]);
-        public float BlastReach => config.blastRange * (1f + Perks[PerkKind.BlastRange]);
+        public float BlastReach => config.blastRange * (1f + Perks[PerkKind.BlastRange]) * (IsSuper ? config.superRange : 1f);
         public float BabyDuration => config.babySeconds * (1f + Perks[PerkKind.BabyTime]);
 
         /// <summary>Damage dealt and the angle of the blow (radians, y down).</summary>
@@ -93,20 +93,21 @@ namespace HappyHerd
             Difficulty == Difficulty.Medium && Age >= 15f ? 2 :
             Difficulty == Difficulty.Hard && Age >= 10f ? 2 : 1;
 
-        public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier;
+        public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier * SeasonRules.hunterSpeed;
 
         void UpdateFarmers(float dt)
         {
             // The sow can't conceive from farmerMaxAge on, so farmers only come before it.
             if (HuntersEnabled && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
             {
-                farmerTimer -= dt;
+                farmerTimer -= dt * SeasonRules.hunterRate;
                 if (farmers.Count < Level.maxFarmers && farmerTimer <= 0f)
                 {
                     AddFarmer(RandomEdgePoint());
                     if (Next() < Level.raidChance)
                     {
                         AddButcher(RandomEdgePoint());
+                        SpawnHay();
                         Message?.Invoke("Raiding party!", 2f);
                     }
                     farmerTimer = Level.respawn * 0.9f;
@@ -130,6 +131,19 @@ namespace HappyHerd
             }
         }
 
+        /// <summary>
+        /// While she hides in the hay a hunter loses her and slowly walks away. When the hay
+        /// is gone (or she steps out) the chase carries on. Returns true while she is hidden.
+        /// </summary>
+        bool BackAway(Hunter hunter, float dt)
+        {
+            if (!Hidden) return false;
+            var away = hunter.position - PlayerPosition;
+            away = away.sqrMagnitude > 1f ? away.normalized : new Vector2(Next() - 0.5f, Next() - 0.5f).normalized;
+            hunter.position += away * (config.hideLeaveSpeed * dt);
+            return true;
+        }
+
         void GiveUp(Farmer farmer)
         {
             var away = farmer.position - PlayerPosition;
@@ -140,6 +154,7 @@ namespace HappyHerd
 
         void Chase(Farmer farmer, float dt)
         {
+            if (BackAway(farmer, dt)) return;
             var toPig = PlayerPosition - farmer.position;
             float distance = toPig.magnitude;
             if (distance > 2f) farmer.position += toPig / distance * (HunterSpeed * dt);
@@ -162,11 +177,15 @@ namespace HappyHerd
         {
             if (HuntersEnabled && Age >= config.butcherMinAge)
             {
-                butcherTimer -= dt;
+                butcherTimer -= dt * SeasonRules.hunterRate;
                 if (butchers.Count < MaxButchers && butcherTimer <= 0f)
                 {
                     bool lone = Age >= config.farmerMaxAge;
-                    if (lone || Next() < 0.2f) AddButcher(RandomEdgePoint());
+                    if (lone || Next() < 0.2f)
+                    {
+                        AddButcher(RandomEdgePoint());
+                        SpawnHay();
+                    }
                     butcherTimer = Level.respawn * (lone ? 1f : 3f);
                 }
             }
@@ -187,6 +206,11 @@ namespace HappyHerd
             var toPig = PlayerPosition - butcher.position;
             float distance = toPig.magnitude;
             var heading = distance > 0f ? toPig / distance : Vector2.zero;
+            if (BackAway(butcher, dt))
+            {
+                butcher.cooldown = Mathf.Max(0f, butcher.cooldown - dt);
+                return;
+            }
             if (butcher.cooldown > 0f)
             {
                 butcher.cooldown -= dt;
@@ -246,7 +270,7 @@ namespace HappyHerd
                 return false;
             }
             bool breaksCrate = CrateStage == CrateStage.Weaned;
-            BlastCooldown = BlastRecharge;
+            BlastCooldown = IsSuper ? config.superCooldown : BlastRecharge;
             Blasted?.Invoke();
             QuestBlast();
 
@@ -256,10 +280,10 @@ namespace HappyHerd
             foreach (var farmer in farmers)
                 if (Scare(farmer)) { farmer.blasted = true; scaredFarmers++; }
 
-            if (scaredButchers + scaredFarmers == 0) Message?.Invoke("Oink Blast! No one in range.", 1.8f);
-            else if (scaredFarmers > 0 && scaredButchers > 0) Message?.Invoke("OINK BLAST! Farmer and butcher ran away!", 3f);
-            else if (scaredFarmers > 0) Message?.Invoke("OINK BLAST! Farmer got dizzy and ran away!", 3f);
-            else Message?.Invoke($"OINK BLAST! {scaredButchers} butcher{(scaredButchers > 1 ? "s" : "")} fled!", 3f);
+            if (scaredButchers + scaredFarmers == 0) Message?.Invoke(BlastName + "! No one in range.", 1.8f);
+            else if (scaredFarmers > 0 && scaredButchers > 0) Message?.Invoke(BlastName + "! Farmer and butcher ran away!", 3f);
+            else if (scaredFarmers > 0) Message?.Invoke(BlastName + "! Farmer got dizzy and ran away!", 3f);
+            else Message?.Invoke($"{BlastName}! {scaredButchers} butcher{(scaredButchers > 1 ? "s" : "")} fled!", 3f);
             if (breaksCrate) BreakCrate();
             return true;
         }

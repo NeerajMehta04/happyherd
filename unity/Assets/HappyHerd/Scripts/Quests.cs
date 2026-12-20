@@ -235,6 +235,7 @@ namespace HappyHerd
             var pig = new FreedPig { name = quest.pigName, story = quest.pigStory, life = Progress.livesLived + 1, age = Age };
             Progress.freedPigs.Add(pig);
             PigFreed?.Invoke(pig);
+            AddFriend(pig.name, quest.cardColor, visitor.position);
         }
 
         void Fail()

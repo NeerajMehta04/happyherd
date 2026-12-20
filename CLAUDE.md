@@ -21,6 +21,9 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 - "New Journey" needs a second click, because it erases all progress.
 - When a farmer takes a baby, the sow is locked in a farrowing crate (an outer cage around her stall and a piglet pen). The world runs at `crateTimeScale` and the Oink Blast is locked for `farrowSeconds` (15s, 4 of the 24 weeks) while the piglet nurses. After that an Oink Blast breaks the crate. The baby's 90s countdown carries on (Nursing, Weaner, Finisher) and is still lost at the end. Further farmers give up while she is crated. There is no rescue.
 - Each freed pig gives its herd a small perk from the next life on (`perk` and `perkAmount` on each quest in the QuestBook); the journal shows them.
+- Two mud wallows sit at fixed spots (`mudSpots`): standing in one raises happiness but slows her. A hay pile appears for `haySeconds` (5s) at a random spot when a butcher arrives; hiding in it makes farmers and butchers lose her: they slowly back away (`hideLeaveSpeed`), and the chase carries on when the hay is gone.
+- Seasons turn every `seasonDays` days (spring, summer, autumn, winter) and change food (`foodPlenty`), hunger drain, hunter speed and how often hunters come. The numbers are per season in the GameConfig. Spring is the normal game.
+- Each freed pig also walks onto the field that life, in her own coat with a scarf, bow, ring, heart and name label (never the sow's pink). Walking up to her makes the sow a super pig for `superSeconds` (15s): the Oink Blast reaches `superRange` times further and recharges in `superCooldown`. It is still locked while she nurses in the crate.
 
 ## Art style
 Storybook cartoon (chosen over pixel art and golden dusk): chunky dark-brown outlines (`#4A2A20`), expressive faces, bright greens. Sprites are painted in code with `Painter`.

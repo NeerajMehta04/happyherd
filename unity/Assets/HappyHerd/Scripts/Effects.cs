@@ -17,8 +17,9 @@ namespace HappyHerd
 
         readonly List<Particle> particles = new();
         Sprite dot, pixel;
-        SpriteRenderer wave, hit, baby;
-        float fieldSize, waveRadius, waveAlpha, hitAlpha, babyAlpha, shake;
+        SpriteRenderer wave, hit, baby, glow;
+        float fieldSize, waveRadius, waveAlpha, hitAlpha, babyAlpha, glowAlpha, shake, waveSpeed = 275f;
+        Color waveColor = Color.white;
         Vector2 waveCentre;
 
         /// <summary>Camera offset in world units.</summary>
@@ -49,6 +50,7 @@ namespace HappyHerd
             wave.color = Color.clear;
             hit = Flash("Hit Flash", 52);
             baby = Flash("Baby Flash", 53);
+            glow = Flash("Super Glow", 54);
         }
 
         SpriteRenderer Flash(string name, int order)
@@ -106,7 +108,15 @@ namespace HappyHerd
             }
         }
 
-        public void Wave(Vector2 at) { waveCentre = at; waveRadius = 5f; waveAlpha = 1f; }
+        public void Wave(Vector2 at, bool super = false)
+        {
+            waveCentre = at; waveRadius = 5f; waveAlpha = 1f;
+            waveSpeed = super ? 520f : 275f;
+            waveColor = super ? Painter.Hex("#FFD166") : Color.white;
+        }
+
+        /// <summary>A bright wash over the whole field, for the change into a super pig.</summary>
+        public void Glow() { glowAlpha = 1f; shake = 0.6f; }
         public void Hit() { hitAlpha = 1f; shake = 1f; }
         public void Rattle() => shake = 0.8f;
         public void BabyTaken() { babyAlpha = 1f; shake = 0.7f; }
@@ -115,7 +125,7 @@ namespace HappyHerd
         {
             foreach (var particle in particles) Destroy(particle.view.gameObject);
             particles.Clear();
-            waveAlpha = hitAlpha = babyAlpha = shake = 0f;
+            waveAlpha = hitAlpha = babyAlpha = glowAlpha = shake = 0f;
             Tick(0f);
         }
 
@@ -157,16 +167,18 @@ namespace HappyHerd
                 else Place(p);
             }
 
-            if (waveAlpha > 0f) { waveRadius += 275f * dt; waveAlpha = Mathf.Max(0f, waveAlpha - 2f * dt); }
-            wave.color = new Color(1f, 1f, 1f, waveAlpha);
+            if (waveAlpha > 0f) { waveRadius += waveSpeed * dt; waveAlpha = Mathf.Max(0f, waveAlpha - 2f * dt); }
+            wave.color = new Color(waveColor.r, waveColor.g, waveColor.b, waveAlpha);
             wave.transform.position = HappyHerdGame.ToWorld(waveCentre, fieldSize);
             wave.transform.localScale = Vector3.one * (waveRadius / 100f);
 
             hitAlpha = Mathf.Max(0f, hitAlpha - dt * 3.5f);
             babyAlpha = Mathf.Max(0f, babyAlpha - dt * 1.8f);
+            glowAlpha = Mathf.Max(0f, glowAlpha - dt * 1.6f);
             shake = Mathf.Max(0f, shake - dt * 4f);
             hit.color = Painter.Hex("#DC1E1E", hitAlpha * 0.32f);
             baby.color = Painter.Hex("#F472B6", babyAlpha * 0.28f);
+            glow.color = Painter.Hex("#FFF1B8", glowAlpha * 0.55f);
         }
     }
 }

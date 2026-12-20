@@ -21,6 +21,20 @@ namespace HappyHerd
             public float raidChance;
         }
 
+        /// <summary>How a season changes the farm. 1 is the normal game.</summary>
+        [Serializable]
+        public struct SeasonSettings
+        {
+            [Tooltip("More than 1: more food grows and the field is kept fuller.")]
+            public float foodPlenty;
+            [Tooltip("How fast hunger drains.")]
+            public float hungerDrain;
+            [Tooltip("How fast butchers and farmers walk.")]
+            public float hunterSpeed;
+            [Tooltip("How often hunters turn up.")]
+            public float hunterRate;
+        }
+
         public Difficulty difficulty = Difficulty.Medium;
 
         [Header("Field")]
@@ -74,6 +88,43 @@ namespace HappyHerd
         public float crateMargin = 70f;
         public float minMaxLife = 30f;
         public float minMaxHappy = 20f;
+
+        [Header("Mud and hay")]
+        [Tooltip("Centres of the mud wallows, in field pixels (y down).")]
+        public Vector2[] mudSpots = { new Vector2(120f, 350f), new Vector2(370f, 140f) };
+        public float mudRadius = 36f;
+        [Tooltip("Happiness gained per second while standing in mud.")]
+        public float mudHappyPerSecond = 10f;
+        [Tooltip("Her speed in mud (1 is normal).")]
+        public float mudSpeed = 0.6f;
+        [Tooltip("How long a hay pile stays when a butcher arrives.")]
+        public float haySeconds = 5f;
+        public float hayRadius = 32f;
+        [Tooltip("How fast hunters back away from a pig hidden in the hay (px/s).")]
+        public float hideLeaveSpeed = 24f;
+
+        [Header("Friends and the super Oink")]
+        [Tooltip("How long the super Oink lasts after meeting a freed pig.")]
+        public float superSeconds = 15f;
+        [Tooltip("How much further the super Oink reaches (1 is normal).")]
+        public float superRange = 2f;
+        [Tooltip("Seconds before the super Oink can be used again.")]
+        public float superCooldown = 0.6f;
+        public float friendSpeed = 26f;
+        public float friendMeetRadius = 30f;
+        [Tooltip("A new friend cannot be met for this long, so she does not trigger it the moment she appears.")]
+        public float friendGraceSeconds = 1.2f;
+
+        [Header("Seasons")]
+        [Tooltip("Days in each season (a day is Day Length seconds).")]
+        public float seasonDays = 2f;
+        public SeasonSettings spring = new SeasonSettings { foodPlenty = 1f, hungerDrain = 1f, hunterSpeed = 1f, hunterRate = 1f };
+        public SeasonSettings summer = new SeasonSettings { foodPlenty = 1f, hungerDrain = 1.15f, hunterSpeed = 1f, hunterRate = 1.2f };
+        public SeasonSettings autumn = new SeasonSettings { foodPlenty = 1.5f, hungerDrain = 1f, hunterSpeed = 1f, hunterRate = 1f };
+        public SeasonSettings winter = new SeasonSettings { foodPlenty = 0.5f, hungerDrain = 1.25f, hunterSpeed = 0.85f, hunterRate = 0.75f };
+
+        public SeasonSettings For(Season season) =>
+            season == Season.Summer ? summer : season == Season.Autumn ? autumn : season == Season.Winter ? winter : spring;
 
         [Header("Difficulty")]
         public DifficultySettings easy = new DifficultySettings
