@@ -43,14 +43,25 @@ namespace HappyHerd
 
         static Sprite VisitorSprite(Color body)
         {
-            var p = new Painter(new Rect(-16, -24, 32, 48));
-            p.Ellipse(0, 5, 10, 13, body);
-            p.Rectangle(-5, -2, 10, 2, Painter.Hex("#000000", 0.2f));
-            p.Rectangle(-5, 4, 10, 2, Painter.Hex("#000000", 0.2f));
-            p.Circle(0, -10, 10, Painter.Hex("#C8936A"));
-            p.Circle(-3.5f, -11, 1.8f, Painter.Hex("#1A0A00"));
-            p.Circle(3.5f, -11, 1.8f, Painter.Hex("#1A0A00"));
-            p.Arc(0, -7, 3, 1.5f, 0.1f, Mathf.PI - 0.1f, Painter.Hex("#5D1A00"));
+            var p = new Painter(new Rect(-18, -26, 36, 52));
+            var ink = PlaceholderArt.Ink;
+            var skin = Painter.Hex("#E8AE86");
+            void Edge(System.Action draw) => p.Outlined(ink, 1.2f, draw);
+
+            Edge(() => p.RoundRect(-7, 13, 6, 7, 2, Painter.Hex("#4A3726")));
+            Edge(() => p.RoundRect(1, 13, 6, 7, 2, Painter.Hex("#4A3726")));
+            Edge(() => p.Ellipse(0, 5, 10, 12, body));
+            p.Ellipse(-4, 3, 2.5f, 5, Painter.Hex("#FFFFFF", 0.25f));
+            Edge(() => p.Circle(-10, 6, 3, skin));
+            Edge(() => p.Circle(10, 6, 3, skin));
+            Edge(() => p.Circle(0, -10, 10.5f, skin));
+            foreach (float s in new[] { -1f, 1f })
+            {
+                p.Circle(s * 3.8f, -11, 2, ink);
+                p.Circle(s * 3.8f + 0.6f, -11.7f, 0.7f, Color.white);
+                p.Ellipse(s * 6.5f, -6.5f, 2.2f, 1.4f, Painter.Hex("#F4679C", 0.45f));
+            }
+            p.Arc(0, -7.5f, 3, 1.4f, 0.2f, Mathf.PI - 0.2f, ink);
             return p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
 

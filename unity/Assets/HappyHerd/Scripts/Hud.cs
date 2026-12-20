@@ -29,14 +29,14 @@ namespace HappyHerd
         {
             const float w = ScreenLayout.PanelWidth;
             first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.PanelHeight);
-            UiKit.Label(first, 0, 0, w, 32, "<color=#FFD166>Happy</color>Herd", 24, UiKit.Cream, bold: true);
-            age = UiKit.Label(first, 0, 0, w, 32, "", 14, UiKit.Dim, TextAnchor.MiddleRight, true);
+            UiKit.Label(first, 0, 0, w, 32, "<color=#C2410C>Happy</color>Herd", 26, UiKit.Ink, bold: true);
+            age = UiKit.Label(first, 0, 0, w, 32, "", 15, UiKit.Dim, TextAnchor.MiddleRight, true);
             UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
 
-            ageBar = NeedRow(46, "AGE", "#34D399", out _);
-            lifeBar = NeedRow(80, "LIFE", "#22C55E", out lifeValue);
-            hungerBar = NeedRow(114, "HUNGER", "#F97316", out _);
-            happyBar = NeedRow(148, "HAPPY", "#FBBF24", out happyValue);
+            ageBar = NeedRow(41, "Age", "#2BA77A", out _);
+            lifeBar = NeedRow(79, "Life", "#3F9B4B", out lifeValue);
+            hungerBar = NeedRow(117, "Hunger", "#F08A24", out _);
+            happyBar = NeedRow(155, "Happy", "#F2B632", out happyValue);
 
             float x = 0, width = (w - 12) / 3f;
             foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
@@ -49,11 +49,13 @@ namespace HappyHerd
             }
         }
 
+        /// <summary>A name and value above a bar.</summary>
         Image NeedRow(float y, string name, string color, out Text value)
         {
-            UiKit.Label(first, 10, y - 6, 60, 22, name, 11, UiKit.Dim, bold: true);
-            value = UiKit.Label(first, 206, y - 6, 54, 22, "", 11, UiKit.Dim, TextAnchor.MiddleRight, true);
-            return UiKit.Bar(first, 70, y, 132, 10, Painter.Hex(color));
+            const float w = ScreenLayout.PanelWidth;
+            UiKit.Label(first, 14, y, 100, 18, name, 13, UiKit.Ink, bold: true);
+            value = UiKit.Label(first, w - 114, y, 100, 18, "", 13, UiKit.Ink, TextAnchor.MiddleRight, true);
+            return UiKit.Bar(first, 12, y + 20, w - 24, 14, Painter.Hex(color));
         }
 
         void BuildQuest(Action useBlast, Action togglePause)
@@ -61,48 +63,48 @@ namespace HappyHerd
             const float w = ScreenLayout.PanelWidth;
             second = UiKit.Node("Quest", transform, 0, 0, w, ScreenLayout.PanelHeight);
             farm = UiKit.Label(second, 0, 0, w, 20, "", 14, UiKit.Accent, bold: true);
-            lives = UiKit.Label(second, 0, 0, w, 20, "", 12, UiKit.Dim, TextAnchor.MiddleRight);
+            lives = UiKit.Label(second, 0, 0, w, 20, "", 13, UiKit.Dim, TextAnchor.MiddleRight);
 
             card = UiKit.Node("Card", second, 0, 24, w, 96);
             UiKit.Box(card, 0, 0, w, 96, UiKit.Panel);
-            cardStripe = UiKit.Box(card, 0, 0, w, 4, UiKit.Accent);
-            cardName = UiKit.Label(card, 10, 8, 200, 20, "", 12, UiKit.Cream, bold: true);
-            cardTime = UiKit.Label(card, 200, 8, 60, 20, "", 13, UiKit.Accent, TextAnchor.MiddleRight, true);
-            cardHint = UiKit.Label(card, 10, 30, w - 20, 62, "", 14, UiKit.Cream, TextAnchor.UpperLeft);
+            cardStripe = UiKit.Box(card, 14, 5, w - 28, 5, UiKit.Accent, UiKit.Shape.Fill);
+            cardName = UiKit.Label(card, 12, 13, 200, 20, "", 13, UiKit.Ink, bold: true);
+            cardTime = UiKit.Label(card, 198, 13, 60, 20, "", 13, UiKit.Accent, TextAnchor.MiddleRight, true);
+            cardHint = UiKit.Label(card, 12, 34, w - 24, 58, "", 14, UiKit.Ink, TextAnchor.UpperLeft);
 
             UiKit.Box(second, 0, 126, w, 48, UiKit.Panel);
-            blastHint = UiKit.Label(second, 10, 130, 140, 20, "", 11, UiKit.Dim, bold: true);
-            blastBar = UiKit.Bar(second, 10, 154, 140, 10, Painter.Hex("#A78BFA"));
-            blast = UiKit.Button(second, 158, 134, 62, 32, "Oink!", UiKit.Accent, UiKit.Ink, useBlast, 14);
-            UiKit.Button(second, 226, 134, 36, 32, "II", Painter.Hex("#3D2910"), UiKit.Cream, togglePause, 14);
+            blastHint = UiKit.Label(second, 12, 131, 140, 20, "", 11, UiKit.Dim, bold: true);
+            blastBar = UiKit.Bar(second, 12, 153, 138, 14, Painter.Hex("#8B5CF6"));
+            blast = UiKit.Button(second, 158, 134, 62, 32, "Oink!", UiKit.Accent, UiKit.OnAccent, useBlast, 14);
+            UiKit.Button(second, 226, 134, 36, 32, "II", UiKit.Panel, UiKit.Ink, togglePause, 14);
 
-            fed = Stat(0, "FED");
-            days = Stat(1, "DAYS");
-            mood = Stat(2, "MOOD");
-            taken = Stat(3, "TAKEN");
+            fed = Stat(0, "Fed");
+            days = Stat(1, "Days");
+            mood = Stat(2, "Mood");
+            taken = Stat(3, "Taken");
         }
 
         Text Stat(int column, string name)
         {
             float width = (ScreenLayout.PanelWidth - 18) / 4f, x = column * (width + 6);
             UiKit.Box(second, x, 182, width, 50, UiKit.Panel);
-            UiKit.Label(second, x, 212, width, 16, name, 10, UiKit.Dim, TextAnchor.MiddleCenter, true);
+            UiKit.Label(second, x, 212, width, 16, name, 12, UiKit.Dim, TextAnchor.MiddleCenter, true);
             return UiKit.Label(second, x, 186, width, 26, "0", 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
         }
 
         void BuildOverField()
         {
-            visitorName = UiKit.Label(field, 0, 0, 220, 20, "", 13, UiKit.Cream, TextAnchor.MiddleCenter, true);
+            visitorName = UiKit.Label(field, 0, 0, 220, 20, "", 14, Color.white, TextAnchor.MiddleCenter, true);
             visitorName.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
             for (int i = 0; i < orbLabels.Length; i++)
                 orbLabels[i] = UiKit.Label(field, 0, 0, 30, 20, (i + 1).ToString(), 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
 
-            freedBox = UiKit.Box(field, 0, 0, 320, 66, Painter.Hex("#1F5214"));
-            freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 58, "", 14, UiKit.Cream, TextAnchor.MiddleCenter, true);
-            messageBox = UiKit.Box(field, 0, 0, 400, 44, new Color(0, 0, 0, 0.55f));
-            message = UiKit.Label(messageBox.transform, 10, 2, 380, 40, "", 15, Color.white, TextAnchor.MiddleCenter, true);
+            freedBox = UiKit.Box(field, 0, 0, 320, 66, Painter.Hex("#DDF0CE"));
+            freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 58, "", 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
+            messageBox = UiKit.Box(field, 0, 0, 400, 44, UiKit.Panel);
+            message = UiKit.Label(messageBox.transform, 10, 2, 380, 40, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
             paused = UiKit.Label(field, 0, 0, 300, 60, "PAUSED\n<size=14>Press P to resume</size>", 34,
-                UiKit.Cream, TextAnchor.MiddleCenter, true);
+                Color.white, TextAnchor.MiddleCenter, true);
             paused.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
         }
 
@@ -146,15 +148,15 @@ namespace HappyHerd
             UiKit.SetBar(happyBar, sim.Happy / sim.MaxHappy);
             lifeValue.text = WithMaximum(sim.Life, sim.MaxLife);
             happyValue.text = WithMaximum(sim.Happy, sim.MaxHappy);
-            hungerBar.color = Painter.Hex(sim.Hunger > 55 ? "#F97316" : sim.Hunger > 25 ? "#F59E0B" : "#DC2626");
+            hungerBar.color = Painter.Hex(sim.Hunger > 55 ? "#F08A24" : sim.Hunger > 25 ? "#E5A01F" : "#D33A2C");
             float life = sim.Life / sim.MaxLife;
-            lifeBar.color = Painter.Hex(life > 0.6f ? "#22C55E" : life > 0.3f ? "#F59E0B" : "#DC2626");
+            lifeBar.color = Painter.Hex(life > 0.6f ? "#3F9B4B" : life > 0.3f ? "#E5A01F" : "#D33A2C");
 
             foreach (var entry in difficulties)
             {
                 bool active = entry.level == difficulty;
-                entry.image.color = active ? Painter.Hex("#6B4A1A") : UiKit.Panel;
-                entry.text.color = active ? UiKit.Accent : UiKit.Dim;
+                entry.image.color = active ? UiKit.Accent : UiKit.Panel;
+                entry.text.color = active ? UiKit.OnAccent : UiKit.Dim;
             }
 
             farm.text = captive > 0 ? $"{captive} in captivity" : "The farm is a sanctuary!";

@@ -90,7 +90,7 @@ namespace HappyHerd
             if (view.bubble == null)
             {
                 view.bubble = Child(view.body, "Bubble", bubble, 2);
-                view.bubble.transform.localPosition = Local(11, -20);
+                view.bubble.transform.localPosition = Local(15, -28);
                 view.piglet = Child(view.body, "Piglet", piglet, 3);
                 view.stars = new Transform[5];
                 for (int i = 0; i < view.stars.Length; i++)
@@ -116,7 +116,7 @@ namespace HappyHerd
             {
                 float a = i / 5f * Mathf.PI * 2f + Time.time * 4f;
                 view.stars[i].gameObject.SetActive(dizzy);
-                view.stars[i].localPosition = Local(Mathf.Cos(a) * 13f, -25f + Mathf.Sin(a) * 6f);
+                view.stars[i].localPosition = Local(Mathf.Cos(a) * 13f, -29f + Mathf.Sin(a) * 6f);
             }
 
             // Distress trail from the piglet being carried off.

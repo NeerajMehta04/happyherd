@@ -20,6 +20,9 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 - The "perform" (four directions) quests also accept touch drag.
 - "New Journey" needs a second click, because it erases all progress.
 
+## Art style
+Storybook cartoon (chosen over pixel art and golden dusk): chunky dark-brown outlines (`#4A2A20`), expressive faces, bright greens. Sprites are painted in code with `Painter`.
+
 ## Order
 1. Movement, field, food
 2. Hunger, life, age, day cycle

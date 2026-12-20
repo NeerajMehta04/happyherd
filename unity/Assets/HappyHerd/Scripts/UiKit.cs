@@ -7,30 +7,54 @@ namespace HappyHerd
     /// <summary>Small helpers for building the interface in code. Positions are from the parent's top-left.</summary>
     public static class UiKit
     {
-        public static readonly Color Panel = Painter.Hex("#2E1D08");
-        public static readonly Color Accent = Painter.Hex("#FFD166");
-        public static readonly Color Cream = Painter.Hex("#FFF8E7");
-        public static readonly Color Dim = Painter.Hex("#C4A87A");
-        public static readonly Color Ink = Painter.Hex("#1C1206");
+        // Storybook cartoon: warm paper, cream cards, dark brown outlines.
+        public static readonly Color Paper = Painter.Hex("#F4E6CC");
+        public static readonly Color Panel = Painter.Hex("#FFFAF0");
+        public static readonly Color Accent = Painter.Hex("#C2410C");
+        public static readonly Color OnAccent = Color.white;
+        public static readonly Color Ink = Painter.Hex("#3B231B");
+        public static readonly Color Dim = Painter.Hex("#7A5A48");
 
-        static Font font;
-        static Sprite rounded;
+        static Font regular, heavy;
+        static Sprite card, pill, fill;
 
-        static Font DefaultFont => font != null ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-        /// <summary>A white rounded square that stretches without distorting its corners.</summary>
-        static Sprite Rounded
+        static Font LoadFont(string name)
         {
-            get
-            {
-                if (rounded != null) return rounded;
-                var p = new Painter(new Rect(0, 0, 24, 24));
-                p.RoundRect(0, 0, 24, 24, 8, Color.white);
-                var painted = p.ToSprite(1f);
-                // The painter draws 3 texture pixels per unit, so the 8px corner is 24 texels.
-                return rounded = Sprite.Create(painted.texture, painted.rect, new Vector2(0.5f, 0.5f), 300f, 0,
-                    SpriteMeshType.FullRect, new Vector4(25, 25, 25, 25));
-            }
+            var font = Resources.Load<Font>("Fonts/" + name);
+            return font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        // Fredoka comes as one file per weight: Unity can't pick a weight from a variable font.
+        static Font Typeface(bool bold) => bold
+            ? heavy != null ? heavy : heavy = LoadFont("Fredoka-Bold")
+            : regular != null ? regular : regular = LoadFont("Fredoka-Medium");
+
+        /// <summary>A card with a chunky outline, a small outlined capsule, or a capsule with none.</summary>
+        public enum Shape { Card, Pill, Fill, Plain }
+
+        static Sprite SpriteFor(Shape shape) => shape switch
+        {
+            Shape.Card => card != null ? card : card = Rounded(12f, 2.5f),
+            Shape.Pill => pill != null ? pill : pill = Rounded(7f, 2f),
+            Shape.Fill => fill != null ? fill : fill = Rounded(5f, 0f),
+            _ => null,
+        };
+
+        /// <summary>
+        /// A white rounded square with a dark border that stretches without distorting its corners.
+        /// Tinting it colours the inside; the border stays dark.
+        /// </summary>
+        static Sprite Rounded(float radius, float border)
+        {
+            float side = radius * 2f + 2f;
+            var p = new Painter(new Rect(0, 0, side, side));
+            if (border > 0f) p.RoundRect(0, 0, side, side, radius, Painter.Hex("#4A2A20"));
+            p.RoundRect(border, border, side - border * 2f, side - border * 2f, radius - border, Color.white);
+            var painted = p.ToSprite(1f);
+            // The painter draws 3 texture pixels per unit.
+            float slice = radius * 3f;
+            return Sprite.Create(painted.texture, painted.rect, new Vector2(0.5f, 0.5f), 300f, 0,
+                SpriteMeshType.FullRect, new Vector4(slice, slice, slice, slice));
         }
 
         public static RectTransform Node(string name, Transform parent, float x, float y, float w, float h)
@@ -43,14 +67,14 @@ namespace HappyHerd
             return rect;
         }
 
-        public static Image Box(Transform parent, float x, float y, float w, float h, Color color, bool round = true)
+        public static Image Box(Transform parent, float x, float y, float w, float h, Color color, Shape shape = Shape.Card)
         {
             var image = Node("Box", parent, x, y, w, h).gameObject.AddComponent<Image>();
             image.color = color;
             image.raycastTarget = false;
-            if (round)
+            if (shape != Shape.Plain)
             {
-                image.sprite = Rounded;
+                image.sprite = SpriteFor(shape);
                 image.type = Image.Type.Sliced;
             }
             return image;
@@ -60,10 +84,9 @@ namespace HappyHerd
             Color color, TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = false)
         {
             var label = Node("Text", parent, x, y, w, h).gameObject.AddComponent<Text>();
-            label.font = DefaultFont;
+            label.font = Typeface(bold);
             label.text = text;
             label.fontSize = size;
-            label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             label.color = color;
             label.alignment = anchor;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -85,11 +108,13 @@ namespace HappyHerd
             return button;
         }
 
+        const float Inset = 2f;   // the track's outline
+
         /// <summary>A track with a coloured fill; set the fill with <see cref="SetBar"/>.</summary>
         public static Image Bar(Transform parent, float x, float y, float w, float h, Color color)
         {
-            var track = Box(parent, x, y, w, h, Painter.Hex("#180900"));
-            return Box(track.transform, 0, 0, w, h, color);
+            var track = Box(parent, x, y, w, h, Painter.Hex("#EADFCE"), Shape.Pill);
+            return Box(track.transform, Inset, Inset, w - Inset * 2f, h - Inset * 2f, color, Shape.Fill);
         }
 
         public static void SetBar(Image fill, float fraction)
@@ -97,7 +122,8 @@ namespace HappyHerd
             var track = (RectTransform)fill.transform.parent;
             fraction = Mathf.Clamp01(fraction);
             fill.enabled = fraction > 0.005f;
-            fill.rectTransform.sizeDelta = new Vector2(track.sizeDelta.x * fraction, track.sizeDelta.y);
+            fill.rectTransform.sizeDelta =
+                new Vector2((track.sizeDelta.x - Inset * 2f) * fraction, track.sizeDelta.y - Inset * 2f);
         }
     }
 }

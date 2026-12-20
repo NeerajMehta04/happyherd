@@ -1,11 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HappyHerd
 {
     /// <summary>
-    /// Paints placeholder sprites using the same shapes and coordinates (y down) as the
-    /// web game's canvas code. To be replaced by real art later.
+    /// Paints sprites from simple shapes, in field pixels with y down like the web game.
     /// </summary>
     public class Painter
     {
@@ -15,6 +15,10 @@ namespace HappyHerd
         readonly Rect area;
         readonly int width, height;
         readonly Color[] pixels;
+        Color[] target, layer;
+        Vector2 origin;
+        float zoom = 1f;
+        int minX, minY, maxX, maxY;   // what the current outlined layer has touched
 
         /// <param name="area">Region to paint, relative to the sprite's pivot at (0, 0).</param>
         public Painter(Rect area)
@@ -22,7 +26,14 @@ namespace HappyHerd
             this.area = area;
             width = Mathf.CeilToInt(area.width * Scale);
             height = Mathf.CeilToInt(area.height * Scale);
-            pixels = new Color[width * height];
+            pixels = target = new Color[width * height];
+        }
+
+        /// <summary>Shapes drawn from here on are scaled by <paramref name="scale"/> and moved to (x, y).</summary>
+        public void Place(float x, float y, float scale)
+        {
+            origin = new Vector2(x, y);
+            zoom = scale;
         }
 
         public static Color Hex(string hex, float alpha = 1f)
@@ -99,6 +110,92 @@ namespace HappyHerd
             });
         }
 
+        /// <summary>Fills any outline (even-odd rule).</summary>
+        public void Polygon(Color color, params Vector2[] points)
+        {
+            Vector2 min = points[0], max = points[0];
+            foreach (var point in points)
+            {
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+            Fill(Rect.MinMaxRect(min.x, min.y, max.x, max.y), color, p =>
+            {
+                bool inside = false;
+                for (int i = 0, j = points.Length - 1; i < points.Length; j = i++)
+                {
+                    Vector2 a = points[i], b = points[j];
+                    if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y))
+                        inside = !inside;
+                }
+                return inside;
+            });
+        }
+
+        /// <summary>A line through every point, with rounded joints.</summary>
+        public void Stroke(Color color, float thickness, params Vector2[] points)
+        {
+            for (int i = 1; i < points.Length; i++)
+                Line(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y, thickness, color);
+        }
+
+        /// <summary>
+        /// Points along a path that starts at <paramref name="start"/>; each pair that follows is
+        /// the control point and end of one curve.
+        /// </summary>
+        public static Vector2[] Curve(Vector2 start, params Vector2[] pairs)
+        {
+            const int steps = 12;
+            var points = new List<Vector2> { start };
+            var from = start;
+            for (int i = 0; i + 1 < pairs.Length; i += 2)
+            {
+                for (int s = 1; s <= steps; s++)
+                {
+                    float t = s / (float)steps, u = 1f - t;
+                    points.Add(u * u * from + 2f * u * t * pairs[i] + t * t * pairs[i + 1]);
+                }
+                from = pairs[i + 1];
+            }
+            return points.ToArray();
+        }
+
+        /// <summary>Draws the shapes with a border of the given thickness around them as a group.</summary>
+        public void Outlined(Color ink, float thickness, Action draw)
+        {
+            layer ??= new Color[pixels.Length];
+            target = layer;
+            minX = width; minY = height; maxX = maxY = -1;
+            draw();
+            target = pixels;
+            if (maxX < 0) return;
+
+            float radius = thickness * zoom * Scale;
+            int reach = Mathf.CeilToInt(radius);
+            var offsets = new List<Vector2Int>();
+            for (int dy = -reach; dy <= reach; dy++)
+            for (int dx = -reach; dx <= reach; dx++)
+                if (dx * dx + dy * dy <= radius * radius + 0.5f) offsets.Add(new Vector2Int(dx, dy));
+
+            for (int y = Mathf.Max(0, minY - reach); y <= Mathf.Min(height - 1, maxY + reach); y++)
+            for (int x = Mathf.Max(0, minX - reach); x <= Mathf.Min(width - 1, maxX + reach); x++)
+            {
+                float cover = 0f;
+                foreach (var offset in offsets)
+                {
+                    int sx = x + offset.x, sy = y + offset.y;
+                    if (sx < 0 || sy < 0 || sx >= width || sy >= height) continue;
+                    cover = Mathf.Max(cover, layer[sy * width + sx].a);
+                    if (cover >= 1f) break;
+                }
+                int index = y * width + x;
+                if (cover > 0f) Blend(pixels, index, ink, ink.a * cover);
+                if (layer[index].a > 0f) Blend(pixels, index, layer[index], layer[index].a);
+            }
+
+            for (int y = minY; y <= maxY; y++) Array.Clear(layer, y * width + minX, maxX - minX + 1);
+        }
+
         public Sprite ToSprite(float pixelsPerUnit)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
@@ -112,12 +209,23 @@ namespace HappyHerd
             return Sprite.Create(texture, new Rect(0, 0, width, height), pivot, pixelsPerUnit * Scale);
         }
 
+        static void Blend(Color[] onto, int index, Color color, float a)
+        {
+            Color below = onto[index];
+            float outA = a + below.a * (1f - a);
+            Color result = (color * a + below * (below.a * (1f - a))) / outA;
+            result.a = outA;
+            onto[index] = result;
+        }
+
         void Fill(Rect bounds, Color color, Func<Vector2, bool> inside)
         {
-            int x0 = Mathf.Max(0, Mathf.FloorToInt((bounds.xMin - area.xMin) * Scale));
-            int x1 = Mathf.Min(width, Mathf.CeilToInt((bounds.xMax - area.xMin) * Scale));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt((bounds.yMin - area.yMin) * Scale));
-            int y1 = Mathf.Min(height, Mathf.CeilToInt((bounds.yMax - area.yMin) * Scale));
+            float left = origin.x + bounds.xMin * zoom, right = origin.x + bounds.xMax * zoom;
+            float top = origin.y + bounds.yMin * zoom, bottom = origin.y + bounds.yMax * zoom;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((left - area.xMin) * Scale));
+            int x1 = Mathf.Min(width, Mathf.CeilToInt((right - area.xMin) * Scale));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt((top - area.yMin) * Scale));
+            int y1 = Mathf.Min(height, Mathf.CeilToInt((bottom - area.yMin) * Scale));
 
             for (int y = y0; y < y1; y++)
             for (int x = x0; x < x1; x++)
@@ -126,20 +234,20 @@ namespace HappyHerd
                 for (int sy = 0; sy < Samples; sy++)
                 for (int sx = 0; sx < Samples; sx++)
                 {
-                    var p = new Vector2(
+                    var world = new Vector2(
                         area.xMin + (x + (sx + 0.5f) / Samples) / Scale,
                         area.yMin + (y + (sy + 0.5f) / Samples) / Scale);
+                    var p = (world - origin) / zoom;
                     if (bounds.Contains(p) && inside(p)) hits++;
                 }
                 if (hits == 0) continue;
 
-                int index = (height - 1 - y) * width + x;  // textures start at the bottom row
-                float a = color.a * hits / (Samples * Samples);
-                Color below = pixels[index];
-                float outA = a + below.a * (1f - a);
-                Color result = (color * a + below * (below.a * (1f - a))) / outA;
-                result.a = outA;
-                pixels[index] = result;
+                int row = height - 1 - y;  // textures start at the bottom row
+                Blend(target, row * width + x, color, color.a * hits / (Samples * Samples));
+                minX = Mathf.Min(minX, x);
+                maxX = Mathf.Max(maxX, x);
+                minY = Mathf.Min(minY, row);
+                maxY = Mathf.Max(maxY, row);
             }
         }
     }

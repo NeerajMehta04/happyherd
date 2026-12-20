@@ -22,7 +22,8 @@ namespace HappyHerd
         Transform pig, pigShadow;
         SpriteRenderer night, glow;
         Sprite pinkPig, goldPig;
-        float nirvanaTime;
+        float nirvanaTime, hop;
+        Vector2 lastPosition;
         bool paused;
         Effects effects;
         HunterViews hunterViews;
@@ -52,7 +53,7 @@ namespace HappyHerd
             view = Camera.main;
             view.orthographic = true;
             view.clearFlags = CameraClearFlags.SolidColor;
-            view.backgroundColor = Painter.Hex("#1C1206");
+            view.backgroundColor = UiKit.Paper;
 
             float ppu = PixelsPerUnit, r = config.playerRadius;
             apple = PlaceholderArt.Apple(config.foodRadius, ppu);
@@ -91,7 +92,7 @@ namespace HappyHerd
             foreach (var views in foodViews.Values) Destroy(views.root);
             foodViews.Clear();
             paused = lifeOver = false;
-            nirvanaTime = 0f;
+            nirvanaTime = hop = 0f;
             screens.Hide();
             hud.ClearPopups();
             pig.GetComponent<SpriteRenderer>().sprite = pinkPig;
@@ -150,6 +151,7 @@ namespace HappyHerd
             sim.FoodEaten += RemoveFoodView;
             sim.Message += hud.Say;
             sim.Start();
+            lastPosition = sim.PlayerPosition;
             hud.Say($"Survive {config.lifespanYears} years! Help every visitor you meet.", 5f);
             Sync();
         }
@@ -318,7 +320,17 @@ namespace HappyHerd
             glow.color = new Color(1f, 220 / 255f, 80 / 255f, nirvana ? Mathf.Min(0.4f, nirvanaTime * 0.07f) : 0f);
             if (nirvana) pig.GetComponent<SpriteRenderer>().sprite = goldPig;
 
-            pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, nirvanaTime * 16f), config.fieldSize);
+            // Hop and squash while walking; settle when still.
+            if (!paused)
+            {
+                bool walking = sim.Phase == Phase.Playing && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f;
+                lastPosition = sim.PlayerPosition;
+                hop = walking ? hop + Time.deltaTime * 14f : 0f;
+            }
+            float bounce = Mathf.Abs(Mathf.Sin(hop));
+            float squash = hop > 0f ? 0.06f - bounce * 0.12f : 0f;
+            pig.localScale = new Vector3(1f + squash, 1f - squash, 1f);
+            pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, nirvanaTime * 16f + bounce * 3f), config.fieldSize);
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
 
             foreach (var pair in foodViews)

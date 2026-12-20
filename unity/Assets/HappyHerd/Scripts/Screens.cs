@@ -78,11 +78,11 @@ namespace HappyHerd
                 alpha = group.alpha;
                 Destroy(group.gameObject);
             }
-            var shade = current == Screen_.LifeEnded ? new Color(20 / 255f, 4 / 255f, 4 / 255f, 0.93f)
-                : current == Screen_.Nirvana ? new Color(10 / 255f, 8 / 255f, 2 / 255f, 0.9f)
-                : current == Screen_.TrueEnd ? new Color(0, 20 / 255f, 5 / 255f, 0.97f)
-                : new Color(10 / 255f, 5 / 255f, 2 / 255f, 0.96f);
-            var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, round: false);
+            var shade = Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
+                : current == Screen_.Nirvana ? "#FFEDB3"
+                : current == Screen_.TrueEnd ? "#DDF0CE"
+                : "#F4E6CC", 0.97f);
+            var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, UiKit.Shape.Plain);
             back.raycastTarget = true;
             group = back.gameObject.AddComponent<CanvasGroup>();
             group.alpha = alpha;
@@ -111,30 +111,30 @@ namespace HappyHerd
 
         public void ShowLifeEnded(HerdSim sim, Action openJournal) => Show(Screen_.LifeEnded, page =>
         {
-            Title(page, 80, "Life Ended", 40, Painter.Hex("#EF4444"));
+            Title(page, 80, "Life Ended", 40, Painter.Hex("#B91C1C"));
             Body(page, 150, 50, "The herd falls quiet… but the movement continues.", 17, UiKit.Dim);
             Numbers(page, 220, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
                 (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
-            UiKit.Button(page, 150, 310, 200, 46, "The Movement", UiKit.Accent, UiKit.Ink, openJournal, 18);
+            UiKit.Button(page, 150, 310, 200, 46, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
         });
 
         public void ShowNirvana(HerdSim sim, Action openJournal) => Show(Screen_.Nirvana, page =>
         {
             Title(page, 80, "NIRVANA", 44, UiKit.Accent);
-            Body(page, 150, 60, "Your pig lived a full <b>20 years</b> and has transcended.\nThe movement lives on.", 17, UiKit.Cream);
+            Body(page, 150, 60, "Your pig lived a full <b>20 years</b> and has transcended.\nThe movement lives on.", 17, UiKit.Ink);
             Numbers(page, 230, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
-            UiKit.Button(page, 150, 320, 200, 46, "The Movement", UiKit.Accent, UiKit.Ink, openJournal, 18);
+            UiKit.Button(page, 150, 320, 200, 46, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
         });
 
         public void ShowTrueEnd() => Show(Screen_.TrueEnd, page =>
         {
-            var green = Painter.Hex("#34D399");
+            var green = Painter.Hex("#2F7D32");
             Title(page, 30, "All 20 Pigs Free", 34, green);
-            Body(page, 100, 70, "Because one pig lived its full life — again, and again — humanity finally listened.", 18, UiKit.Cream);
+            Body(page, 100, 70, "Because one pig lived its full life — again, and again — humanity finally listened.", 18, UiKit.Ink);
             Body(page, 180, 50, "This is a story that could be true.\nIt isn't yet.", 15, UiKit.Dim);
             Body(page, 250, 24, "<b>Real sanctuaries that make it possible:</b>", 14, green);
             Body(page, 280, 50, "Farm Sanctuary · The Gentle Barn\nEdgar's Mission · Pigs Peace Sanctuary", 13, UiKit.Dim);
-            UiKit.Button(page, 150, 360, 200, 46, "Begin Again", green, UiKit.Ink, newJourney, 18);
+            UiKit.Button(page, 150, 360, 200, 46, "Begin Again", green, UiKit.OnAccent, newJourney, 18);
         });
 
         public void ShowJournal(Progress progress, IReadOnlyList<Quest> quests)
@@ -164,20 +164,21 @@ namespace HappyHerd
                     var quest = quests[i];
                     var pig = progress.freedPigs.Find(p => p.name == quest.pigName);
                     float x = i % columns * (cardWidth + 8), y = 132 + i / columns * (cardHeight + 6);
-                    UiKit.Box(page, x, y, cardWidth, cardHeight, pig != null ? Painter.Hex("#34D399") : Painter.Hex("#4B5563"));
-                    UiKit.Box(page, x + 4, y, cardWidth - 4, cardHeight, UiKit.Panel);
+                    UiKit.Box(page, x, y, cardWidth, cardHeight, UiKit.Panel);
+                    UiKit.Box(page, x + 5, y + 8, 4, cardHeight - 16,
+                        Painter.Hex(pig != null ? "#3F9B4B" : "#C9B8A6"), UiKit.Shape.Fill);
                     UiKit.Label(page, x + 12, y + 4, cardWidth - 16, 18, quest.pigName, 13,
-                        pig != null ? Painter.Hex("#34D399") : UiKit.Dim, bold: true);
+                        pig != null ? Painter.Hex("#2F7D32") : UiKit.Ink, bold: true);
                     UiKit.Label(page, x + 12, y + 22, cardWidth - 18, 30, pig != null ? pig.story : "Still waiting…", 10,
                         UiKit.Dim, TextAnchor.UpperLeft);
                     if (pig != null)
                         UiKit.Label(page, x + 12, y + cardHeight - 16, cardWidth - 16, 14,
                             $"Life {pig.life} · age {pig.age.ToString("0.0", CultureInfo.InvariantCulture)}", 9,
-                            Painter.Hex("#8B93A1"));
+                            UiKit.Dim);
                 }
 
                 float buttons = 132 + rows * (cardHeight + 6) + 8;
-                UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Accent, UiKit.Ink, reincarnate);
+                UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Accent, UiKit.OnAccent, reincarnate);
                 Text label = null;
                 var erase = UiKit.Button(page, width / 2f + 10, buttons, 180, 40,
                     confirming ? "Click again to erase" : "New Journey", UiKit.Panel, UiKit.Dim, () =>
