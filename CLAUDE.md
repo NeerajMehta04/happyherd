@@ -19,6 +19,8 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 - Oink Blast does nothing while paused.
 - The "perform" (four directions) quests also accept touch drag.
 - "New Journey" needs a second click, because it erases all progress.
+- When a farmer takes a baby, the sow is locked in a farrowing crate (an outer cage around her stall and a piglet pen). The world runs at `crateTimeScale` and the Oink Blast is locked for `farrowSeconds` (15s, 4 of the 24 weeks) while the piglet nurses. After that an Oink Blast breaks the crate. The baby's 90s countdown carries on (Nursing, Weaner, Finisher) and is still lost at the end. Further farmers give up while she is crated. There is no rescue.
+- Each freed pig gives its herd a small perk from the next life on (`perk` and `perkAmount` on each quest in the QuestBook); the journal shows them.
 
 ## Art style
 Storybook cartoon (chosen over pixel art and golden dusk): chunky dark-brown outlines (`#4A2A20`), expressive faces, bright greens. Sprites are painted in code with `Painter`.

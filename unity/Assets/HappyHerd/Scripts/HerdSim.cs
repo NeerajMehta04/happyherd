@@ -43,6 +43,10 @@ namespace HappyHerd
 
         float elapsed;
 
+        /// <summary>The combined help of the pigs freed in earlier lives.</summary>
+        public PerkTotals Perks { get; }
+        public float FoodValue => config.foodValue * (1f + Perks[PerkKind.FoodValue]);
+
         public event Action<Food> FoodSpawned;
         public event Action<Food> FoodEaten;
         /// <summary>Text for the message banner and how many seconds to show it.</summary>
@@ -52,6 +56,7 @@ namespace HappyHerd
         {
             this.book = book;
             Progress = progress ?? new Progress();
+            Perks = PerkTotals.Of(Progress, book);
             this.config = config;
             this.random = random ?? new System.Random();
             PlayerPosition = config.playerStart;
@@ -76,8 +81,11 @@ namespace HappyHerd
         public void Step(float dt, Vector2 direction)
         {
             if (Phase != Phase.Playing) return;
+            float real = dt;
+            dt *= TimeScale;   // the world crawls while she nurses; the crate and the baby keep real time
             elapsed += dt;
-            Move(dt, direction);
+            if (CrateStage == CrateStage.None) Move(dt, direction);
+            else PlayerPosition = CratePosition;
             Grow(dt);
             if (Phase != Phase.Playing) return;
             UpdateNeeds(dt);
@@ -87,7 +95,8 @@ namespace HappyHerd
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
             UpdateQuests(dt, direction);
             UpdateFarmers(dt);
-            UpdateTakenBabies(dt);
+            UpdateTakenBabies(real);
+            UpdateCrate(real);
             if (Life <= 0f) EndLife(Phase.GameOver);
             if (Phase != Phase.Playing) return;
             UpdateButchers(dt);
@@ -110,14 +119,14 @@ namespace HappyHerd
 
         void UpdateNeeds(float dt)
         {
-            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * dt);
+            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * dt);
             if (Hunger == 0f)
             {
                 Life = Mathf.Max(0f, Life - config.starveDamage * dt);
                 if (Life <= 0f) { EndLife(Phase.GameOver); return; }
             }
             Happy = Hunger > config.happyAbove
-                ? Mathf.Min(MaxHappy, Happy + config.happyGain * dt)
+                ? Mathf.Min(MaxHappy, Happy + config.happyGain * (1f + Perks[PerkKind.HappyGain]) * dt)
                 : Mathf.Max(0f, Happy - config.happyLoss * dt);
 
             if (Hunger < config.starveWarningBelow && Mathf.FloorToInt(elapsed / 2f) % 2 == 0 && elapsed % 2f < 0.08f)
@@ -160,7 +169,7 @@ namespace HappyHerd
         {
             if (direction.x != 0f && direction.y != 0f) direction *= Diagonal;
             float min = config.fenceMargin, max = config.fieldSize - config.fenceMargin;
-            var next = PlayerPosition + direction * (config.playerSpeed * dt);
+            var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * dt);
             PlayerPosition = new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max));
         }
 
@@ -173,10 +182,10 @@ namespace HappyHerd
                 if (Vector2.Distance(PlayerPosition, food.position) >= reach) continue;
                 foods.RemoveAt(i);
                 Fed++;
-                Hunger = Mathf.Min(100f, Hunger + config.foodValue);
+                Hunger = Mathf.Min(100f, Hunger + FoodValue);
                 FoodEaten?.Invoke(food);
                 var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +" : "Crunch! +";
-                Message?.Invoke(praise + config.foodValue, 2f);
+                Message?.Invoke(praise + Mathf.RoundToInt(FoodValue), 2f);
                 QuestAte(food);
                 if (foods.Count < config.minFood) SpawnFood(1);
             }

@@ -172,9 +172,13 @@ namespace HappyHerd
                     UiKit.Label(page, x + 12, y + 22, cardWidth - 18, 30, pig != null ? pig.story : "Still waiting…", 10,
                         UiKit.Dim, TextAnchor.UpperLeft);
                     if (pig != null)
-                        UiKit.Label(page, x + 12, y + cardHeight - 16, cardWidth - 16, 14,
+                    {
+                        UiKit.Label(page, x + 12, y + cardHeight - 16, cardWidth - 100, 14,
+                            quest.perk == PerkKind.None ? "" : PerkTotals.Describe(quest), 9, Painter.Hex("#2F7D32"), bold: true);
+                        UiKit.Label(page, x + cardWidth - 92, y + cardHeight - 16, 82, 14,
                             $"Life {pig.life} · age {pig.age.ToString("0.0", CultureInfo.InvariantCulture)}", 9,
-                            UiKit.Dim);
+                            UiKit.Dim, TextAnchor.MiddleRight);
+                    }
                 }
 
                 float buttons = 132 + rows * (cardHeight + 6) + 8;

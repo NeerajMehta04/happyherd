@@ -26,14 +26,14 @@ namespace HappyHerd
         };
 
         // Seconds between calls that repeat while a situation goes on.
-        const float HungryEvery = 6f, DangerEvery = 4f, CalmEvery = 3.5f, EatEvery = 1.5f;
+        const float HungryEvery = 6f, DangerEvery = 4f, CalmEvery = 3.5f, EatEvery = 1.5f, CrateEvery = 4f;
         const float HungerBelow = 25f, DangerRange = 130f;
 
         readonly Dictionary<Call, AudioClip[]> clips = new();
         readonly Dictionary<Call, int> lastPlayed = new();
         AudioSource source;
         int playingPriority;
-        float hungryTimer, dangerTimer, calmTimer, eatTimer;
+        float hungryTimer, dangerTimer, calmTimer, eatTimer, crateTimer;
 
         public SoundMode Mode { get; private set; }
 
@@ -86,7 +86,7 @@ namespace HappyHerd
         {
             source.Stop();
             playingPriority = 0;
-            hungryTimer = dangerTimer = calmTimer = eatTimer = 0f;
+            hungryTimer = dangerTimer = calmTimer = eatTimer = crateTimer = 0f;
         }
 
         public void Play(Call call)
@@ -123,6 +123,13 @@ namespace HappyHerd
             hungryTimer -= dt;
             dangerTimer -= dt;
             calmTimer -= dt;
+
+            crateTimer -= dt;
+            if (sim.CrateStage == CrateStage.Nursing && crateTimer <= 0f)
+            {
+                Play(Call.Taken);
+                crateTimer = CrateEvery;
+            }
 
             if (sim.Phase == Phase.Nirvana)
             {

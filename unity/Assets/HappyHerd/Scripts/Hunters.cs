@@ -20,7 +20,6 @@ namespace HappyHerd
     public class Farmer : Hunter
     {
         public float grabTime;
-        public bool caughtBaby;
         public bool blasted;
     }
 
@@ -47,8 +46,9 @@ namespace HappyHerd
 
         public Difficulty Difficulty { get; set; }
         GameConfig.DifficultySettings Level => config.For(Difficulty);
-        public float BlastRecharge => Level.blastCooldown;
-        public float BabyDuration => config.babySeconds;
+        public float BlastRecharge => Level.blastCooldown * (1f - Perks[PerkKind.BlastRecharge]);
+        public float BlastReach => config.blastRange * (1f + Perks[PerkKind.BlastRange]);
+        public float BabyDuration => config.babySeconds * (1f + Perks[PerkKind.BabyTime]);
 
         /// <summary>Damage dealt and the angle of the blow (radians, y down).</summary>
         public event Action<float, float> Struck;
@@ -144,17 +144,18 @@ namespace HappyHerd
             float distance = toPig.magnitude;
             if (distance > 2f) farmer.position += toPig / distance * (HunterSpeed * dt);
             if (distance >= config.hunterRadius + config.playerRadius) return;
+            // One crate at a time: a farmer who finds her already locked in gives up.
+            if (CrateStage != CrateStage.None) { GiveUp(farmer); return; }
 
-            takenBabies.Add(new TakenBaby { timer = config.babySeconds });
+            takenBabies.Add(new TakenBaby { timer = BabyDuration });
             BabiesTaken++;
-            farmer.caughtBaby = true;
             farmer.state = HunterState.Grabbing;
             farmer.grabTime = 0.65f;
             var away = farmer.position - PlayerPosition;
             away = away.sqrMagnitude > 0f ? away.normalized : Vector2.right;
             farmer.fleeVelocity = away * 95f + new Vector2(Next() - 0.5f, Next() - 0.5f) * 25f;
             BabyGrabbed?.Invoke();
-            Message?.Invoke("Baby taken away... she won't forget.", 3.5f);
+            CloseCrate();
         }
 
         void UpdateButchers(float dt)
@@ -195,12 +196,12 @@ namespace HappyHerd
             if (distance > 2f) butcher.position += heading * (HunterSpeed * dt);
             if (distance >= config.hunterRadius + config.playerRadius) return;
 
-            float damage = Level.damage;
+            float damage = Level.damage * (1f - Perks[PerkKind.ThickSkin]);
             Life = Mathf.Max(0f, Life - damage);
             butcher.cooldown = 2.5f;
             QuestHit();
             Struck?.Invoke(damage, Mathf.Atan2(toPig.y, toPig.x));
-            Message?.Invoke($"Strike! -{damage} life", 2f);
+            Message?.Invoke($"Strike! -{damage:0.#} life", 2f);
             if (Life <= 0f) EndLife(Phase.GameOver);
         }
 
@@ -239,6 +240,12 @@ namespace HappyHerd
         public bool Blast()
         {
             if (BlastCooldown > 0f || Phase != Phase.Playing) return false;
+            if (CrateStage == CrateStage.Nursing)
+            {
+                Message?.Invoke("The crate is locked while she nurses.", 1.8f);
+                return false;
+            }
+            bool breaksCrate = CrateStage == CrateStage.Weaned;
             BlastCooldown = BlastRecharge;
             Blasted?.Invoke();
             QuestBlast();
@@ -253,13 +260,14 @@ namespace HappyHerd
             else if (scaredFarmers > 0 && scaredButchers > 0) Message?.Invoke("OINK BLAST! Farmer and butcher ran away!", 3f);
             else if (scaredFarmers > 0) Message?.Invoke("OINK BLAST! Farmer got dizzy and ran away!", 3f);
             else Message?.Invoke($"OINK BLAST! {scaredButchers} butcher{(scaredButchers > 1 ? "s" : "")} fled!", 3f);
+            if (breaksCrate) BreakCrate();
             return true;
         }
 
         bool Scare(Hunter hunter)
         {
             var away = hunter.position - PlayerPosition;
-            if (hunter.state != HunterState.Chasing || away.magnitude >= config.blastRange) return false;
+            if (hunter.state != HunterState.Chasing || away.magnitude >= BlastReach) return false;
             hunter.state = HunterState.Fleeing;
             away = away.sqrMagnitude > 0f ? away.normalized : Vector2.right;
             hunter.fleeVelocity = away * 185f + new Vector2(Next() - 0.5f, Next() - 0.5f) * 40f;

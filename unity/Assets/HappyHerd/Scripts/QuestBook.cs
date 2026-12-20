@@ -21,6 +21,9 @@ namespace HappyHerd
         public Color cardColor;
         public string pigName;
         public string pigStory;
+        /// <summary>What this pig does for the herd once it is free; the amount is a fraction (0.05 is 5%).</summary>
+        public PerkKind perk;
+        public float perkAmount;
     }
 
     /// <summary>The visitors and the pigs they free, ported from events.js.</summary>
@@ -28,6 +31,14 @@ namespace HappyHerd
     public class QuestBook : ScriptableObject
     {
         public List<Quest> quests = Defaults();
+
+        /// <summary>Gives every pig its default perk, for a quest book saved before perks existed.</summary>
+        public void ApplyDefaultPerks()
+        {
+            foreach (var quest in quests)
+                if (PerkTotals.Defaults.TryGetValue(quest.id, out var perk))
+                    (quest.perk, quest.perkAmount) = perk;
+        }
 
         static Quest Q(string id, float age, string label, string hint, QuestAction action, float seconds,
             string bodyHex, string cardHex, string pigName, string pigStory, int minLives = 0) => new Quest
@@ -38,7 +49,16 @@ namespace HappyHerd
 
         const string Cream = "#FFF8E7";
 
-        static List<Quest> Defaults() => new List<Quest>
+        static List<Quest> Defaults()
+        {
+            var quests = Story();
+            foreach (var quest in quests)
+                if (PerkTotals.Defaults.TryGetValue(quest.id, out var perk))
+                    (quest.perk, quest.perkAmount) = perk;
+            return quests;
+        }
+
+        static List<Quest> Story() => new List<Quest>
         {
             Q("child-bond", 0.5f, "A child", "Walk close - stay near them for 3 seconds!", QuestAction.Approach, 3,
                 "#60A5FA", "#60A5FA", "Bella", "A child's bond began a lifetime of advocacy"),

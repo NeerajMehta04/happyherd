@@ -64,6 +64,14 @@ namespace HappyHerd
         public float babySeconds = 90f;
         public float babyLifeLoss = 15f;
         public float babyHappyLoss = 10f;
+
+        [Header("Farrowing crate")]
+        [Tooltip("Seconds the sow is locked in and the Oink Blast is locked, while the piglet nurses (4 of 24 weeks of the 90s).")]
+        public float farrowSeconds = 15f;
+        [Tooltip("How slowly the rest of the world runs while she is locked in (1 is normal).")]
+        public float crateTimeScale = 0.4f;
+        [Tooltip("How close to the fence the crate may close, so it fits on the field.")]
+        public float crateMargin = 70f;
         public float minMaxLife = 30f;
         public float minMaxHappy = 20f;
 

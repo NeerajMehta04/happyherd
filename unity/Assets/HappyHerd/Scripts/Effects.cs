@@ -108,6 +108,7 @@ namespace HappyHerd
 
         public void Wave(Vector2 at) { waveCentre = at; waveRadius = 5f; waveAlpha = 1f; }
         public void Hit() { hitAlpha = 1f; shake = 1f; }
+        public void Rattle() => shake = 0.8f;
         public void BabyTaken() { babyAlpha = 1f; shake = 0.7f; }
 
         public void Clear()

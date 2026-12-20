@@ -11,7 +11,7 @@ namespace HappyHerd
         {
             public GameObject root;
             public Transform body, shadow, weapon;
-            public SpriteRenderer bodyRenderer, weaponRenderer, bubble, piglet;
+            public SpriteRenderer bodyRenderer, weaponRenderer, bubble;
             public Transform[] stars;
         }
 
@@ -23,7 +23,7 @@ namespace HappyHerd
 
         readonly Dictionary<Hunter, View> hunters = new();
         readonly List<BabyView> babies = new();
-        Sprite farmer, butcher, fleeingButcher, bubble, piglet, star, shadow, face, worried;
+        Sprite farmer, butcher, fleeingButcher, bubble, star, shadow, face, worried;
         Sprite[] weapons;
         float fieldSize;
 
@@ -36,7 +36,6 @@ namespace HappyHerd
             fleeingButcher = HunterArt.Butcher(true, ppu);
             weapons = new[] { HunterArt.Weapon(0, ppu), HunterArt.Weapon(1, ppu), HunterArt.Weapon(2, ppu), HunterArt.Weapon(3, ppu) };
             bubble = HunterArt.BabyBubble(ppu);
-            piglet = HunterArt.RopedPiglet(ppu);
             star = HunterArt.Star(ppu);
             shadow = PlaceholderArt.Shadow(11, 4, ppu);
             face = HunterArt.PigletFace(false, ppu);
@@ -51,10 +50,10 @@ namespace HappyHerd
             babies.Clear();
         }
 
-        public void Sync(HerdSim sim, Effects effects, float dt)
+        public void Sync(HerdSim sim)
         {
             var alive = new HashSet<Hunter>();
-            foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f, effects, dt); }
+            foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f); }
             foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); }
 
             var gone = new List<Hunter>();
@@ -84,14 +83,13 @@ namespace HappyHerd
         static SpriteRenderer Child(Transform parent, string name, Sprite sprite, int order) =>
             HappyHerdGame.Make(name, sprite, order, parent).GetComponent<SpriteRenderer>();
 
-        void SyncFarmer(Farmer f, Effects effects, float dt)
+        void SyncFarmer(Farmer f)
         {
             var view = Get(f, "Farmer", farmer, 7);
             if (view.bubble == null)
             {
                 view.bubble = Child(view.body, "Bubble", bubble, 2);
                 view.bubble.transform.localPosition = Local(15, -28);
-                view.piglet = Child(view.body, "Piglet", piglet, 3);
                 view.stars = new Transform[5];
                 for (int i = 0; i < view.stars.Length; i++)
                 {
@@ -102,27 +100,19 @@ namespace HappyHerd
             }
 
             bool grabbing = f.state == HunterState.Grabbing, fleeing = f.state == HunterState.Fleeing;
-            bool dizzy = fleeing && f.blasted, carrying = !dizzy && f.caughtBaby;
+            bool dizzy = fleeing && f.blasted;
             float tilt = grabbing ? Mathf.Sin(Time.time * 18f) * 0.12f : fleeing ? (f.blasted ? 0.35f : 0.15f) : 0f;
 
             view.shadow.position = At(f.position + new Vector2(2, 16));
             view.body.position = At(f.position);
             view.body.rotation = Quaternion.Euler(0, 0, -tilt * Mathf.Rad2Deg);
             view.bubble.enabled = !fleeing && !grabbing;
-            view.piglet.enabled = carrying;
-            float struggle = grabbing ? Mathf.Sin(Time.time * 20f) * 5f : 0f;
-            view.piglet.transform.localPosition = Local(struggle, -Mathf.Abs(struggle) * 0.5f);
             for (int i = 0; i < view.stars.Length; i++)
             {
                 float a = i / 5f * Mathf.PI * 2f + Time.time * 4f;
                 view.stars[i].gameObject.SetActive(dizzy);
                 view.stars[i].localPosition = Local(Mathf.Cos(a) * 13f, -29f + Mathf.Sin(a) * 6f);
             }
-
-            // Distress trail from the piglet being carried off.
-            if (fleeing && carrying && Random.value < dt * 10f)
-                effects.Emit(f.position + new Vector2(18, 4),
-                    new Vector2((Random.value - 0.5f) * 30f, -20f - Random.value * 30f), 2.5f, 0.9f, Painter.Hex("#F472B6"));
         }
 
         void SyncButcher(Butcher b, float age)

@@ -122,7 +122,8 @@ namespace HappyHerd
 
         public Visitor Visit(Quest quest, Vector2 position)
         {
-            Visitor = new Visitor { quest = quest, position = position, timer = quest.action == QuestAction.Alive ? 1f : 15f };
+            float wait = 15f * (1f + Perks[PerkKind.Patience]);
+            Visitor = new Visitor { quest = quest, position = position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             orbs.Clear();
             if (quest.action == QuestAction.Sequence)
                 for (int i = 0; i < 3; i++)

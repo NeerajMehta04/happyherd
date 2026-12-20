@@ -134,16 +134,6 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
-        /// <summary>Roped piglet, positioned relative to the farmer carrying it.</summary>
-        public static Sprite RopedPiglet(float ppu)
-        {
-            var p = Canvas();
-            p.Stroke(C("#8B6914"), 1.8f, Painter.Curve(V(11, 8), V(15, 13), V(18, 8)));
-            p.Place(18, 4, 0.19f);
-            PlaceholderArt.PigShapes(p, golden: false, small: true, worried: true, line: 4f);
-            return p.ToSprite(ppu);
-        }
-
         public static Sprite Star(float ppu)
         {
             var p = new Painter(new Rect(-5, -5, 10, 10));

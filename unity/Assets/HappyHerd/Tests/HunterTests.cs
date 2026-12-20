@@ -79,6 +79,8 @@ namespace HappyHerd.Tests
             Assert.AreEqual(HunterState.Fleeing, near.state);
             Assert.AreEqual(HunterState.Chasing, far.state);
             Assert.IsFalse(sim.Blast(), "still recharging");
+            Assert.AreEqual(sim.BlastRecharge, sim.BlastCooldown, 0.001f);
+            far.state = HunterState.Fleeing;    // keep her out of the way: a grab would lock the crate
             Run(15.1f);
             Assert.IsTrue(sim.Blast());
         }

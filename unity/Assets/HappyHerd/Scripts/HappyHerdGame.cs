@@ -32,6 +32,9 @@ namespace HappyHerd
         Progress progress;
         Hud hud;
         PigVoice voice;
+        CrateView crateView;
+        SpriteRenderer crateTint;
+        float tint;
         Screens screens;
         Canvas canvas;
         ScreenLayout layout;
@@ -78,6 +81,9 @@ namespace HappyHerd
             questViews = new GameObject("Quests").AddComponent<QuestViews>();
             questViews.transform.SetParent(transform, false);
             questViews.Init(config.fieldSize);
+            crateView = new GameObject("Crate").AddComponent<CrateView>();
+            crateView.transform.SetParent(transform, false);
+            crateView.Init(config.fieldSize);
 
             voice = new GameObject("Pig Voice").AddComponent<PigVoice>();
             voice.transform.SetParent(transform, false);
@@ -86,6 +92,8 @@ namespace HappyHerd
 
             night = MakeOverlay("Night", 50);
             glow = MakeOverlay("Nirvana Glow", 51);
+            crateTint = MakeOverlay("Crate Tint", 49);
+            tint = 0f;
 
             StartLife();
         }
@@ -107,7 +115,9 @@ namespace HappyHerd
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
             sim.PigFreed += pig =>
             {
-                hud.ShowFreed(pig);
+                var quest = questBook.quests.Find(q => q.pigName == pig.name);
+                hud.ShowFreed(pig, quest != null && quest.perk != PerkKind.None
+                    ? "Helps you next life: " + PerkTotals.Describe(quest) : "");
                 voice.Play(Call.Reunion);
                 ProgressStore.Save(progress);
                 if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), 3.5f);
@@ -136,6 +146,14 @@ namespace HappyHerd
                 effects.Burst(above, Color.white, 8);
                 effects.BabyTaken();
             };
+            sim.CrateBroken += () =>
+            {
+                voice.Play(Call.Joy);
+                effects.Wave(sim.PlayerPosition);
+                effects.Rattle();
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#C3CDD3"), 22);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#F4A340"), 12);
+            };
             sim.BabyLost += () =>
             {
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FF69B4"), 16);
@@ -161,7 +179,10 @@ namespace HappyHerd
             sim.Message += hud.Say;
             sim.Start();
             lastPosition = sim.PlayerPosition;
-            hud.Say($"Survive {config.lifespanYears} years! Help every visitor you meet.", 5f);
+            int friends = progress.freedPigs.Count;
+            hud.Say(friends > 0
+                ? $"Survive {config.lifespanYears} years! {friends} freed friend{(friends > 1 ? "s are" : " is")} helping you."
+                : $"Survive {config.lifespanYears} years! Help every visitor you meet.", 5f);
             Sync();
         }
 
@@ -192,7 +213,8 @@ namespace HappyHerd
                 if (keys != null && keys.rKey.wasPressedThisFrame) StartLife();
             }
             Sync();
-            hunterViews.Sync(sim, effects, paused ? 0f : dt);
+            hunterViews.Sync(sim);
+            crateView.Sync(sim);
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
@@ -345,7 +367,17 @@ namespace HappyHerd
             float bounce = Mathf.Abs(Mathf.Sin(hop));
             float squash = hop > 0f ? 0.06f - bounce * 0.12f : 0f;
             pig.localScale = new Vector3(1f + squash, 1f - squash, 1f);
+            if (sim.CrateStage != CrateStage.None)
+            {
+                hop = 0f;
+                pig.localScale = new Vector3(1.12f, 0.88f, 1f);   // lying down in the crate
+                bounce = 0f;
+            }
             pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, nirvanaTime * 16f + bounce * 3f), config.fieldSize);
+
+            // A cold grey wash while the world runs slow.
+            tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? 0.22f : 0f, Time.deltaTime * 0.5f);
+            crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
 
             foreach (var pair in foodViews)

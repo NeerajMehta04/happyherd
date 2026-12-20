@@ -14,6 +14,7 @@ namespace HappyHerd
         Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
         Button blast;
         Text soundLabel;
+        readonly List<Text> babyLabels = new();
         readonly List<(Difficulty level, Image image, Text text)> difficulties = new();
         readonly Text[] orbLabels = new Text[3];
         float messageUntil, freedUntil;
@@ -102,8 +103,8 @@ namespace HappyHerd
             for (int i = 0; i < orbLabels.Length; i++)
                 orbLabels[i] = UiKit.Label(field, 0, 0, 30, 20, (i + 1).ToString(), 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
 
-            freedBox = UiKit.Box(field, 0, 0, 320, 66, Painter.Hex("#DDF0CE"));
-            freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 58, "", 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
+            freedBox = UiKit.Box(field, 0, 0, 320, 84, Painter.Hex("#DDF0CE"));
+            freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 76, "", 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
             messageBox = UiKit.Box(field, 0, 0, 400, 44, UiKit.Panel);
             message = UiKit.Label(messageBox.transform, 10, 2, 380, 40, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
             paused = UiKit.Label(field, 0, 0, 300, 60, "PAUSED\n<size=14>Press P to resume</size>", 34,
@@ -118,7 +119,7 @@ namespace HappyHerd
             Place(field, layout.field);
             float side = layout.field.width;
             messageBox.rectTransform.anchoredPosition = new Vector2((side - 400) / 2f, -(side - 56));
-            freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side - 130));
+            freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side - 148));
             paused.rectTransform.anchoredPosition = new Vector2((side - 300) / 2f, -(side / 2f - 30));
         }
 
@@ -140,9 +141,10 @@ namespace HappyHerd
             messageUntil = Time.time + seconds;
         }
 
-        public void ShowFreed(FreedPig pig)
+        public void ShowFreed(FreedPig pig, string perk)
         {
-            freedText.text = $"{pig.name} is free!\n<size=12>{pig.story}</size>";
+            freedText.text = $"{pig.name} is free!\n<size=12>{pig.story}</size>"
+                + (perk.Length > 0 ? $"\n<size=12><color=#2F7D32>{perk}</color></size>" : "");
             freedUntil = Time.time + 4.5f;
         }
 
@@ -179,10 +181,39 @@ namespace HappyHerd
             cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
 
             bool ready = sim.BlastCooldown <= 0f;
-            UiKit.SetBar(blastBar, 1f - sim.BlastCooldown / sim.BlastRecharge);
-            blastHint.text = ready ? "OINK BLAST (SPACE)" : $"RECHARGING {sim.BlastCooldown:0.0}s";
-            blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
-            blast.interactable = ready;
+            if (sim.CrateStage == CrateStage.Nursing)
+            {
+                // The Oink Blast is locked until the piglet is weaned.
+                UiKit.SetBar(blastBar, 1f - sim.NursingLeft / sim.FarrowSeconds);
+                blastBar.color = Painter.Hex("#E5A01F");
+                blastHint.text = $"OINK LOCKED {Mathf.CeilToInt(sim.NursingLeft)}s";
+                blastHint.color = UiKit.Dim;
+                blast.interactable = false;
+            }
+            else
+            {
+                blastBar.color = Painter.Hex("#8B5CF6");
+                UiKit.SetBar(blastBar, 1f - sim.BlastCooldown / sim.BlastRecharge);
+                blastHint.text = !ready ? $"RECHARGING {sim.BlastCooldown:0.0}s"
+                    : sim.CrateStage == CrateStage.Weaned ? "OINK TO BREAK OUT!" : "OINK BLAST (SPACE)";
+                blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
+                blast.interactable = ready;
+            }
+
+            // Each taken baby's stage on the way to market, under its timer.
+            while (babyLabels.Count < sim.TakenBabies.Count)
+            {
+                var label = UiKit.Label(field, 0, 0, 70, 14, "", 10, Color.white, TextAnchor.MiddleCenter, true);
+                label.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.9f);
+                babyLabels.Add(label);
+            }
+            for (int i = 0; i < babyLabels.Count; i++)
+            {
+                babyLabels[i].enabled = i < sim.TakenBabies.Count;
+                if (!babyLabels[i].enabled) continue;
+                babyLabels[i].text = HerdSim.BabyPhase(sim.TakenBabies[i].timer, sim.BabyDuration);
+                PlaceOverField(babyLabels[i], new Vector2(56 + i * 42, 80), fieldSize);
+            }
 
             fed.text = sim.Fed.ToString();
             days.text = sim.Day.ToString();
