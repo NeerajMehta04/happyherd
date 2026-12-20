@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HappyHerd
+{
+    /// <summary>The bars, quest card, buttons, messages and field labels from index.html.</summary>
+    public class Hud : MonoBehaviour
+    {
+        RectTransform first, second, field, card;
+        Text age, lifeValue, happyValue, farm, lives, cardName, cardHint, cardTime, blastHint;
+        Text fed, days, mood, taken, message, freedText, paused, visitorName;
+        Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
+        Button blast;
+        readonly List<(Difficulty level, Image image, Text text)> difficulties = new();
+        readonly Text[] orbLabels = new Text[3];
+        float messageUntil, freedUntil;
+
+        public void Init(Action<Difficulty> chooseDifficulty, Action useBlast, Action togglePause)
+        {
+            field = UiKit.Node("Field Area", transform, 0, 0, 480, 480);
+            BuildNeeds(chooseDifficulty);
+            BuildQuest(useBlast, togglePause);
+            BuildOverField();
+        }
+
+        void BuildNeeds(Action<Difficulty> chooseDifficulty)
+        {
+            const float w = ScreenLayout.PanelWidth;
+            first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.PanelHeight);
+            UiKit.Label(first, 0, 0, w, 32, "<color=#FFD166>Happy</color>Herd", 24, UiKit.Cream, bold: true);
+            age = UiKit.Label(first, 0, 0, w, 32, "", 14, UiKit.Dim, TextAnchor.MiddleRight, true);
+            UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
+
+            ageBar = NeedRow(46, "AGE", "#34D399", out _);
+            lifeBar = NeedRow(80, "LIFE", "#22C55E", out lifeValue);
+            hungerBar = NeedRow(114, "HUNGER", "#F97316", out _);
+            happyBar = NeedRow(148, "HAPPY", "#FBBF24", out happyValue);
+
+            float x = 0, width = (w - 12) / 3f;
+            foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
+            {
+                var chosen = level;
+                var button = UiKit.Button(first, x, 204, width, 34, level.ToString(), UiKit.Panel, UiKit.Dim,
+                    () => chooseDifficulty(chosen), 14);
+                difficulties.Add((level, (Image)button.targetGraphic, button.GetComponentInChildren<Text>()));
+                x += width + 6;
+            }
+        }
+
+        Image NeedRow(float y, string name, string color, out Text value)
+        {
+            UiKit.Label(first, 10, y - 6, 60, 22, name, 11, UiKit.Dim, bold: true);
+            value = UiKit.Label(first, 206, y - 6, 54, 22, "", 11, UiKit.Dim, TextAnchor.MiddleRight, true);
+            return UiKit.Bar(first, 70, y, 132, 10, Painter.Hex(color));
+        }
+
+        void BuildQuest(Action useBlast, Action togglePause)
+        {
+            const float w = ScreenLayout.PanelWidth;
+            second = UiKit.Node("Quest", transform, 0, 0, w, ScreenLayout.PanelHeight);
+            farm = UiKit.Label(second, 0, 0, w, 20, "", 14, UiKit.Accent, bold: true);
+            lives = UiKit.Label(second, 0, 0, w, 20, "", 12, UiKit.Dim, TextAnchor.MiddleRight);
+
+            card = UiKit.Node("Card", second, 0, 24, w, 96);
+            UiKit.Box(card, 0, 0, w, 96, UiKit.Panel);
+            cardStripe = UiKit.Box(card, 0, 0, w, 4, UiKit.Accent);
+            cardName = UiKit.Label(card, 10, 8, 200, 20, "", 12, UiKit.Cream, bold: true);
+            cardTime = UiKit.Label(card, 200, 8, 60, 20, "", 13, UiKit.Accent, TextAnchor.MiddleRight, true);
+            cardHint = UiKit.Label(card, 10, 30, w - 20, 62, "", 14, UiKit.Cream, TextAnchor.UpperLeft);
+
+            UiKit.Box(second, 0, 126, w, 48, UiKit.Panel);
+            blastHint = UiKit.Label(second, 10, 130, 140, 20, "", 11, UiKit.Dim, bold: true);
+            blastBar = UiKit.Bar(second, 10, 154, 140, 10, Painter.Hex("#A78BFA"));
+            blast = UiKit.Button(second, 158, 134, 62, 32, "Oink!", UiKit.Accent, UiKit.Ink, useBlast, 14);
+            UiKit.Button(second, 226, 134, 36, 32, "II", Painter.Hex("#3D2910"), UiKit.Cream, togglePause, 14);
+
+            fed = Stat(0, "FED");
+            days = Stat(1, "DAYS");
+            mood = Stat(2, "MOOD");
+            taken = Stat(3, "TAKEN");
+        }
+
+        Text Stat(int column, string name)
+        {
+            float width = (ScreenLayout.PanelWidth - 18) / 4f, x = column * (width + 6);
+            UiKit.Box(second, x, 182, width, 50, UiKit.Panel);
+            UiKit.Label(second, x, 212, width, 16, name, 10, UiKit.Dim, TextAnchor.MiddleCenter, true);
+            return UiKit.Label(second, x, 186, width, 26, "0", 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
+        }
+
+        void BuildOverField()
+        {
+            visitorName = UiKit.Label(field, 0, 0, 220, 20, "", 13, UiKit.Cream, TextAnchor.MiddleCenter, true);
+            visitorName.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+            for (int i = 0; i < orbLabels.Length; i++)
+                orbLabels[i] = UiKit.Label(field, 0, 0, 30, 20, (i + 1).ToString(), 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
+
+            freedBox = UiKit.Box(field, 0, 0, 320, 66, Painter.Hex("#1F5214"));
+            freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 58, "", 14, UiKit.Cream, TextAnchor.MiddleCenter, true);
+            messageBox = UiKit.Box(field, 0, 0, 400, 44, new Color(0, 0, 0, 0.55f));
+            message = UiKit.Label(messageBox.transform, 10, 2, 380, 40, "", 15, Color.white, TextAnchor.MiddleCenter, true);
+            paused = UiKit.Label(field, 0, 0, 300, 60, "PAUSED\n<size=14>Press P to resume</size>", 34,
+                UiKit.Cream, TextAnchor.MiddleCenter, true);
+            paused.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+        }
+
+        public void Apply(ScreenLayout layout)
+        {
+            Place(first, layout.first);
+            Place(second, layout.second);
+            Place(field, layout.field);
+            float side = layout.field.width;
+            messageBox.rectTransform.anchoredPosition = new Vector2((side - 400) / 2f, -(side - 56));
+            freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side - 130));
+            paused.rectTransform.anchoredPosition = new Vector2((side - 300) / 2f, -(side / 2f - 30));
+        }
+
+        static void Place(RectTransform node, Rect rect)
+        {
+            node.anchoredPosition = new Vector2(rect.x, -rect.y);
+            node.sizeDelta = rect.size;
+        }
+
+        public void Say(string text, float seconds)
+        {
+            message.text = text;
+            messageUntil = Time.time + seconds;
+        }
+
+        public void ShowFreed(FreedPig pig)
+        {
+            freedText.text = $"{pig.name} is free!\n<size=12>{pig.story}</size>";
+            freedUntil = Time.time + 4.5f;
+        }
+
+        public void ClearPopups() => messageUntil = freedUntil = 0f;
+
+        public void Refresh(HerdSim sim, Difficulty difficulty, int captive, bool isPaused, float fieldSize)
+        {
+            age.text = sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0";
+            UiKit.SetBar(ageBar, sim.Age / 20f);
+            UiKit.SetBar(lifeBar, sim.Life / sim.MaxLife);
+            UiKit.SetBar(hungerBar, sim.Hunger / 100f);
+            UiKit.SetBar(happyBar, sim.Happy / sim.MaxHappy);
+            lifeValue.text = WithMaximum(sim.Life, sim.MaxLife);
+            happyValue.text = WithMaximum(sim.Happy, sim.MaxHappy);
+            hungerBar.color = Painter.Hex(sim.Hunger > 55 ? "#F97316" : sim.Hunger > 25 ? "#F59E0B" : "#DC2626");
+            float life = sim.Life / sim.MaxLife;
+            lifeBar.color = Painter.Hex(life > 0.6f ? "#22C55E" : life > 0.3f ? "#F59E0B" : "#DC2626");
+
+            foreach (var entry in difficulties)
+            {
+                bool active = entry.level == difficulty;
+                entry.image.color = active ? Painter.Hex("#6B4A1A") : UiKit.Panel;
+                entry.text.color = active ? UiKit.Accent : UiKit.Dim;
+            }
+
+            farm.text = captive > 0 ? $"{captive} in captivity" : "The farm is a sanctuary!";
+            lives.text = $"Lives lived: {sim.Progress.livesLived}";
+
+            var visitor = sim.Visitor;
+            bool waiting = visitor != null && !visitor.leaving;
+            cardStripe.color = waiting ? visitor.quest.cardColor : UiKit.Dim;
+            cardName.text = waiting ? visitor.quest.label.ToUpperInvariant() : "NO VISITOR YET";
+            cardHint.text = waiting ? visitor.quest.hint : "Stay fed and stay safe. Someone may come to see you.";
+            cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
+
+            bool ready = sim.BlastCooldown <= 0f;
+            UiKit.SetBar(blastBar, 1f - sim.BlastCooldown / sim.BlastRecharge);
+            blastHint.text = ready ? "OINK BLAST (SPACE)" : $"RECHARGING {sim.BlastCooldown:0.0}s";
+            blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
+            blast.interactable = ready;
+
+            fed.text = sim.Fed.ToString();
+            days.text = sim.Day.ToString();
+            mood.text = Mathf.RoundToInt(sim.Happy).ToString();
+            taken.text = sim.BabiesTaken.ToString();
+
+            messageBox.gameObject.SetActive(Time.time < messageUntil);
+            freedBox.gameObject.SetActive(Time.time < freedUntil);
+            paused.enabled = isPaused;
+
+            visitorName.text = waiting ? visitor.quest.label : "";
+            if (waiting) PlaceOverField(visitorName, visitor.position - new Vector2(0, 30), fieldSize);
+            for (int i = 0; i < orbLabels.Length; i++)
+            {
+                orbLabels[i].enabled = i < sim.Orbs.Count && !sim.Orbs[i].collected;
+                if (orbLabels[i].enabled) PlaceOverField(orbLabels[i], sim.Orbs[i].position, fieldSize);
+            }
+        }
+
+        static string WithMaximum(float value, float max) =>
+            max < 100f ? $"{Mathf.RoundToInt(value)}/{Mathf.RoundToInt(max)}" : Mathf.RoundToInt(value).ToString();
+
+        void PlaceOverField(Text label, Vector2 position, float fieldSize)
+        {
+            var rect = label.rectTransform;
+            var at = position * (field.sizeDelta.x / fieldSize);
+            rect.anchoredPosition = new Vector2(at.x - rect.sizeDelta.x / 2f, -(at.y - rect.sizeDelta.y / 2f));
+        }
+    }
+}

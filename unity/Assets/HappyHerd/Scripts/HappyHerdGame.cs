@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 namespace HappyHerd
 {
@@ -19,18 +22,20 @@ namespace HappyHerd
         Transform pig, pigShadow;
         SpriteRenderer night, glow;
         Sprite pinkPig, goldPig;
-        string message;
-        float messageUntil, nirvanaTime;
+        float nirvanaTime;
         bool paused;
         Effects effects;
         HunterViews hunterViews;
         Difficulty difficulty;
         float lastTap = -1f;
-        readonly Progress progress = new();   // kept between lives; saved to disk in the next step
+        Progress progress;
+        Hud hud;
+        Screens screens;
+        Canvas canvas;
+        ScreenLayout layout;
+        bool lifeOver, pressOnUi;
         QuestViews questViews;
         Sprite golden;
-        FreedPig freed;
-        float freedUntil;
         Sprite apple, carrot, foodShadow;
         Vector2? touchStart;
 
@@ -72,6 +77,9 @@ namespace HappyHerd
             questViews.transform.SetParent(transform, false);
             questViews.Init(config.fieldSize);
 
+            progress = ProgressStore.Load();
+            BuildInterface();
+
             night = MakeOverlay("Night", 50);
             glow = MakeOverlay("Nirvana Glow", 51);
 
@@ -82,19 +90,21 @@ namespace HappyHerd
         {
             foreach (var views in foodViews.Values) Destroy(views.root);
             foodViews.Clear();
-            paused = false;
+            paused = lifeOver = false;
             nirvanaTime = 0f;
+            screens.Hide();
+            hud.ClearPopups();
             pig.GetComponent<SpriteRenderer>().sprite = pinkPig;
 
             effects.Clear();
             hunterViews.Clear();
             questViews.Clear();
-            freed = null;
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
             sim.PigFreed += pig =>
             {
-                freed = pig;
-                freedUntil = Time.time + 4.5f;
+                hud.ShowFreed(pig);
+                ProgressStore.Save(progress);
+                if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), 3.5f);
             };
             sim.QuestCompleted += visitor =>
             {
@@ -138,9 +148,9 @@ namespace HappyHerd
                 effects.Burst(food.position, Painter.Hex(food.type == FoodType.Golden ? "#FFD166" : food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
             sim.FoodSpawned += AddFoodView;
             sim.FoodEaten += RemoveFoodView;
-            sim.Message += Show;
+            sim.Message += hud.Say;
             sim.Start();
-            Show($"Survive {config.lifespanYears} years!", 5f);
+            hud.Say($"Survive {config.lifespanYears} years! Help every visitor you meet.", 5f);
             Sync();
         }
 
@@ -150,7 +160,7 @@ namespace HappyHerd
             var keys = Keyboard.current;
             if (sim.Phase == Phase.Playing)
             {
-                if (keys != null && keys.pKey.wasPressedThisFrame) paused = !paused;
+                if (keys != null && keys.pKey.wasPressedThisFrame) TogglePause();
                 if (!paused)
                 {
                     if (keys != null && keys.spaceKey.wasPressedThisFrame) sim.Blast();
@@ -173,6 +183,57 @@ namespace HappyHerd
             Sync();
             hunterViews.Sync(sim, effects, paused ? 0f : dt);
             questViews.Sync(sim);
+            if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
+            hud.Refresh(sim, difficulty, questBook.quests.Count - progress.freedPigs.Count, paused, config.fieldSize);
+        }
+
+        void BuildInterface()
+        {
+            if (EventSystem.current == null)
+            {
+                var events = new GameObject("Event System", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+                // Space is the Oink Blast; it must not also "press" the last button clicked.
+                events.GetComponent<EventSystem>().sendNavigationEvents = false;
+            }
+            var root = new GameObject("Interface", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            root.transform.SetParent(transform, false);
+            canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+            hud = UiKit.Node("HUD", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Hud>();
+            hud.Init(level =>
+            {
+                difficulty = level;
+                sim.Difficulty = level;
+            }, () => { if (!paused) sim.Blast(); }, TogglePause);
+            screens = UiKit.Node("Screens", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Screens>();
+            screens.Init(StartLife, NewJourney);
+        }
+
+        void TogglePause()
+        {
+            if (sim.Phase == Phase.Playing) paused = !paused;
+        }
+
+        void EndOfLife()
+        {
+            lifeOver = true;
+            ProgressStore.Save(progress);
+            if (sim.Phase == Phase.Nirvana) screens.ShowNirvana(sim, OpenJournal);
+            else screens.ShowLifeEnded(sim, OpenJournal);
+        }
+
+        void OpenJournal() => screens.ShowJournal(progress, questBook.quests);
+
+        void ShowTrueEnd() => screens.ShowTrueEnd();
+
+        void NewJourney()
+        {
+            CancelInvoke(nameof(ShowTrueEnd));
+            ProgressStore.Clear();
+            progress = new Progress();
+            StartLife();
         }
 
         /// <summary>Two taps on the field within 0.3s, the touch control for Oink Blast.</summary>
@@ -188,12 +249,6 @@ namespace HappyHerd
             return twice;
         }
 
-        void Show(string text, float seconds)
-        {
-            message = text;
-            messageUntil = Time.time + seconds;
-        }
-
         SpriteRenderer MakeOverlay(string name, int order)
         {
             var texture = Texture2D.whiteTexture;
@@ -204,101 +259,6 @@ namespace HappyHerd
             var renderer = overlay.GetComponent<SpriteRenderer>();
             renderer.color = Color.clear;
             return renderer;
-        }
-
-        /// <summary>Temporary status panel until the real UI is built. Sized for a 720px-tall screen.</summary>
-        void OnGUI()
-        {
-            float scale = Screen.height / 720f;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            GUI.skin.label.fontSize = GUI.skin.button.fontSize = 18;
-            GUI.skin.label.wordWrap = true;
-
-            GUILayout.BeginArea(new Rect(12, 12, 250, 690));
-            GUILayout.Label($"Age: {HerdSim.AgeLabel(sim.Age)}");
-            GUILayout.Label($"Day: {sim.Day}");
-            Bar("Life", sim.Life, sim.MaxLife, "#22C55E");
-            Bar("Hunger", sim.Hunger, 100f, "#F97316");
-            Bar("Happy", sim.Happy, sim.MaxHappy, "#FBBF24");
-            GUILayout.Label($"Fed: {sim.Fed}    Babies taken: {sim.BabiesTaken}");
-            Bar(sim.BlastCooldown > 0f ? "Oink Blast recharging" : "Oink Blast ready (Space)",
-                (1f - sim.BlastCooldown / sim.BlastRecharge) * 100f, 100f, "#A78BFA");
-            GUILayout.BeginHorizontal();
-            foreach (Difficulty level in System.Enum.GetValues(typeof(Difficulty)))
-                if (GUILayout.Toggle(difficulty == level, level.ToString(), GUI.skin.button) && difficulty != level)
-                    sim.Difficulty = difficulty = level;
-            GUILayout.EndHorizontal();
-            GUILayout.Space(12);
-            if (Time.time < messageUntil) GUILayout.Label(message);
-            if (paused) GUILayout.Label("PAUSED - press P");
-            if (sim.Phase != Phase.Playing)
-            {
-                GUILayout.Label(sim.Phase == Phase.Nirvana ? "NIRVANA" : "Life Ended");
-                if (GUILayout.Button("Reincarnate (R)")) StartLife();
-            }
-            GUILayout.EndArea();
-            QuestPanel(Screen.width / scale);
-        }
-
-        /// <summary>Temporary quest card on the right, plus the labels drawn over the field.</summary>
-        void QuestPanel(float screenWidth)
-        {
-            var progressNow = sim.Progress;
-            GUILayout.BeginArea(new Rect(screenWidth - 262, 12, 250, 690));
-            int captive = questBook.quests.Count - progressNow.freedPigs.Count;
-            GUILayout.Label(captive > 0 ? $"{captive} pigs in captivity" : "The farm is a sanctuary!");
-            GUILayout.Label($"Lives lived: {progressNow.livesLived}");
-
-            var visitor = sim.Visitor;
-            if (visitor != null && !visitor.leaving)
-            {
-                GUILayout.Space(12);
-                var before = GUI.color;
-                GUI.color = visitor.quest.cardColor;
-                GUILayout.Label(visitor.quest.label.ToUpperInvariant());
-                GUI.color = before;
-                GUILayout.Label(visitor.quest.hint);
-                if (visitor.quest.action != QuestAction.Alive) GUILayout.Label($"{Mathf.CeilToInt(visitor.timer)}s left");
-            }
-            if (freed != null && Time.time < freedUntil)
-            {
-                GUILayout.Space(12);
-                GUILayout.Label($"{freed.name} is free!\n{freed.story}");
-            }
-            if (progressNow.freedPigs.Count > 0)
-            {
-                GUILayout.Space(12);
-                GUILayout.Label("Freed: " + string.Join(", ", progressNow.freedPigs.ConvertAll(p => p.name)));
-            }
-            GUILayout.EndArea();
-
-            var centred = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 13, wordWrap = false };
-            if (visitor != null && !visitor.leaving)
-                FieldLabel(visitor.position - new Vector2(0, 28), visitor.quest.label, centred);
-            centred.normal.textColor = Painter.Hex("#1C1206");
-            foreach (var orb in sim.Orbs)
-                if (!orb.collected) FieldLabel(orb.position, orb.step.ToString(), centred);
-        }
-
-        void FieldLabel(Vector2 position, string text, GUIStyle style)
-        {
-            float scale = Screen.height / 720f;
-            var screen = view.WorldToScreenPoint(ToWorld(position, config.fieldSize));
-            var at = new Vector2(screen.x, Screen.height - screen.y) / scale;
-            GUI.Label(new Rect(at.x - 100, at.y - 12, 200, 24), text, style);
-        }
-
-        static void Bar(string label, float value, float max, string color)
-        {
-            GUILayout.Label($"{label}: {Mathf.RoundToInt(value)}");
-            var rect = GUILayoutUtility.GetRect(230, 10);
-            var before = GUI.color;
-            GUI.color = Painter.Hex("#000000", 0.6f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            rect.width *= Mathf.Clamp01(value / max);
-            GUI.color = Painter.Hex(color);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = before;
         }
 
         /// <summary>Keyboard (WASD/arrows) plus mouse or touch drag, y down like the web game.</summary>
@@ -315,7 +275,10 @@ namespace HappyHerd
             }
 
             var pointer = Pointer.current;
-            if (pointer == null || !pointer.press.isPressed)
+            // A press that starts on a button is not a drag.
+            if (pointer != null && pointer.press.wasPressedThisFrame)
+                pressOnUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (pointer == null || !pointer.press.isPressed || pressOnUi)
             {
                 touchStart = null;
                 return direction;
@@ -335,10 +298,18 @@ namespace HappyHerd
 
         void Sync()
         {
-            // Keep the whole square field visible in any window shape.
+            // Fit the field into the space the panels leave.
+            layout = ScreenLayout.For(Screen.width, Screen.height);
+            canvas.scaleFactor = layout.scale;
+            hud.Apply(layout);
+            screens.Apply(layout);
             float half = config.fieldSize / 2f / PixelsPerUnit;
-            view.orthographicSize = Mathf.Max(half, half / view.aspect);
-            view.transform.position = new Vector3(0f, 0f, -10f) + effects.Shake;
+            float fieldPixels = layout.field.width * layout.scale;
+            view.orthographicSize = half * Screen.height / fieldPixels;
+            float unitsPerPixel = half * 2f / fieldPixels;
+            var offset = layout.field.center - layout.size / 2f;   // interface units, y down
+            var centre = new Vector3(-offset.x, offset.y, 0f) * (layout.scale * unitsPerPixel);
+            view.transform.position = centre + new Vector3(0f, 0f, -10f) + effects.Shake;
 
             // Dusk over the last 28% of each day, as in the web game.
             float dusk = Mathf.Max(0f, sim.DayTime / config.dayLength - 0.72f) / 0.28f;

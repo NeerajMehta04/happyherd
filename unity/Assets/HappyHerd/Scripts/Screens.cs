@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HappyHerd
+{
+    /// <summary>The Life Ended, Nirvana, journal and true ending screens.</summary>
+    public class Screens : MonoBehaviour
+    {
+        static readonly string[] JournalLines =
+        {
+            "The movement has just begun…", "Every life moves the needle…", "Every life moves the needle…",
+            "The tide is turning…", "The tide is turning…", "The tide is turning…",
+            "Half the farm senses something new…", "Half the farm senses something new…",
+            "So close to change…", "So close to change…", "So close to change…", "So close to change…",
+            "The world is watching…", "The world is watching…", "The world is watching…",
+            "One final push…", "One final push…", "One final push…",
+            "One final life may free them all…", "One final life may free them all…",
+            "All 20 pigs are free — the story must be told.",
+        };
+
+        enum Screen_ { None, LifeEnded, Nirvana, Journal, TrueEnd }
+
+        Action reincarnate, newJourney;
+        CanvasGroup group;
+        RectTransform page;
+        Screen_ current;
+        bool portrait;
+        Vector2 size;
+        // What the current screen shows, so it can be rebuilt if the window changes shape.
+        Action<RectTransform> content;
+
+        public bool Open => current != Screen_.None;
+
+        public void Init(Action onReincarnate, Action onNewJourney)
+        {
+            reincarnate = onReincarnate;
+            newJourney = onNewJourney;
+        }
+
+        public void Apply(ScreenLayout layout)
+        {
+            bool changed = portrait != layout.portrait || (size - layout.size).sqrMagnitude > 1f;
+            portrait = layout.portrait;
+            size = layout.size;
+            if (changed && Open) Build();
+        }
+
+        public void Hide()
+        {
+            current = Screen_.None;
+            content = null;
+            if (group != null) Destroy(group.gameObject);
+            group = null;
+        }
+
+        void Update()
+        {
+            if (group != null) group.alpha = Mathf.MoveTowards(group.alpha, 1f, Time.deltaTime / 0.6f);
+        }
+
+        void Show(Screen_ screen, Action<RectTransform> build)
+        {
+            Hide();
+            current = screen;
+            content = build;
+            Build();
+            group.alpha = 0f;
+        }
+
+        void Build()
+        {
+            float alpha = 0f;
+            if (group != null)
+            {
+                alpha = group.alpha;
+                Destroy(group.gameObject);
+            }
+            var shade = current == Screen_.LifeEnded ? new Color(20 / 255f, 4 / 255f, 4 / 255f, 0.93f)
+                : current == Screen_.Nirvana ? new Color(10 / 255f, 8 / 255f, 2 / 255f, 0.9f)
+                : current == Screen_.TrueEnd ? new Color(0, 20 / 255f, 5 / 255f, 0.97f)
+                : new Color(10 / 255f, 5 / 255f, 2 / 255f, 0.96f);
+            var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, round: false);
+            back.raycastTarget = true;
+            group = back.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = alpha;
+
+            var area = current == Screen_.Journal ? new Vector2(portrait ? 520 : 1000, portrait ? 920 : 540) : new Vector2(500, 500);
+            page = UiKit.Node("Page", back.transform, (size.x - area.x) / 2f, (size.y - area.y) / 2f, area.x, area.y);
+            content(page);
+        }
+
+        static void Title(RectTransform page, float y, string text, int size, Color color) =>
+            UiKit.Label(page, 0, y, page.sizeDelta.x, size + 16, text, size, color, TextAnchor.MiddleCenter, true);
+
+        static void Body(RectTransform page, float y, float height, string text, int size, Color color) =>
+            UiKit.Label(page, 40, y, page.sizeDelta.x - 80, height, text, size, color, TextAnchor.MiddleCenter);
+
+        static void Numbers(RectTransform page, float y, params (string value, string name)[] stats)
+        {
+            float x = (page.sizeDelta.x - stats.Length * 100) / 2f;
+            foreach (var (value, name) in stats)
+            {
+                UiKit.Label(page, x, y, 100, 36, value, 30, UiKit.Accent, TextAnchor.MiddleCenter, true);
+                UiKit.Label(page, x, y + 36, 100, 18, name, 11, UiKit.Dim, TextAnchor.MiddleCenter, true);
+                x += 100;
+            }
+        }
+
+        public void ShowLifeEnded(HerdSim sim, Action openJournal) => Show(Screen_.LifeEnded, page =>
+        {
+            Title(page, 80, "Life Ended", 40, Painter.Hex("#EF4444"));
+            Body(page, 150, 50, "The herd falls quiet… but the movement continues.", 17, UiKit.Dim);
+            Numbers(page, 220, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
+                (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
+            UiKit.Button(page, 150, 310, 200, 46, "The Movement", UiKit.Accent, UiKit.Ink, openJournal, 18);
+        });
+
+        public void ShowNirvana(HerdSim sim, Action openJournal) => Show(Screen_.Nirvana, page =>
+        {
+            Title(page, 80, "NIRVANA", 44, UiKit.Accent);
+            Body(page, 150, 60, "Your pig lived a full <b>20 years</b> and has transcended.\nThe movement lives on.", 17, UiKit.Cream);
+            Numbers(page, 230, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
+            UiKit.Button(page, 150, 320, 200, 46, "The Movement", UiKit.Accent, UiKit.Ink, openJournal, 18);
+        });
+
+        public void ShowTrueEnd() => Show(Screen_.TrueEnd, page =>
+        {
+            var green = Painter.Hex("#34D399");
+            Title(page, 30, "All 20 Pigs Free", 34, green);
+            Body(page, 100, 70, "Because one pig lived its full life — again, and again — humanity finally listened.", 18, UiKit.Cream);
+            Body(page, 180, 50, "This is a story that could be true.\nIt isn't yet.", 15, UiKit.Dim);
+            Body(page, 250, 24, "<b>Real sanctuaries that make it possible:</b>", 14, green);
+            Body(page, 280, 50, "Farm Sanctuary · The Gentle Barn\nEdgar's Mission · Pigs Peace Sanctuary", 13, UiKit.Dim);
+            UiKit.Button(page, 150, 360, 200, 46, "Begin Again", green, UiKit.Ink, newJourney, 18);
+        });
+
+        public void ShowJournal(Progress progress, IReadOnlyList<Quest> quests)
+        {
+            bool confirming = false;
+            Show(Screen_.Journal, page =>
+            {
+                float width = page.sizeDelta.x;
+                int freed = progress.freedPigs.Count;
+                Title(page, 0, "The Movement", 30, UiKit.Accent);
+                Body(page, 46, 22, JournalLines[Mathf.Min(freed, 20)], 13, UiKit.Dim);
+
+                float statWidth = (width - 16) / 3f;
+                var stats = new[] { (progress.livesLived, "LIVES"), (freed, "FREED"), (Mathf.Max(0, quests.Count - freed), "WAITING") };
+                for (int i = 0; i < stats.Length; i++)
+                {
+                    float x = i * (statWidth + 8);
+                    UiKit.Box(page, x, 74, statWidth, 48, UiKit.Panel);
+                    UiKit.Label(page, x, 76, statWidth, 28, stats[i].Item1.ToString(), 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
+                    UiKit.Label(page, x, 102, statWidth, 16, stats[i].Item2, 10, UiKit.Dim, TextAnchor.MiddleCenter, true);
+                }
+
+                int columns = portrait ? 2 : 4, rows = Mathf.CeilToInt(quests.Count / (float)columns);
+                float cardWidth = (width - (columns - 1) * 8) / columns, cardHeight = portrait ? 66 : 68;
+                for (int i = 0; i < quests.Count; i++)
+                {
+                    var quest = quests[i];
+                    var pig = progress.freedPigs.Find(p => p.name == quest.pigName);
+                    float x = i % columns * (cardWidth + 8), y = 132 + i / columns * (cardHeight + 6);
+                    UiKit.Box(page, x, y, cardWidth, cardHeight, pig != null ? Painter.Hex("#34D399") : Painter.Hex("#4B5563"));
+                    UiKit.Box(page, x + 4, y, cardWidth - 4, cardHeight, UiKit.Panel);
+                    UiKit.Label(page, x + 12, y + 4, cardWidth - 16, 18, quest.pigName, 13,
+                        pig != null ? Painter.Hex("#34D399") : UiKit.Dim, bold: true);
+                    UiKit.Label(page, x + 12, y + 22, cardWidth - 18, 30, pig != null ? pig.story : "Still waiting…", 10,
+                        UiKit.Dim, TextAnchor.UpperLeft);
+                    if (pig != null)
+                        UiKit.Label(page, x + 12, y + cardHeight - 16, cardWidth - 16, 14,
+                            $"Life {pig.life} · age {pig.age.ToString("0.0", CultureInfo.InvariantCulture)}", 9,
+                            Painter.Hex("#8B93A1"));
+                }
+
+                float buttons = 132 + rows * (cardHeight + 6) + 8;
+                UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Accent, UiKit.Ink, reincarnate);
+                Text label = null;
+                var erase = UiKit.Button(page, width / 2f + 10, buttons, 180, 40,
+                    confirming ? "Click again to erase" : "New Journey", UiKit.Panel, UiKit.Dim, () =>
+                    {
+                        // Erasing every freed pig can't be undone, so ask for a second click.
+                        if (confirming) { newJourney(); return; }
+                        confirming = true;
+                        label.text = "Click again to erase";
+                    });
+                label = erase.GetComponentInChildren<Text>();
+            });
+        }
+    }
+}
