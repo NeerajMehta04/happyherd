@@ -14,6 +14,10 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 - The playfield is 480x480 with y pointing down. Unity's y points up, so flip it. Speeds are in pixels/second.
 - Keep tuning numbers and quest data editable in the Inspector (ScriptableObjects).
 
+## Intended differences from the web game
+- No farmers from age 5 (the sow can't conceive): none spawn, and any still chasing leave.
+- Oink Blast does nothing while paused.
+
 ## Order
 1. Movement, field, food
 2. Hunger, life, age, day cycle

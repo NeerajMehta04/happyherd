@@ -87,6 +87,18 @@ namespace HappyHerd
             });
         }
 
+        /// <summary>Stroked arc; angles in radians, clockwise on screen, end greater than start.</summary>
+        public void Arc(float x, float y, float r, float thickness, float start, float end, Color color)
+        {
+            float half = thickness / 2f, reach = r + half, sweep = end - start;
+            Fill(new Rect(x - reach, y - reach, reach * 2f, reach * 2f), color, p =>
+            {
+                float dx = p.x - x, dy = p.y - y;
+                if (Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - r) > half) return false;
+                return Mathf.Repeat(Mathf.Atan2(dy, dx) - start, Mathf.PI * 2f) <= sweep;
+            });
+        }
+
         public Sprite ToSprite(float pixelsPerUnit)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)

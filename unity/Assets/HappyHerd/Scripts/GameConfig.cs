@@ -13,6 +13,12 @@ namespace HappyHerd
         public struct DifficultySettings
         {
             public int foodInit;
+            public float speedMultiplier;
+            public float blastCooldown;
+            public float respawn;
+            public float damage;
+            public int maxFarmers;
+            public float raidChance;
         }
 
         public Difficulty difficulty = Difficulty.Medium;
@@ -46,12 +52,30 @@ namespace HappyHerd
         public int daysPerYear = 1;
         public float lifespanYears = 20f;
 
-        [Header("Difficulty")]
-        public DifficultySettings easy = new DifficultySettings { foodInit = 7 };
-        public DifficultySettings medium = new DifficultySettings { foodInit = 5 };
-        public DifficultySettings hard = new DifficultySettings { foodInit = 4 };
+        [Header("Hunters")]
+        public float hunterRadius = 14f;
+        public float butcherMinAge = 0.25f;
+        public float firstButcherDelay = 3f;
+        public float farmerMinAge = 0.25f;
+        public float farmerMaxAge = 5f;
+        public float blastRange = 145f;
 
-        public DifficultySettings Current =>
-            difficulty == Difficulty.Easy ? easy : difficulty == Difficulty.Hard ? hard : medium;
+        [Header("Taken babies")]
+        public float babySeconds = 90f;
+        public float babyLifeLoss = 15f;
+        public float babyHappyLoss = 10f;
+        public float minMaxLife = 30f;
+        public float minMaxHappy = 20f;
+
+        [Header("Difficulty")]
+        public DifficultySettings easy = new DifficultySettings
+            { foodInit = 7, speedMultiplier = 0.5f, blastCooldown = 8, respawn = 20, damage = 8, maxFarmers = 1, raidChance = 0.12f };
+        public DifficultySettings medium = new DifficultySettings
+            { foodInit = 5, speedMultiplier = 0.5f, blastCooldown = 15, respawn = 12, damage = 15, maxFarmers = 2, raidChance = 0.25f };
+        public DifficultySettings hard = new DifficultySettings
+            { foodInit = 4, speedMultiplier = 0.5f, blastCooldown = 22, respawn = 7, damage = 22, maxFarmers = 3, raidChance = 0.45f };
+
+        public DifficultySettings For(Difficulty level) =>
+            level == Difficulty.Easy ? easy : level == Difficulty.Hard ? hard : medium;
     }
 }

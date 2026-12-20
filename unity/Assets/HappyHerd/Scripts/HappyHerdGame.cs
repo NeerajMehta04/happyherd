@@ -21,6 +21,10 @@ namespace HappyHerd
         string message;
         float messageUntil, nirvanaTime;
         bool paused;
+        Effects effects;
+        HunterViews hunterViews;
+        Difficulty difficulty;
+        float lastTap = -1f;
         Sprite apple, carrot, foodShadow;
         Vector2? touchStart;
 
@@ -45,10 +49,17 @@ namespace HappyHerd
 
             var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), 0, transform);
             field.position = ToWorld(Vector2.zero, config.fieldSize);
-            pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.9f, 4f, ppu), 9, transform);
+            pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.9f, 4f, ppu), 29, transform);
             pinkPig = PlaceholderArt.Pig(r, ppu);
             goldPig = PlaceholderArt.Pig(r, ppu, golden: true);
-            pig = Make("Pig", pinkPig, 10, transform);
+            pig = Make("Pig", pinkPig, 30, transform);
+            effects = new GameObject("Effects").AddComponent<Effects>();
+            effects.transform.SetParent(transform, false);
+            effects.Init(config.fieldSize);
+            hunterViews = new GameObject("Hunters").AddComponent<HunterViews>();
+            hunterViews.transform.SetParent(transform, false);
+            hunterViews.Init(config.fieldSize);
+            difficulty = config.difficulty;
 
             night = MakeOverlay("Night", 50);
             glow = MakeOverlay("Nirvana Glow", 51);
@@ -64,7 +75,42 @@ namespace HappyHerd
             nirvanaTime = 0f;
             pig.GetComponent<SpriteRenderer>().sprite = pinkPig;
 
-            sim = new HerdSim(config);
+            effects.Clear();
+            hunterViews.Clear();
+            sim = new HerdSim(config) { Difficulty = difficulty };
+            sim.Struck += (damage, angle) =>
+            {
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#EF4444"), 14);
+                effects.Burst(sim.PlayerPosition, Color.white, 6);
+                effects.Slash(sim.PlayerPosition, angle);
+                effects.Hit();
+            };
+            sim.BabyGrabbed += () =>
+            {
+                var above = sim.PlayerPosition - new Vector2(0, 10);
+                effects.Burst(above, Painter.Hex("#F472B6"), 20);
+                effects.Burst(above, Color.white, 8);
+                effects.BabyTaken();
+            };
+            sim.BabyLost += () =>
+            {
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#FF69B4"), 16);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#EF4444"), 8);
+            };
+            sim.Blasted += () =>
+            {
+                effects.Wave(sim.PlayerPosition);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 24);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFFFFF", 0.8f), 12);
+            };
+            sim.ScaredOff += hunter =>
+            {
+                bool farmer = hunter is Farmer;
+                effects.Burst(hunter.position, Painter.Hex(farmer ? "#FFD166" : "#B0BEC5"), 10);
+                effects.Burst(hunter.position, Painter.Hex(farmer ? "#86EFAC" : "#FFD166"), 5);
+            };
+            sim.FoodEaten += food =>
+                effects.Burst(food.position, Painter.Hex(food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
             sim.FoodSpawned += AddFoodView;
             sim.FoodEaten += RemoveFoodView;
             sim.Message += Show;
@@ -80,14 +126,40 @@ namespace HappyHerd
             if (sim.Phase == Phase.Playing)
             {
                 if (keys != null && keys.pKey.wasPressedThisFrame) paused = !paused;
-                if (!paused) sim.Step(dt, ReadDirection());
+                if (!paused)
+                {
+                    if (keys != null && keys.spaceKey.wasPressedThisFrame) sim.Blast();
+                    if (DoubleTapped()) sim.Blast();
+                    sim.Step(dt, ReadDirection());
+                    effects.Tick(dt);
+                }
             }
             else
             {
-                if (sim.Phase == Phase.Nirvana) nirvanaTime += dt;
+                if (sim.Phase == Phase.Nirvana)
+                {
+                    nirvanaTime += dt;
+                    if (Random.value < dt * 8f)
+                        effects.Burst(sim.PlayerPosition - new Vector2(0, nirvanaTime * 8f), Painter.Hex("#FFD166"), 2);
+                }
+                effects.Tick(dt, sim.Phase == Phase.Nirvana);
                 if (keys != null && keys.rKey.wasPressedThisFrame) StartLife();
             }
             Sync();
+            hunterViews.Sync(sim, effects, paused ? 0f : dt);
+        }
+
+        /// <summary>Two taps on the field within 0.3s, the touch control for Oink Blast.</summary>
+        bool DoubleTapped()
+        {
+            var pointer = Pointer.current;
+            if (pointer == null || !pointer.press.wasReleasedThisFrame) return false;
+            var world = view.ScreenToWorldPoint(pointer.position.ReadValue());
+            float half = config.fieldSize / 2f / PixelsPerUnit;
+            if (Mathf.Abs(world.x) > half || Mathf.Abs(world.y) > half) return false;
+            bool twice = Time.time - lastTap < 0.3f;
+            lastTap = Time.time;
+            return twice;
         }
 
         void Show(string text, float seconds)
@@ -122,7 +194,14 @@ namespace HappyHerd
             Bar("Life", sim.Life, sim.MaxLife, "#22C55E");
             Bar("Hunger", sim.Hunger, 100f, "#F97316");
             Bar("Happy", sim.Happy, sim.MaxHappy, "#FBBF24");
-            GUILayout.Label($"Fed: {sim.Fed}");
+            GUILayout.Label($"Fed: {sim.Fed}    Babies taken: {sim.BabiesTaken}");
+            Bar(sim.BlastCooldown > 0f ? "Oink Blast recharging" : "Oink Blast ready (Space)",
+                (1f - sim.BlastCooldown / sim.BlastRecharge) * 100f, 100f, "#A78BFA");
+            GUILayout.BeginHorizontal();
+            foreach (Difficulty level in System.Enum.GetValues(typeof(Difficulty)))
+                if (GUILayout.Toggle(difficulty == level, level.ToString(), GUI.skin.button) && difficulty != level)
+                    sim.Difficulty = difficulty = level;
+            GUILayout.EndHorizontal();
             GUILayout.Space(12);
             if (Time.time < messageUntil) GUILayout.Label(message);
             if (paused) GUILayout.Label("PAUSED - press P");
@@ -184,7 +263,7 @@ namespace HappyHerd
             // Keep the whole square field visible in any window shape.
             float half = config.fieldSize / 2f / PixelsPerUnit;
             view.orthographicSize = Mathf.Max(half, half / view.aspect);
-            view.transform.position = new Vector3(0f, 0f, -10f);
+            view.transform.position = new Vector3(0f, 0f, -10f) + effects.Shake;
 
             // Dusk over the last 28% of each day, as in the web game.
             float dusk = Mathf.Max(0f, sim.DayTime / config.dayLength - 0.72f) / 0.28f;
@@ -221,7 +300,7 @@ namespace HappyHerd
             Destroy(views.root);
         }
 
-        static Transform Make(string name, Sprite sprite, int order, Transform parent)
+        internal static Transform Make(string name, Sprite sprite, int order, Transform parent)
         {
             var renderer = new GameObject(name).AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;

@@ -19,7 +19,7 @@ namespace HappyHerd
     /// Game rules, ported from GameScene.js. Works in the web game's coordinates
     /// (pixels, origin top-left, y down); only the view converts to Unity space.
     /// </summary>
-    public class HerdSim
+    public partial class HerdSim
     {
         const float Diagonal = 0.707f;
 
@@ -53,9 +53,11 @@ namespace HappyHerd
             this.config = config;
             this.random = random ?? new System.Random();
             PlayerPosition = config.playerStart;
+            Difficulty = config.difficulty;
+            ResetHunterTimers();
         }
 
-        public void Start() => SpawnFood(config.Current.foodInit);
+        public void Start() => SpawnFood(Level.foodInit);
 
         /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down.</param>
         public void Step(float dt, Vector2 direction)
@@ -69,6 +71,12 @@ namespace HappyHerd
             if (Phase != Phase.Playing) return;
             UpdateDay(dt);
             EatFood();
+            BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
+            UpdateFarmers(dt);
+            UpdateTakenBabies(dt);
+            if (Life <= 0f) Phase = Phase.GameOver;
+            if (Phase != Phase.Playing) return;
+            UpdateButchers(dt);
         }
 
         public static string AgeLabel(float age)

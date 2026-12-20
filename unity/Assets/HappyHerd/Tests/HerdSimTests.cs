@@ -12,7 +12,7 @@ namespace HappyHerd.Tests
         public void SetUp()
         {
             config = ScriptableObject.CreateInstance<GameConfig>();
-            sim = new HerdSim(config, new System.Random(1));
+            sim = new HerdSim(config, new System.Random(1)) { HuntersEnabled = false };
         }
 
         [TearDown]
