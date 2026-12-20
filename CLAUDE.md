@@ -39,3 +39,6 @@ Real pig calls from the Soundwel Database (CC BY 4.0), in `unity/Assets/HappyHer
 5. UI, journal, saving
 6. Art and new gameplay
 7. Web build
+
+## Publishing
+The Unity WebGL build in `web/` is the live game on GitHub Pages (it replaced the Phaser version, which stays in `src/` as the reference). Rebuild in Unity (compression Disabled), run `tools/publish-web.sh`, commit `web/` and push to `main`.
