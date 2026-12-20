@@ -1,0 +1,24 @@
+# Happy Herd
+
+Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity 6000.6.11f1
+(Universal 2D) in `unity/`, on branch `unity-port`.
+
+## Port rules
+- The web code is the spec. Read the matching code before writing C#; do not work from memory.
+  - Rules and tuning: `src/scenes/GameScene.js`, `src/data/constants.js`
+  - Quests and the 20 pigs: `src/data/events.js`
+  - HUD, overlays, journal: `index.html`
+  - Saving: `src/systems/persistence.js`
+- Keep the web game unchanged.
+- Port behaviour faithfully first; change design or art only when asked.
+- The playfield is 480x480 with y pointing down. Unity's y points up, so flip it. Speeds are in pixels/second.
+- Keep tuning numbers and quest data editable in the Inspector (ScriptableObjects).
+
+## Order
+1. Movement, field, food
+2. Hunger, life, age, day cycle
+3. Butchers, farmers, Oink Blast, taken babies
+4. Quests
+5. UI, journal, saving
+6. Art and new gameplay
+7. Web build

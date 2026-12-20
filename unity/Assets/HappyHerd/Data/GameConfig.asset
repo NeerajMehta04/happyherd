@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba3fc6691a60c6e43975fa2b21685175, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: HappyHerd::HappyHerd.GameConfig
+  difficulty: 1
+  fieldSize: 480
+  fenceMargin: 44
+  playerStart: {x: 240, y: 240}
+  playerSpeed: 115
+  playerRadius: 15
+  touchDeadZone: 12
+  foodRadius: 9
+  foodSpawnMargin: 52
+  minFood: 4
+  hungerDrain: 3.5
+  starveDamage: 4
+  foodValue: 32
+  happyAbove: 50
+  happyGain: 5
+  happyLoss: 8
+  starveWarningBelow: 18
+  dayLength: 30
+  daysPerYear: 1
+  lifespanYears: 20
+  easy:
+    foodInit: 7
+  medium:
+    foodInit: 5
+  hard:
+    foodInit: 4

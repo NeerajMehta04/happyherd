@@ -1,0 +1,6 @@
+{
+    "name": "HappyHerd",
+    "rootNamespace": "HappyHerd",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": true
+}

@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HappyHerd
+{
+    public enum FoodType { Apple, Carrot }
+
+    public enum Phase { Playing, GameOver, Nirvana }
+
+    public class Food
+    {
+        public Vector2 position;
+        public FoodType type;
+        public float bobPhase;
+    }
+
+    /// <summary>
+    /// Game rules, ported from GameScene.js. Works in the web game's coordinates
+    /// (pixels, origin top-left, y down); only the view converts to Unity space.
+    /// </summary>
+    public class HerdSim
+    {
+        const float Diagonal = 0.707f;
+
+        readonly GameConfig config;
+        readonly System.Random random;
+        readonly List<Food> foods = new List<Food>();
+
+        public Vector2 PlayerPosition { get; set; }
+        public IReadOnlyList<Food> Foods => foods;
+        public int Fed { get; private set; }
+
+        public Phase Phase { get; private set; } = Phase.Playing;
+        public float Age { get; private set; }
+        public float Life { get; private set; } = 100f;
+        public float MaxLife { get; private set; } = 100f;
+        public float Hunger { get; private set; } = 100f;
+        public float Happy { get; private set; } = 100f;
+        public float MaxHappy { get; private set; } = 100f;
+        public int Day { get; private set; } = 1;
+        public float DayTime { get; private set; }
+
+        float elapsed;
+
+        public event Action<Food> FoodSpawned;
+        public event Action<Food> FoodEaten;
+        /// <summary>Text for the message banner and how many seconds to show it.</summary>
+        public event Action<string, float> Message;
+
+        public HerdSim(GameConfig config, System.Random random = null)
+        {
+            this.config = config;
+            this.random = random ?? new System.Random();
+            PlayerPosition = config.playerStart;
+        }
+
+        public void Start() => SpawnFood(config.Current.foodInit);
+
+        /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down.</param>
+        public void Step(float dt, Vector2 direction)
+        {
+            if (Phase != Phase.Playing) return;
+            elapsed += dt;
+            Move(dt, direction);
+            Grow(dt);
+            if (Phase != Phase.Playing) return;
+            UpdateNeeds(dt);
+            if (Phase != Phase.Playing) return;
+            UpdateDay(dt);
+            EatFood();
+        }
+
+        public static string AgeLabel(float age)
+        {
+            int years = Mathf.FloorToInt(age);
+            int months = Mathf.RoundToInt((age - years) * 12f);
+            if (months == 12) { years++; months = 0; }
+            if (years == 0) return $"{months} mo";
+            return months == 0 ? $"Year {years}" : $"Year {years}, {months}mo";
+        }
+
+        void Grow(float dt)
+        {
+            Age = Mathf.Min(config.lifespanYears, Age + dt / (config.daysPerYear * config.dayLength));
+            if (Age >= config.lifespanYears) Phase = Phase.Nirvana;
+        }
+
+        void UpdateNeeds(float dt)
+        {
+            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * dt);
+            if (Hunger == 0f)
+            {
+                Life = Mathf.Max(0f, Life - config.starveDamage * dt);
+                if (Life <= 0f) { Phase = Phase.GameOver; return; }
+            }
+            Happy = Hunger > config.happyAbove
+                ? Mathf.Min(MaxHappy, Happy + config.happyGain * dt)
+                : Mathf.Max(0f, Happy - config.happyLoss * dt);
+
+            if (Hunger < config.starveWarningBelow && Mathf.FloorToInt(elapsed / 2f) % 2 == 0 && elapsed % 2f < 0.08f)
+                Message?.Invoke("Starving! Find food!", 1.5f);
+        }
+
+        void UpdateDay(float dt)
+        {
+            DayTime += dt;
+            if (DayTime < config.dayLength) return;
+            DayTime = 0f;
+            Day++;
+            if (foods.Count < 4) SpawnFood(2);
+            else if (foods.Count < 6) SpawnFood(1);
+        }
+
+        public void SpawnFood(int count)
+        {
+            float margin = config.foodSpawnMargin, span = config.fieldSize - margin * 2f;
+            for (int i = 0; i < count; i++)
+            {
+                AddFood(new Food
+                {
+                    position = new Vector2(margin + Next() * span, margin + Next() * span),
+                    type = Next() > 0.5f ? FoodType.Apple : FoodType.Carrot,
+                    bobPhase = Next() * Mathf.PI * 2f,
+                });
+            }
+        }
+
+        public void AddFood(Food food)
+        {
+            foods.Add(food);
+            FoodSpawned?.Invoke(food);
+        }
+
+        float Next() => (float)random.NextDouble();
+
+        void Move(float dt, Vector2 direction)
+        {
+            if (direction.x != 0f && direction.y != 0f) direction *= Diagonal;
+            float min = config.fenceMargin, max = config.fieldSize - config.fenceMargin;
+            var next = PlayerPosition + direction * (config.playerSpeed * dt);
+            PlayerPosition = new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max));
+        }
+
+        void EatFood()
+        {
+            float reach = config.playerRadius + config.foodRadius;
+            for (int i = foods.Count - 1; i >= 0; i--)
+            {
+                var food = foods[i];
+                if (Vector2.Distance(PlayerPosition, food.position) >= reach) continue;
+                foods.RemoveAt(i);
+                Fed++;
+                Hunger = Mathf.Min(100f, Hunger + config.foodValue);
+                FoodEaten?.Invoke(food);
+                Message?.Invoke((food.type == FoodType.Apple ? "Yummy! +" : "Crunch! +") + config.foodValue, 2f);
+                if (foods.Count < config.minFood) SpawnFood(1);
+            }
+        }
+    }
+}
