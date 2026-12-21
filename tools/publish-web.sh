@@ -8,7 +8,5 @@ src=unity/Builds/WebGL
 rm -rf web
 mkdir web
 cp -r "$src"/. web/
-# A friendlier browser-tab title than the Unity default.
-sed -i "s#<title>Unity Web Player | Happy Herd</title>#<title>Happy Herd</title>#" web/index.html
 touch web/.nojekyll
 echo "web/ updated: $(du -sh web | cut -f1)"
