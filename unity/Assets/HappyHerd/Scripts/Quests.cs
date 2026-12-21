@@ -107,7 +107,7 @@ namespace HappyHerd
                     var quest = planned.quest;
                     if (planned.done || planned.triggered || Age < quest.age || Age >= quest.age + 0.5f) continue;
                     planned.triggered = true;
-                    Visit(quest, RandomVisitorPoint());
+                    Visit(quest, Map.NearestOpen(RandomVisitorPoint(), Body));
                     break;
                 }
             UpdateVisitor(dt);
@@ -130,7 +130,7 @@ namespace HappyHerd
         Vector2 Inside(Vector2 p, float extra)
         {
             float min = config.fenceMargin + extra, max = config.fieldSize - config.fenceMargin - extra;
-            return new Vector2(Mathf.Clamp(p.x, min, max), Mathf.Clamp(p.y, min, max));
+            return Map.NearestOpen(new Vector2(Mathf.Clamp(p.x, min, max), Mathf.Clamp(p.y, min, max)), Body);
         }
 
         public Visitor Visit(Quest quest, Vector2 position)

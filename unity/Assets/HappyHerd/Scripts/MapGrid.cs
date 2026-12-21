@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HappyHerd
+{
+    /// <summary>
+    /// A place's map: 20 by 20 squares typed as text rows, from the top. Walls stop her and the hunters,
+    /// who find their way round them. An empty map is the open field, where nothing changes.
+    /// </summary>
+    public class MapGrid
+    {
+        public const int Squares = 20;
+        public const char Floor = '.', Wall = '#', Crate = 'C', Door = 'D', Trough = 'F', Hide = 'H';
+
+        public readonly float cell;
+        /// <summary>True when there are no walls at all: every question has the open-field answer.</summary>
+        public readonly bool empty;
+        readonly char[,] cells = new char[Squares, Squares];
+        readonly int[] distance = new int[Squares * Squares];
+        Vector2Int flowTarget = new Vector2Int(-1, -1);
+
+        public MapGrid(string map, float fieldSize)
+        {
+            cell = fieldSize / Squares;
+            var rows = (map ?? "").Replace("\r", "").Split('\n');
+            empty = true;
+            for (int y = 0; y < Squares; y++)
+                for (int x = 0; x < Squares; x++)
+                {
+                    char c = y < rows.Length && x < rows[y].Length ? rows[y][x] : Floor;
+                    cells[x, y] = c;
+                    if (IsSolid(c)) empty = false;
+                }
+        }
+
+        public static bool IsSolid(char c) => c == Wall || c == Crate || c == Door;
+
+        /// <summary>The square at (x, y). Outside the grid is floor: hunters walk in from beyond the fence.</summary>
+        public char At(int x, int y) => x < 0 || y < 0 || x >= Squares || y >= Squares ? Floor : cells[x, y];
+
+        public bool SolidAt(int x, int y) => IsSolid(At(x, y));
+
+        public Vector2Int SquareOf(Vector2 point) =>
+            new Vector2Int(Mathf.FloorToInt(point.x / cell), Mathf.FloorToInt(point.y / cell));
+
+        public Vector2 Centre(Vector2Int square) => new Vector2((square.x + 0.5f) * cell, (square.y + 0.5f) * cell);
+
+        /// <summary>Every square holding <paramref name="kind"/>, for the views and later the troughs.</summary>
+        public IEnumerable<Vector2Int> SquaresOf(char kind)
+        {
+            for (int y = 0; y < Squares; y++)
+                for (int x = 0; x < Squares; x++)
+                    if (cells[x, y] == kind) yield return new Vector2Int(x, y);
+        }
+
+        /// <summary>Whether a round body of <paramref name="radius"/> at <paramref name="point"/> touches no wall.</summary>
+        public bool Fits(Vector2 point, float radius)
+        {
+            if (empty) return true;
+            int x0 = Mathf.FloorToInt((point.x - radius) / cell), x1 = Mathf.FloorToInt((point.x + radius) / cell);
+            int y0 = Mathf.FloorToInt((point.y - radius) / cell), y1 = Mathf.FloorToInt((point.y + radius) / cell);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (!SolidAt(x, y)) continue;
+                    var nearest = new Vector2(Mathf.Clamp(point.x, x * cell, (x + 1) * cell),
+                        Mathf.Clamp(point.y, y * cell, (y + 1) * cell));
+                    if ((point - nearest).sqrMagnitude < radius * radius) return false;
+                }
+            return true;
+        }
+
+        /// <summary>
+        /// Moves from <paramref name="from"/> towards <paramref name="to"/>, stopping at walls and sliding
+        /// along them. A body that starts inside a wall moves freely, so nothing is ever stuck.
+        /// </summary>
+        public Vector2 Slide(Vector2 from, Vector2 to, float radius)
+        {
+            if (empty || !Fits(from, radius)) return to;
+            var move = to - from;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(move.magnitude / Mathf.Max(1f, radius * 0.5f)));
+            var step = move / steps;
+            var at = from;
+            for (int i = 0; i < steps; i++)
+            {
+                if (Fits(at + step, radius)) at += step;
+                else if (step.x != 0f && Fits(at + new Vector2(step.x, 0f), radius)) at.x += step.x;
+                else if (step.y != 0f && Fits(at + new Vector2(0f, step.y), radius)) at.y += step.y;
+            }
+            return at;
+        }
+
+        /// <summary>Whether the straight line from <paramref name="a"/> to <paramref name="b"/> crosses no wall.</summary>
+        public bool Clear(Vector2 a, Vector2 b)
+        {
+            if (empty) return true;
+            int samples = Mathf.CeilToInt(Vector2.Distance(a, b) / (cell / 3f));
+            for (int i = 1; i < samples; i++)
+            {
+                var square = SquareOf(Vector2.Lerp(a, b, i / (float)samples));
+                if (SolidAt(square.x, square.y)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The way to walk from <paramref name="from"/> to reach <paramref name="target"/>: straight when
+        /// nothing is in the way, otherwise round the walls along the shortest path of squares.
+        /// </summary>
+        public Vector2 Toward(Vector2 from, Vector2 target)
+        {
+            var straight = target - from;
+            straight = straight.sqrMagnitude > 0f ? straight.normalized : Vector2.zero;
+            if (empty || Clear(from, target)) return straight;
+            Flow(SquareOf(target));
+            var here = SquareOf(from);
+            if (!Inside(here) || distance[Index(here)] < 0) return straight;
+
+            var best = here;
+            int bestDistance = distance[Index(here)];
+            foreach (var next in Neighbours(here))
+            {
+                int d = distance[Index(next)];
+                if (d >= 0 && d < bestDistance) { best = next; bestDistance = d; }
+            }
+            if (best == here) return straight;
+            var way = Centre(best) - from;
+            return way.sqrMagnitude > 0f ? way.normalized : straight;
+        }
+
+        /// <summary>How many squares a walk from one point to the other takes; -1 if walls shut it off.</summary>
+        public int Steps(Vector2 from, Vector2 to)
+        {
+            if (empty) return Mathf.Max(Mathf.Abs(SquareOf(from).x - SquareOf(to).x), Mathf.Abs(SquareOf(from).y - SquareOf(to).y));
+            Flow(SquareOf(to));
+            var here = SquareOf(from);
+            return Inside(here) ? distance[Index(here)] : -1;
+        }
+
+        /// <summary>A random spot between <paramref name="min"/> and <paramref name="max"/> where a body fits.</summary>
+        public Vector2 RandomPoint(Func<float> next, float min, float max, float radius)
+        {
+            var point = Vector2.zero;
+            for (int tries = 0; tries < 30; tries++)
+            {
+                point = new Vector2(min + next() * (max - min), min + next() * (max - min));
+                if (Fits(point, radius)) return point;
+            }
+            return NearestOpen(point, radius);
+        }
+
+        /// <summary>The point itself if a body fits there, or else the middle of the nearest square that fits.</summary>
+        public Vector2 NearestOpen(Vector2 point, float radius)
+        {
+            if (Fits(point, radius)) return point;
+            var start = SquareOf(point);
+            for (int ring = 1; ring < Squares; ring++)
+            {
+                Vector2 best = point;
+                float bestDistance = float.MaxValue;
+                for (int y = start.y - ring; y <= start.y + ring; y++)
+                    for (int x = start.x - ring; x <= start.x + ring; x++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(x - start.x), Mathf.Abs(y - start.y)) != ring) continue;
+                        var centre = Centre(new Vector2Int(x, y));
+                        if (!Inside(new Vector2Int(x, y)) || !Fits(centre, radius)) continue;
+                        float d = (centre - point).sqrMagnitude;
+                        if (d < bestDistance) { best = centre; bestDistance = d; }
+                    }
+                if (bestDistance < float.MaxValue) return best;
+            }
+            return point;
+        }
+
+        static bool Inside(Vector2Int s) => s.x >= 0 && s.y >= 0 && s.x < Squares && s.y < Squares;
+        static int Index(Vector2Int s) => s.y * Squares + s.x;
+
+        /// <summary>The open squares next to <paramref name="s"/>, diagonals only where no corner is cut.</summary>
+        IEnumerable<Vector2Int> Neighbours(Vector2Int s)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    var n = new Vector2Int(s.x + dx, s.y + dy);
+                    if (!Inside(n) || SolidAt(n.x, n.y)) continue;
+                    if (dx != 0 && dy != 0 && (SolidAt(s.x + dx, s.y) || SolidAt(s.x, s.y + dy))) continue;
+                    yield return n;
+                }
+        }
+
+        /// <summary>Steps from every square to <paramref name="target"/>, worked out again only when she moves square.</summary>
+        void Flow(Vector2Int target)
+        {
+            target = new Vector2Int(Mathf.Clamp(target.x, 0, Squares - 1), Mathf.Clamp(target.y, 0, Squares - 1));
+            if (target == flowTarget) return;
+            flowTarget = target;
+            for (int i = 0; i < distance.Length; i++) distance[i] = -1;
+            var queue = new Queue<Vector2Int>();
+            distance[Index(target)] = 0;
+            queue.Enqueue(target);
+            while (queue.Count > 0)
+            {
+                var s = queue.Dequeue();
+                foreach (var n in Neighbours(s))
+                {
+                    if (distance[Index(n)] >= 0) continue;
+                    distance[Index(n)] = distance[Index(s)] + 1;
+                    queue.Enqueue(n);
+                }
+            }
+        }
+    }
+}

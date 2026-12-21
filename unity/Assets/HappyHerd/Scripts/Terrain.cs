@@ -47,7 +47,7 @@ namespace HappyHerd
             var spot = Vector2.zero;
             for (int tries = 0; tries < 12; tries++)
             {
-                spot = new Vector2(margin + Next() * span, margin + Next() * span);
+                spot = Map.RandomPoint(Next, margin, margin + span, Body);
                 if ((spot - PlayerPosition).magnitude >= 90f) break;
             }
             AddHay(spot);

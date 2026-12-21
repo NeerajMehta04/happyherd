@@ -100,6 +100,7 @@ The first new place. After it, every life starts indoors.
 - 4.6 **Break-out at age 4.** The door glows and the banner says "Oink at the door!". An Oink Blast near
   the door bursts the crates and the door; a short burst of effects, then the Farm. If she does not
   reach it in a few seconds, the door gives way anyway (no one is stuck).
+- 4.6b **The farrowing crate** is a big picture and can cover a pen wall; place it on open floor in a walled place.
 - 4.7 **Tuning** in the editor, then a web build and a phone test (with your go-ahead).
 - Files: `Places.cs`, `Hunters.cs` (patrol, sight), new `Scripts/ShedViews.cs` and art in
   `PlaceholderArt.cs` or a new `ShedArt.cs`, `HappyHerdGame.cs` (lights or overlay), `Crate.cs` (no change

@@ -62,8 +62,12 @@ namespace HappyHerd
                 }
                 else
                 {
-                    friend.position += toTarget.normalized * (config.friendSpeed * dt);
+                    var move = Map.Toward(friend.position, friend.target) * (config.friendSpeed * dt);
+                    var from = friend.position;
+                    friend.position = Map.Slide(from, from + move, Body);
                     if (Mathf.Abs(toTarget.x) > 1f) friend.facing = Mathf.Sign(toTarget.x);
+                    // Blocked by a wall: she picks somewhere else to trot to.
+                    if ((friend.position - from).magnitude < move.magnitude * 0.2f) friend.target = RandomFieldPoint();
                 }
 
                 if (friend.age < config.friendGraceSeconds) continue;
@@ -83,7 +87,7 @@ namespace HappyHerd
         Vector2 RandomFieldPoint()
         {
             float min = config.fenceMargin + 16f, max = config.fieldSize - config.fenceMargin - 16f;
-            return new Vector2(min + Next() * (max - min), min + Next() * (max - min));
+            return Map.RandomPoint(Next, min, max, Body);
         }
 
         void StartSuper(Friend friend)

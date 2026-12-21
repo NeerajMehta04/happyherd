@@ -62,6 +62,7 @@ namespace HappyHerd
             PlayerPosition = config.playerStart;
             Difficulty = config.difficulty;
             PlaceIndex = config.PlaceIndexAt(0f);
+            PlayerPosition = Map.NearestOpen(PlayerPosition, Body);
             ResetHunterTimers();
         }
 
@@ -161,7 +162,7 @@ namespace HappyHerd
             {
                 AddFood(new Food
                 {
-                    position = new Vector2(margin + Next() * span, margin + Next() * span),
+                    position = Map.RandomPoint(Next, margin, margin + span, Body),
                     type = Next() > 0.5f ? FoodType.Apple : FoodType.Carrot,
                     bobPhase = Next() * Mathf.PI * 2f,
                 });
@@ -181,7 +182,7 @@ namespace HappyHerd
             if (direction.x != 0f && direction.y != 0f) direction *= Diagonal;
             float min = config.fenceMargin, max = config.fieldSize - config.fenceMargin;
             var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * TerrainSpeed * dt);
-            PlayerPosition = new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max));
+            PlayerPosition = Map.Slide(PlayerPosition, new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max)), Body);
         }
 
         void EatFood()

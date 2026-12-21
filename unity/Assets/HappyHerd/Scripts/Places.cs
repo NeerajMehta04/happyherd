@@ -25,6 +25,9 @@ namespace HappyHerd
         public bool hay = true;
         [Tooltip("The mud wallows are here.")]
         public bool mud = true;
+        [Tooltip("20 rows of 20 squares, from the top: . floor, # wall, C crate, D door, F trough, H hiding spot. Empty: an open field.")]
+        [TextArea(4, 22)]
+        public string map = "";
 
         public PlaceSettings() { }
 
@@ -100,17 +103,34 @@ namespace HappyHerd
         /// <summary>Raised when her age takes her on to the next place (not for the first one).</summary>
         public event Action<PlaceSettings> PlaceChanged;
 
+        MapGrid[] maps;
+
+        /// <summary>The walls of the place she is in (none on an open field).</summary>
+        public MapGrid Map
+        {
+            get
+            {
+                maps ??= new MapGrid[config.PlaceCount];
+                int i = Mathf.Clamp(PlaceIndex, 0, maps.Length - 1);
+                return maps[i] ??= new MapGrid(config.Place(i).map, config.fieldSize);
+            }
+        }
+
+        float Body => config.bodyRadius;
+
         void UpdatePlace()
         {
             int now = config.PlaceIndexAt(Age);
             if (now == PlaceIndex) return;
             PlaceIndex = now;
+            PlayerPosition = Map.NearestOpen(PlayerPosition, Body);
             Progress.furthestPlace = Mathf.Max(Progress.furthestPlace, now);
             PlaceChanged?.Invoke(Place);
         }
 
-        /// <summary>Years until the next place, or until the end of her life in the last one.</summary>
+        /// <summary>"Shed · 2 years to the Farm", for the line under her age.</summary>
         public string WhereLine => Journey.Where(config, PlaceIndex, Age);
+        /// <summary>Years until the next place, or until the end of her life in the last one.</summary>
         public float YearsToNextPlace => config.EndAge(PlaceIndex) - Age;
     }
 }

@@ -45,6 +45,8 @@ namespace HappyHerd
         public Vector2 playerStart = new Vector2(240f, 240f);
         public float playerSpeed = 115f;
         public float playerRadius = 15f;
+        [Tooltip("How close the middle of a pig or hunter may come to a wall. Small enough to fit a one-square gap.")]
+        public float bodyRadius = 10f;
         public float touchDeadZone = 12f;
 
         [Header("Food")]
@@ -74,9 +76,32 @@ namespace HappyHerd
 
         public static PlaceSettings[] DefaultPlaces() => new[]
         {
-            new PlaceSettings("Shed", 0f), new PlaceSettings("Farm", 4f),
+            new PlaceSettings("Shed", 0f) { map = ShedMap }, new PlaceSettings("Farm", 4f),
             new PlaceSettings("Town", 8f), new PlaceSettings("Forest", 14f),
         };
+
+        /// <summary>A first Shed: rows of pens and crates, until it gets its own design (milestone 4).</summary>
+        public const string ShedMap =
+            "....................\n" +
+            "....................\n" +
+            "....................\n" +
+            "...#...#...#........\n" +
+            "...#...#...#........\n" +
+            "...#...#...#........\n" +
+            "....................\n" +
+            "....................\n" +
+            "....CCC......CCC....\n" +
+            "....................\n" +
+            "....................\n" +
+            "....CCC......CCC....\n" +
+            "....................\n" +
+            "....................\n" +
+            "........#...#...#...\n" +
+            "........#...#...#...\n" +
+            "........#...#...#...\n" +
+            "....................\n" +
+            "....................\n" +
+            "....................";
 
         static readonly PlaceSettings OpenField = new PlaceSettings("Farm", 0f);
 

@@ -77,7 +77,15 @@ namespace HappyHerd
             return farmer;
         }
 
+        /// <summary>A spot on the fence where a hunter can stand (tries again if a wall is there).</summary>
         Vector2 RandomEdgePoint()
+        {
+            var point = EdgePoint();
+            for (int tries = 0; tries < 12 && !Map.Fits(point, Body); tries++) point = EdgePoint();
+            return Map.NearestOpen(point, Body);
+        }
+
+        Vector2 EdgePoint()
         {
             float m = config.fenceMargin, size = config.fieldSize, along = m + Next() * (size - m * 2f);
             switch ((int)(Next() * 4f) % 4)
@@ -140,7 +148,7 @@ namespace HappyHerd
             if (!Hidden) return false;
             var away = hunter.position - PlayerPosition;
             away = away.sqrMagnitude > 1f ? away.normalized : new Vector2(Next() - 0.5f, Next() - 0.5f).normalized;
-            hunter.position += away * (config.hideLeaveSpeed * dt);
+            Walk(hunter, away * (config.hideLeaveSpeed * dt));
             return true;
         }
 
@@ -157,7 +165,7 @@ namespace HappyHerd
             if (BackAway(farmer, dt)) return;
             var toPig = PlayerPosition - farmer.position;
             float distance = toPig.magnitude;
-            if (distance > 2f) farmer.position += toPig / distance * (HunterSpeed * dt);
+            if (distance > 2f) Walk(farmer, Map.Toward(farmer.position, PlayerPosition) * (HunterSpeed * dt));
             if (distance >= config.hunterRadius + config.playerRadius) return;
             // One crate at a time: a farmer who finds her already locked in gives up.
             if (CrateStage != CrateStage.None) { GiveUp(farmer); return; }
@@ -214,10 +222,10 @@ namespace HappyHerd
             if (butcher.cooldown > 0f)
             {
                 butcher.cooldown -= dt;
-                butcher.position -= heading * (18f * dt);
+                Walk(butcher, -heading * (18f * dt));
                 return;
             }
-            if (distance > 2f) butcher.position += heading * (HunterSpeed * dt);
+            if (distance > 2f) Walk(butcher, Map.Toward(butcher.position, PlayerPosition) * (HunterSpeed * dt));
             if (distance >= config.hunterRadius + config.playerRadius) return;
 
             float damage = Level.damage * (1f - Perks[PerkKind.ThickSkin]);
@@ -229,9 +237,19 @@ namespace HappyHerd
             if (Life <= 0f) EndLife(Phase.GameOver, LifeEnd.Struck);
         }
 
+        /// <summary>Moves a hunter, stopping at walls and sliding along them. Returns how far he got.</summary>
+        float Walk(Hunter hunter, Vector2 move)
+        {
+            var from = hunter.position;
+            hunter.position = Map.Slide(from, from + move, Body);
+            return (hunter.position - from).magnitude;
+        }
+
         void Flee(Hunter hunter, float dt)
         {
-            hunter.position += hunter.fleeVelocity * dt;
+            var move = hunter.fleeVelocity * dt;
+            // Running into a wall, he gives up and slips away rather than standing there.
+            if (Walk(hunter, move) < move.magnitude * 0.2f) { hunter.state = HunterState.Done; return; }
             float min = config.fenceMargin - 50f, max = config.fieldSize - config.fenceMargin + 50f;
             var p = hunter.position;
             if (p.x < min || p.x > max || p.y < min || p.y > max) hunter.state = HunterState.Done;

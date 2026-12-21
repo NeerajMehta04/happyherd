@@ -7,7 +7,10 @@ namespace HappyHerd
     {
         float fieldSize, hayRadius;
         Transform hayRoot;
-        SpriteRenderer hayBack, hayFront;
+        SpriteRenderer hayBack, hayFront, walls;
+        readonly System.Collections.Generic.List<GameObject> mudViews = new System.Collections.Generic.List<GameObject>();
+        readonly System.Collections.Generic.Dictionary<int, Sprite> wallSprites = new System.Collections.Generic.Dictionary<int, Sprite>();
+        int shownPlace = -1;
 
         public void Init(GameConfig config)
         {
@@ -16,7 +19,14 @@ namespace HappyHerd
             float ppu = HappyHerdGame.PixelsPerUnit;
             var mud = NatureArt.Mud(config.mudRadius, ppu);
             foreach (var spot in config.mudSpots)
-                HappyHerdGame.Make("Mud", mud, 1, transform).position = HappyHerdGame.ToWorld(spot, fieldSize);
+            {
+                var view = HappyHerdGame.Make("Mud", mud, 1, transform);
+                view.position = HappyHerdGame.ToWorld(spot, fieldSize);
+                mudViews.Add(view.gameObject);
+            }
+            // Above the grass and mud, below everyone walking about.
+            walls = HappyHerdGame.Make("Walls", null, 3, transform).GetComponent<SpriteRenderer>();
+            walls.transform.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
 
             hayRoot = new GameObject("Hay").transform;
             hayRoot.SetParent(transform, false);
@@ -27,6 +37,15 @@ namespace HappyHerd
 
         public void Sync(HerdSim sim)
         {
+            if (shownPlace != sim.PlaceIndex)
+            {
+                shownPlace = sim.PlaceIndex;
+                if (!wallSprites.TryGetValue(shownPlace, out var sprite))
+                    wallSprites[shownPlace] = sprite = NatureArt.Walls(sim.Map, fieldSize, HappyHerdGame.PixelsPerUnit);
+                walls.sprite = sprite;
+                foreach (var mud in mudViews) mud.SetActive(sim.Place.mud);
+            }
+
             var hay = sim.Hay;
             hayRoot.gameObject.SetActive(hay != null);
             if (hay == null) return;
