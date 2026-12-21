@@ -167,11 +167,13 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void EachLifeGetsSevenOrEightQuestsInAgeOrder()
+        public void EachLifeGetsTwoQuestsFromEachPlaceInAgeOrder()
         {
             sim.Start();
             var quests = sim.LifeQuests.ToList();
-            Assert.That(quests.Count, Is.InRange(7, 8));
+            Assert.AreEqual(8, quests.Count);
+            for (int place = 0; place < 4; place++)
+                Assert.AreEqual(2, quests.Count(q => config.PlaceIndexAt(q.age) == place), $"place {place}");
             CollectionAssert.AreEqual(quests.OrderBy(q => q.age), quests);
             Assert.IsFalse(quests.Any(q => q.minLives > 0));
         }
@@ -193,7 +195,7 @@ namespace HappyHerd.Tests
             progress.completedQuests.AddRange(book.quests.Skip(1).Select(q => q.id));
             sim = New(progress);
             sim.Start();
-            Run(14.8f);
+            Run(Quest("child-bond").age * config.dayLength * config.daysPerYear - 0.2f);
             Assert.IsNull(sim.Visitor);
             Run(0.4f);
             Assert.AreEqual("child-bond", sim.Visitor.quest.id);

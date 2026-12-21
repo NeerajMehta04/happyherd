@@ -238,12 +238,14 @@ namespace HappyHerd
             sim.FoodSpawned += AddFoodView;
             sim.FoodEaten += RemoveFoodView;
             sim.Message += hud.Say;
+            sim.PlaceChanged += place => hud.Say(Journey.Arrival(config, sim.PlaceIndex), 4f);
             sim.Start();
             lastPosition = sim.PlayerPosition;
             int friends = progress.freedPigs.Count;
-            hud.Say(friends > 0
-                ? $"Survive {config.lifespanYears} years! {friends} freed friend{(friends > 1 ? "s are" : " is")} helping you."
-                : $"Survive {config.lifespanYears} years! Help every visitor you meet.", 5f);
+            string born = $"Born in the {sim.Place.name}. ";
+            hud.Say(born + (friends > 0
+                ? $"Live {config.lifespanYears} years to reach the {Journey.End}! {friends} freed friend{(friends > 1 ? "s are" : " is")} helping you."
+                : $"Live {config.lifespanYears} years to reach the {Journey.End}! Help every visitor you meet."), 5f);
             Sync();
         }
 
@@ -324,7 +326,7 @@ namespace HappyHerd
             lifeOver = true;
             ProgressStore.Save(progress);
             if (sim.Phase == Phase.Nirvana) screens.ShowNirvana(sim, OpenJournal);
-            else screens.ShowLifeEnded(sim, OpenJournal);
+            else screens.ShowLifeEnded(sim, config, questBook.quests, OpenJournal);
         }
 
         void OpenJournal() => screens.ShowJournal(progress, questBook.quests);

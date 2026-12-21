@@ -98,13 +98,13 @@ namespace HappyHerd
         void UpdateFarmers(float dt)
         {
             // The sow can't conceive from farmerMaxAge on, so farmers only come before it.
-            if (HuntersEnabled && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
+            if (HuntersEnabled && Place.farmers && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
             {
                 farmerTimer -= dt * SeasonRules.hunterRate;
                 if (farmers.Count < Level.maxFarmers && farmerTimer <= 0f)
                 {
                     AddFarmer(RandomEdgePoint());
-                    if (Next() < Level.raidChance)
+                    if (Next() < Level.raidChance && Place.butchers)
                     {
                         AddButcher(RandomEdgePoint());
                         SpawnHay();
@@ -175,7 +175,7 @@ namespace HappyHerd
 
         void UpdateButchers(float dt)
         {
-            if (HuntersEnabled && Age >= config.butcherMinAge)
+            if (HuntersEnabled && Place.butchers && Age >= config.butcherMinAge)
             {
                 butcherTimer -= dt * SeasonRules.hunterRate;
                 if (butchers.Count < MaxButchers && butcherTimer <= 0f)
@@ -226,7 +226,7 @@ namespace HappyHerd
             QuestHit();
             Struck?.Invoke(damage, Mathf.Atan2(toPig.y, toPig.x));
             Message?.Invoke($"Strike! -{damage:0.#} life", 2f);
-            if (Life <= 0f) EndLife(Phase.GameOver);
+            if (Life <= 0f) EndLife(Phase.GameOver, LifeEnd.Struck);
         }
 
         void Flee(Hunter hunter, float dt)

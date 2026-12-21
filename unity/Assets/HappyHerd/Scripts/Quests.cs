@@ -20,6 +20,14 @@ namespace HappyHerd
         public List<FreedPig> freedPigs = new List<FreedPig>();
         public List<string> completedQuests = new List<string>();
         public int livesLived;
+        /// <summary>The oldest any sow has lived, in years.</summary>
+        public float bestAge;
+        /// <summary>The furthest place any sow has reached (0 is the Shed).</summary>
+        public int furthestPlace;
+        /// <summary>Where the last life ended, at what age and how.</summary>
+        public int lastPlace;
+        public float lastAge;
+        public LifeEnd lastEnd;
     }
 
     public class Visitor
@@ -69,18 +77,23 @@ namespace HappyHerd
         void SelectLifeQuests()
         {
             if (book == null) return;
-            var pool = new List<Quest>();
+            // Each place gets its own few visitors, so every stretch of the road has someone to meet.
+            var byPlace = new List<Quest>[config.PlaceCount];
+            for (int p = 0; p < byPlace.Length; p++) byPlace[p] = new List<Quest>();
             foreach (var quest in book.quests)
                 if (!Progress.completedQuests.Contains(quest.id) && Progress.livesLived >= quest.minLives)
-                    pool.Add(quest);
+                    byPlace[config.PlaceIndexAt(quest.age)].Add(quest);
 
-            for (int i = pool.Count - 1; i > 0; i--)
+            var chosen = new List<Quest>();
+            foreach (var pool in byPlace)
             {
-                int j = Mathf.Min(i, (int)(Next() * (i + 1)));
-                (pool[i], pool[j]) = (pool[j], pool[i]);
+                for (int i = pool.Count - 1; i > 0; i--)
+                {
+                    int j = Mathf.Min(i, (int)(Next() * (i + 1)));
+                    (pool[i], pool[j]) = (pool[j], pool[i]);
+                }
+                chosen.AddRange(pool.GetRange(0, Mathf.Min(pool.Count, Mathf.Max(0, config.questsPerPlace))));
             }
-            int count = Mathf.Min(pool.Count, 7 + (int)(Next() * 2f));
-            var chosen = pool.GetRange(0, count);
             chosen.Sort((a, b) => a.age.CompareTo(b.age));
             foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest });
         }

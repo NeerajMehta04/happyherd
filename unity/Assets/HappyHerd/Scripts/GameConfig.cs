@@ -66,6 +66,38 @@ namespace HappyHerd
         public int daysPerYear = 1;
         public float lifespanYears = 20f;
 
+        [Header("The road out")]
+        [Tooltip("The places of one life, youngest first. She moves on when she reaches a place's start age.")]
+        public PlaceSettings[] places = DefaultPlaces();
+        [Tooltip("How many visitors each place gets in one life.")]
+        public int questsPerPlace = 2;
+
+        public static PlaceSettings[] DefaultPlaces() => new[]
+        {
+            new PlaceSettings("Shed", 0f), new PlaceSettings("Farm", 4f),
+            new PlaceSettings("Town", 8f), new PlaceSettings("Forest", 14f),
+        };
+
+        static readonly PlaceSettings OpenField = new PlaceSettings("Farm", 0f);
+
+        public int PlaceCount => places != null && places.Length > 0 ? places.Length : 1;
+
+        public PlaceSettings Place(int index) =>
+            places != null && places.Length > 0 ? places[Mathf.Clamp(index, 0, places.Length - 1)] : OpenField;
+
+        /// <summary>The place she is in at this age: the last one whose start age she has reached.</summary>
+        public int PlaceIndexAt(float age)
+        {
+            int found = 0;
+            if (places == null) return found;
+            for (int i = 0; i < places.Length; i++)
+                if (age >= places[i].startAge) found = i;
+            return found;
+        }
+
+        /// <summary>The age she leaves this place: the next one's start, or the end of her life.</summary>
+        public float EndAge(int index) => index + 1 < PlaceCount ? Place(index + 1).startAge : lifespanYears;
+
         [Header("Hunters")]
         public float hunterRadius = 14f;
         public float butcherMinAge = 0.25f;

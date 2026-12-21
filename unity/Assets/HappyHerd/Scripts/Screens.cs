@@ -109,26 +109,56 @@ namespace HappyHerd
             }
         }
 
-        public void ShowLifeEnded(HerdSim sim, Action openJournal) => Show(Screen_.LifeEnded, page =>
+        public void ShowLifeEnded(HerdSim sim, GameConfig config, IReadOnlyList<Quest> quests, Action openJournal) => Show(Screen_.LifeEnded, page =>
         {
             // Her crate, empty. No halo and no peaceful place: she is simply gone.
             var crate = Resources.Load<Texture2D>("Characters/crate-empty");
-            float top = 80;
+            float top = 40;
             if (crate != null)
             {
-                var picture = UiKit.Node("Empty Crate", page, 110, 10, 280, 188).gameObject.AddComponent<Image>();
+                var picture = UiKit.Node("Empty Crate", page, 160, 0, 180, 120).gameObject.AddComponent<Image>();
                 picture.sprite = Sprite.Create(crate, new Rect(0, 0, crate.width, crate.height), new Vector2(0.5f, 0.5f));
                 picture.preserveAspect = true;
                 picture.raycastTarget = false;
                 picture.color = new Color(0.82f, 0.84f, 0.88f);   // drained of warmth
-                top = 204;
+                top = 122;
             }
-            Title(page, top, "Life Ended", 40, Painter.Hex("#B91C1C"));
-            Body(page, top + 60, 50, "The herd falls quiet… but the movement continues.", 17, UiKit.Dim);
-            Numbers(page, top + 122, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
+            Title(page, top, "Life Ended", 38, Painter.Hex("#B91C1C"));
+            Body(page, top + 54, 26, Journey.HowFar(config, sim.PlaceIndex, sim.Age), 17, UiKit.Ink);
+            Road(page, top + 92, config, sim.Age, sim.Progress.bestAge);
+            Body(page, top + 160, 22, Journey.StillWaiting(config, quests, sim.Progress, sim.PlaceIndex), 14, UiKit.Dim);
+            Numbers(page, top + 192, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
                 (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
-            UiKit.Button(page, 150, top + 200, 200, 46, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
+            UiKit.Button(page, 150, top + 258, 200, 44, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
         });
+
+        /// <summary>The road of one life: how far she got, the best life so far, and the places along it.</summary>
+        static void Road(RectTransform page, float y, GameConfig config, float age, float best)
+        {
+            const float left = 40f, width = 420f;
+            float life = Mathf.Max(0.01f, config.lifespanYears);
+            float X(float years) => left + width * Mathf.Clamp01(years / life);
+
+            var reached = UiKit.Bar(page, left, y, width, 16, Painter.Hex("#3F9D4B"));
+            UiKit.SetBar(reached, age / life);
+            if (best > age + 0.05f)
+            {
+                UiKit.Box(page, X(best) - 2, y - 6, 4, 28, Painter.Hex("#7A5A48", 0.6f), UiKit.Shape.Fill);
+                UiKit.Label(page, X(best) - 30, y - 22, 60, 16, "Best", 11, UiKit.Dim, TextAnchor.MiddleCenter, true);
+            }
+            UiKit.Box(page, X(age) - 9, y - 1, 18, 18, Painter.Hex("#E0456B"));   // where she stopped
+
+            for (int i = 0; i < config.PlaceCount; i++)
+            {
+                var place = config.Place(i);
+                float from = X(place.startAge), to = X(config.EndAge(i));
+                if (i > 0) UiKit.Box(page, from - 1, y + 18, 2, 10, UiKit.Dim, UiKit.Shape.Plain);
+                UiKit.Label(page, from, y + 26, to - from, 18, place.name, 13,
+                    age >= place.startAge ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, age >= place.startAge);
+            }
+            UiKit.Label(page, left + width - 40, y - 22, 80, 16, Journey.End, 11,
+                age >= life ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
+        }
 
         public void ShowNirvana(HerdSim sim, Action openJournal) => Show(Screen_.Nirvana, page =>
         {

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HappyHerd::HappyHerd.QuestBook
   quests:
   - id: child-bond
-    age: 0.5
+    age: 4.7
     label: A child
     hint: Walk close - stay near them for 3 seconds!
     action: 0
@@ -27,7 +27,7 @@ MonoBehaviour:
     perk: 6
     perkAmount: 0.08
   - id: photographer
-    age: 1
+    age: 5.5
     label: A photographer
     hint: Eat food while nearby!
     action: 2
@@ -40,7 +40,7 @@ MonoBehaviour:
     perk: 5
     perkAmount: 0.05
   - id: investigator
-    age: 2
+    age: 0.6
     label: An investigator
     hint: Use Oink Blast while they film the cruelty!
     action: 4
@@ -53,7 +53,7 @@ MonoBehaviour:
     perk: 2
     perkAmount: 0.05
   - id: scientist
-    age: 3
+    age: 16.3
     label: A scientist
     hint: Collect the 3 glowing orbs in order!
     action: 5
@@ -66,7 +66,7 @@ MonoBehaviour:
     perk: 3
     perkAmount: 0.04
   - id: journalist
-    age: 4
+    age: 2.3
     label: A journalist
     hint: Use Oink Blast near them - make the front page!
     action: 4
@@ -79,7 +79,7 @@ MonoBehaviour:
     perk: 1
     perkAmount: 0.05
   - id: kind-vet
-    age: 5
+    age: 1.4
     label: A caring vet
     hint: Walk close and stay near them for 4 seconds!
     action: 0
@@ -92,7 +92,7 @@ MonoBehaviour:
     perk: 7
     perkAmount: 0.04
   - id: chef
-    age: 6
+    age: 6.3
     label: A plant-based chef
     hint: Eat the golden food near the chef!
     action: 3
@@ -105,7 +105,7 @@ MonoBehaviour:
     perk: 5
     perkAmount: 0.05
   - id: filmmaker
-    age: 7
+    age: 8.6
     label: A documentary filmmaker
     hint: Collect the 3 glowing orbs for your close-up!
     action: 5
@@ -118,7 +118,7 @@ MonoBehaviour:
     perk: 6
     perkAmount: 0.08
   - id: tech-founder
-    age: 8
+    age: 9.2
     label: A tech founder
     hint: Get hit by a hunter while they watch!
     action: 6
@@ -131,7 +131,7 @@ MonoBehaviour:
     perk: 4
     perkAmount: 0.03
   - id: whistleblower
-    age: 9
+    age: 3.2
     label: A whistleblower
     hint: Survive 15 seconds - they need solid evidence!
     action: 7
@@ -144,7 +144,7 @@ MonoBehaviour:
     perk: 9
     perkAmount: 0.05
   - id: schoolteacher
-    age: 10
+    age: 7.2
     label: A school teacher
     hint: Press all 4 direction keys while nearby - perform!
     action: 8
@@ -157,7 +157,7 @@ MonoBehaviour:
     perk: 8
     perkAmount: 0.06
   - id: lawyer
-    age: 11
+    age: 10
     label: A lawyer
     hint: Avoid hunters for 15 seconds!
     action: 7
@@ -170,7 +170,7 @@ MonoBehaviour:
     perk: 7
     perkAmount: 0.04
   - id: ballot-organizer
-    age: 12
+    age: 10.8
     label: A ballot organizer
     hint: Get hit by a hunter while they witness the fight!
     action: 6
@@ -183,7 +183,7 @@ MonoBehaviour:
     perk: 8
     perkAmount: 0.06
   - id: sanctuary-founder
-    age: 13
+    age: 14.7
     label: A sanctuary founder
     hint: Walk close - stay near them for 3 seconds!
     action: 0
@@ -196,7 +196,7 @@ MonoBehaviour:
     perk: 3
     perkAmount: 0.04
   - id: env-lawyer
-    age: 14
+    age: 15.5
     label: An env. lawyer
     hint: Avoid hunters for 20 seconds while the case builds!
     action: 7
@@ -209,7 +209,7 @@ MonoBehaviour:
     perk: 2
     perkAmount: 0.05
   - id: author
-    age: 15
+    age: 17.7
     label: A children's author
     hint: Press all 4 direction keys while nearby!
     action: 8
@@ -222,7 +222,7 @@ MonoBehaviour:
     perk: 6
     perkAmount: 0.08
   - id: corp-ethics
-    age: 16
+    age: 11.6
     label: A corporate exec
     hint: Walk close and stay near them for 3 seconds!
     action: 0
@@ -235,7 +235,7 @@ MonoBehaviour:
     perk: 5
     perkAmount: 0.05
   - id: politician
-    age: 17
+    age: 12.3
     label: A politician
     hint: Avoid hunters for 20 seconds!
     action: 7
@@ -248,7 +248,7 @@ MonoBehaviour:
     perk: 1
     perkAmount: 0.05
   - id: butcher-redemption
-    age: 18
+    age: 13
     label: The butcher (hesitating)
     hint: Walk toward them slowly - no Oink Blast!
     action: 1
@@ -261,7 +261,7 @@ MonoBehaviour:
     perk: 7
     perkAmount: 0.04
   - id: news-crew
-    age: 19
+    age: 18.8
     label: A global news crew
     hint: Simply be alive - survival IS the story!
     action: 9

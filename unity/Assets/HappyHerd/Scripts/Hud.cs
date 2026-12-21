@@ -19,6 +19,7 @@ namespace HappyHerd
         readonly List<(Difficulty level, Image image, Text text)> difficulties = new();
         readonly Text[] orbLabels = new Text[3];
         float messageUntil, freedUntil;
+        Text place;
 
         public void Init(Action<Difficulty> chooseDifficulty, Action useBlast, Action togglePause,
             Action cycleSound)
@@ -39,9 +40,10 @@ namespace HappyHerd
             UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
 
             ageBar = NeedRow(41, "Age", "#2BA77A", out age);
-            lifeBar = NeedRow(79, "Life", "#3F9B4B", out lifeValue);
-            hungerBar = NeedRow(117, "Hunger", "#F08A24", out _);
-            happyBar = NeedRow(155, "Happy", "#F2B632", out happyValue);
+            place = UiKit.Label(first, 14, 76, w - 28, 16, "", 11, UiKit.Dim, bold: true);   // where she is on the road
+            lifeBar = NeedRow(93, "Life", "#3F9B4B", out lifeValue);
+            hungerBar = NeedRow(127, "Hunger", "#F08A24", out _);
+            happyBar = NeedRow(161, "Happy", "#F2B632", out happyValue);
 
             float x = 0, width = (w - 12) / 3f;
             foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
@@ -162,6 +164,7 @@ namespace HappyHerd
         public void Refresh(HerdSim sim, Difficulty difficulty, int captive, bool isPaused, float fieldSize)
         {
             age.text = sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0";
+            place.text = sim.WhereLine;
             UiKit.SetBar(ageBar, sim.Age / 20f);
             UiKit.SetBar(lifeBar, sim.Life / sim.MaxLife);
             UiKit.SetBar(hungerBar, sim.Hunger / 100f);

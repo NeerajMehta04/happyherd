@@ -25,6 +25,7 @@ namespace HappyHerd
 
         public bool IsMud(Vector2 point)
         {
+            if (!Place.mud) return false;
             foreach (var spot in config.mudSpots)
                 if ((point - spot).sqrMagnitude <= config.mudRadius * config.mudRadius) return true;
             return false;
@@ -41,7 +42,7 @@ namespace HappyHerd
         /// <summary>A hay pile at a random spot away from the pig, unless one is already there.</summary>
         void SpawnHay()
         {
-            if (Hay != null) return;
+            if (Hay != null || !Place.hay) return;
             float margin = config.foodSpawnMargin, span = config.fieldSize - margin * 2f;
             var spot = Vector2.zero;
             for (int tries = 0; tries < 12; tries++)

@@ -61,6 +61,7 @@ namespace HappyHerd
             this.random = random ?? new System.Random();
             PlayerPosition = config.playerStart;
             Difficulty = config.difficulty;
+            PlaceIndex = config.PlaceIndexAt(0f);
             ResetHunterTimers();
         }
 
@@ -70,11 +71,16 @@ namespace HappyHerd
             SelectLifeQuests();
         }
 
-        void EndLife(Phase phase)
+        void EndLife(Phase phase, LifeEnd cause)
         {
             if (Phase != Phase.Playing) return;
             Phase = phase;
             Progress.livesLived++;
+            Progress.bestAge = Mathf.Max(Progress.bestAge, Age);
+            Progress.furthestPlace = Mathf.Max(Progress.furthestPlace, PlaceIndex);
+            Progress.lastPlace = PlaceIndex;
+            Progress.lastAge = Age;
+            Progress.lastEnd = cause;
         }
 
         /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down.</param>
@@ -88,6 +94,7 @@ namespace HappyHerd
             else PlayerPosition = CratePosition;
             Grow(dt);
             if (Phase != Phase.Playing) return;
+            UpdatePlace();
             UpdateNeeds(dt);
             if (Phase != Phase.Playing) return;
             UpdateDay(dt);
@@ -100,7 +107,7 @@ namespace HappyHerd
             UpdateTakenBabies(real);
             UpdateCrate(real);
             UpdateFriends(dt);
-            if (Life <= 0f) EndLife(Phase.GameOver);
+            if (Life <= 0f) EndLife(Phase.GameOver, LifeEnd.Grief);   // only a lost piglet costs life here
             if (Phase != Phase.Playing) return;
             UpdateButchers(dt);
         }
@@ -117,7 +124,7 @@ namespace HappyHerd
         void Grow(float dt)
         {
             Age = Mathf.Min(config.lifespanYears, Age + dt / (config.daysPerYear * config.dayLength));
-            if (Age >= config.lifespanYears) EndLife(Phase.Nirvana);
+            if (Age >= config.lifespanYears) EndLife(Phase.Nirvana, LifeEnd.Safe);
         }
 
         void UpdateNeeds(float dt)
@@ -126,7 +133,7 @@ namespace HappyHerd
             if (Hunger == 0f)
             {
                 Life = Mathf.Max(0f, Life - config.starveDamage * dt);
-                if (Life <= 0f) { EndLife(Phase.GameOver); return; }
+                if (Life <= 0f) { EndLife(Phase.GameOver, LifeEnd.Starved); return; }
             }
             Happy = Hunger > config.happyAbove
                 ? Mathf.Min(MaxHappy, Happy + config.happyGain * (1f + Perks[PerkKind.HappyGain]) * dt)
