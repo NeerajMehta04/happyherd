@@ -23,6 +23,22 @@ namespace HappyHerd
             return Mathf.Abs(hash) % Coats.Length;
         }
 
+        public static Color CoatColor(string name) => C(Coats[CoatFor(name)][0]);
+
+        /// <summary>A friend's scarf and bow, placed to fit the drawn sow (which faces left).</summary>
+        public static Sprite FriendTrim(Color accent, float ppu)
+        {
+            var p = new Painter(new Rect(-26, -30, 52, 52));
+            p.Outlined(Ink, 1.2f, () => p.Polygon(accent, new Vector2(-17, -4), new Vector2(-3, -3), new Vector2(-11, 5)));
+            p.Outlined(Ink, 1.2f, () =>
+            {
+                p.Triangle(new Vector2(6, -25), new Vector2(-3, -29), new Vector2(-3, -20), accent);
+                p.Triangle(new Vector2(6, -25), new Vector2(15, -29), new Vector2(15, -20), accent);
+                p.Circle(6, -25, 2.8f, Color.Lerp(accent, Color.white, 0.3f));
+            });
+            return p.ToSprite(ppu);
+        }
+
         /// <summary>A freed pig: her own coat, a scarf and a bow in her colour.</summary>
         public static Sprite FriendPig(float r, float ppu, string name, Color accent)
         {

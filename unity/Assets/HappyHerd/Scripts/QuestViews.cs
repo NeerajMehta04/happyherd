@@ -13,6 +13,8 @@ namespace HappyHerd
         Visitor shown;
         SpriteRenderer[] parts;
         SpriteRenderer timer, progress;
+        SpriteRenderer picture;   // the visitor's drawn picture, if there is one
+        Vector2 sow;
         readonly List<SpriteRenderer> orbs = new();
         Sprite shadow;
         float fieldSize;
@@ -65,6 +67,15 @@ namespace HappyHerd
             return p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
 
+        /// <summary>Visitors with a drawn picture; the rest are painted in code.</summary>
+        static Sprite Picture(string quest) =>
+            quest == "child-bond" ? CharacterArt.Load("child", 54f, 19f)
+            : quest == "chef" ? CharacterArt.Load("chef", 66f, 19f)
+            : null;
+
+        /// <summary>How far above a visitor the name goes: the drawn ones are taller, the chef's hat most.</summary>
+        public static float LabelHeight(string quest) => quest == "chef" ? 64f : quest == "child-bond" ? 52f : 30f;
+
         public void Clear()
         {
             if (visitorRoot != null) Destroy(visitorRoot);
@@ -75,6 +86,7 @@ namespace HappyHerd
 
         public void Sync(HerdSim sim)
         {
+            sow = sim.PlayerPosition;
             SyncVisitor(sim.Visitor);
             for (int i = 0; i < orbs.Count; i++)
             {
@@ -100,6 +112,12 @@ namespace HappyHerd
             bool waiting = !v.leaving, alive = v.quest.action == QuestAction.Alive;
             float alpha = waiting ? 1f : Mathf.Clamp01(1f - v.leavingTime / 1.2f);
             foreach (var part in parts) part.color = new Color(1f, 1f, 1f, alpha);
+            if (picture != null)
+            {
+                // Breathes gently and turns to watch her.
+                picture.flipX = sow.x < v.position.x;
+                picture.transform.localScale = new Vector3(1f, 1f + 0.025f * Mathf.Sin(Time.time * 3f), 1f);
+            }
 
             timer.enabled = waiting && !alive;
             if (timer.enabled) timer.sprite = HunterArt.Ring(22, v.timer / v.duration, Painter.Hex("#FFD166"), ppu);
@@ -123,9 +141,13 @@ namespace HappyHerd
 
             var ground = HappyHerdGame.Make("Shadow", shadow, 0, parent);
             ground.position = HappyHerdGame.ToWorld(v.position + new Vector2(2, 16), fieldSize);
-            var body = HappyHerdGame.Make("Body", VisitorSprite(v.quest.bodyColor), 1, parent);
+            var drawn = Picture(v.quest.id);
+            var body = HappyHerdGame.Make("Body", drawn ?? VisitorSprite(v.quest.bodyColor), 1, parent);
+            picture = drawn != null ? body.GetComponent<SpriteRenderer>() : null;
             timer = HappyHerdGame.Make("Timer", null, 2, parent).GetComponent<SpriteRenderer>();
             progress = HappyHerdGame.Make("Progress", null, 3, parent).GetComponent<SpriteRenderer>();
+            // The rings go around a taller picture.
+            if (drawn != null) timer.transform.localScale = progress.transform.localScale = Vector3.one * 1.35f;
             parts = new[] { ground.GetComponent<SpriteRenderer>(), body.GetComponent<SpriteRenderer>() };
         }
     }

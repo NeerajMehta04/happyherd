@@ -17,7 +17,7 @@ namespace HappyHerd
             fieldSize = size;
             float ppu = HappyHerdGame.PixelsPerUnit;
             HappyHerdGame.Make("Floor", PlaceholderArt.CrateFloor(ppu), 10, transform);
-            var piglet = PlaceholderArt.Piglet(ppu);
+            var piglet = CharacterArt.Load("piglet", 23f, 11f) ?? PlaceholderArt.Piglet(ppu);
             for (int i = 0; i < Piglets; i++) piglets[i] = HappyHerdGame.Make("Piglet", piglet, 20, transform);
             bars = HappyHerdGame.Make("Bars", PlaceholderArt.CrateBars(ppu), 31, transform).GetComponent<SpriteRenderer>();
             gameObject.SetActive(false);

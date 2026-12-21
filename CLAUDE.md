@@ -28,6 +28,8 @@ Web game (Phaser + Vite) in `src/` and `index.html`. It is being ported to Unity
 ## Art style
 Storybook cartoon (chosen over pixel art and golden dusk): chunky dark-brown outlines (`#4A2A20`), expressive faces, bright greens. Sprites are painted in code with `Painter`.
 
+Characters are moving to drawn pictures (made with Gemini on a flat green backdrop) in `unity/Assets/HappyHerd/Resources/Characters`, originals in `unity/ArtSource`: the sow (calm, happy, scared, sleepy; `sow-oink` is still to come), butcher, farmer, piglet, child and chef. A missing picture falls back to the painted sprite. The drawn butcher holds a cleaver, so his weapon no longer changes with age.
+
 ## Sound
 Real pig calls from the Soundwel Database (CC BY 4.0), in `unity/Assets/HappyHerd/Resources/Sounds/Pig`. Keep the credit line in the journal screen and `CREDITS.txt`. Sound mode (Full / Gentle / Off) is saved in PlayerPrefs `hh_sound`; Gentle must never play the scream clips (hit, taken).
 

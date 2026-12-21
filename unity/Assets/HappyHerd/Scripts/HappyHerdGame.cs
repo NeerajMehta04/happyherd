@@ -22,6 +22,10 @@ namespace HappyHerd
         Transform pig, pigShadow;
         SpriteRenderer night, glow;
         Sprite pinkPig, goldPig;
+        const float SowHeight = 52f;
+        Sprite[] moods;   // by Mood; null when there are no sow pictures
+        float pleased, oinking;
+        bool walking, facingRight;
         float nirvanaTime, hop;
         Vector2 lastPosition;
         bool paused;
@@ -82,6 +86,7 @@ namespace HappyHerd
             pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.9f, 4f, ppu), 29, transform);
             pinkPig = PlaceholderArt.Pig(r, ppu);
             goldPig = PlaceholderArt.Pig(r, ppu, golden: true);
+            moods = LoadMoods(r + 2f);
             pig = Make("Pig", pinkPig, 30, transform);
             aura = Make("Super Aura", SuperArt.Aura(ppu), 28, transform);
             cape = Make("Cape", SuperArt.Cape(r, ppu), 29, transform);
@@ -130,9 +135,12 @@ namespace HappyHerd
             nirvanaTime = hop = 0f;
             screens.Hide();
             hud.ClearPopups();
-            pigRenderer.sprite = pinkPig;
+            pigRenderer.sprite = moods != null ? moods[(int)Mood.Calm] : pinkPig;
+            pigRenderer.flipX = false;
             mudTint = hideFade = superFade = 0f;
             morph = 2f;
+            pleased = oinking = 0f;
+            walking = facingRight = false;
             friendViews.Clear();
 
             voice.Stop();
@@ -151,6 +159,7 @@ namespace HappyHerd
             };
             sim.QuestCompleted += visitor =>
             {
+                pleased = 1.5f;
                 voice.Play(Call.Joy);
                 effects.Burst(visitor.position, Painter.Hex("#34D399"), 20);
                 effects.Burst(visitor.position, Painter.Hex("#FFD166"), 12);
@@ -188,6 +197,7 @@ namespace HappyHerd
             };
             sim.Blasted += () =>
             {
+                oinking = 0.6f;
                 effects.Wave(sim.PlayerPosition, sim.IsSuper);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 24);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFFFFF", 0.8f), 12);
@@ -208,6 +218,7 @@ namespace HappyHerd
                 friendViews.Join(friend);
                 voice.Play(Call.Joy);
                 morph = 0f;
+                pleased = 2f;
                 effects.Glow();
                 effects.Wave(sim.PlayerPosition, true);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 30);
@@ -218,6 +229,7 @@ namespace HappyHerd
             sim.HayAppeared += () => effects.Burst(sim.Hay.position, Painter.Hex("#E7BE55"), 14);
             sim.HayGone += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#E7BE55"), 4);
             sim.FoodEaten += food => voice.Play(Call.Eat);
+            sim.FoodEaten += food => pleased = 0.8f;
             sim.FoodEaten += food =>
                 effects.Burst(food.position, Painter.Hex(food.type == FoodType.Golden ? "#FFD166" : food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
             sim.FoodSpawned += AddFoodView;
@@ -404,12 +416,14 @@ namespace HappyHerd
             night.color = new Color(10 / 255f, 5 / 255f, 42 / 255f, dusk * dusk * 0.38f);
             bool nirvana = sim.Phase == Phase.Nirvana;
             glow.color = new Color(1f, 220 / 255f, 80 / 255f, nirvana ? Mathf.Min(0.4f, nirvanaTime * 0.07f) : 0f);
-            if (nirvana) pig.GetComponent<SpriteRenderer>().sprite = goldPig;
+            if (moods == null && nirvana) pigRenderer.sprite = goldPig;
 
             // Hop and squash while walking; settle when still.
             if (!paused)
             {
-                bool walking = sim.Phase == Phase.Playing && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f;
+                walking = sim.Phase == Phase.Playing && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f;
+                if (walking && Mathf.Abs(sim.PlayerPosition.x - lastPosition.x) > 0.05f)
+                    facingRight = sim.PlayerPosition.x > lastPosition.x;
                 lastPosition = sim.PlayerPosition;
                 hop = walking ? hop + Time.deltaTime * 14f : 0f;
             }
@@ -433,13 +447,15 @@ namespace HappyHerd
             mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, Time.deltaTime * 2.5f);
             hideFade = Mathf.MoveTowards(hideFade, sim.Hidden ? 1f : 0f, Time.deltaTime * 4f);
             var muddy = Color.Lerp(Color.white, new Color(0.78f, 0.6f, 0.45f), mudTint);
+            if (moods != null && nirvana) muddy *= new Color(1f, 0.86f, 0.4f);   // golden
             pigRenderer.color = new Color(muddy.r, muddy.g, muddy.b, 1f - 0.3f * hideFade);
             splashTimer -= Time.deltaTime;
-            if (sim.InMud && !paused && sim.Phase == Phase.Playing && splashTimer <= 0f && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f)
+            if (sim.InMud && !paused && walking && splashTimer <= 0f)
             {
                 effects.Burst(sim.PlayerPosition + new Vector2(0, 8), Painter.Hex("#7B4E2B"), 3);
                 splashTimer = 0.2f;
             }
+            SyncMood();
             SyncSuper(bounce);
 
             foreach (var pair in foodViews)
@@ -449,6 +465,44 @@ namespace HappyHerd
                 pair.Value.body.position = ToWorld(pair.Key.position + new Vector2(0, bob), config.fieldSize);
             }
         }
+
+        static Sprite[] LoadMoods(float feet)
+        {
+            var calm = CharacterArt.Load("sow-calm", SowHeight, feet);
+            if (calm == null) return null;
+            var happy = CharacterArt.Load("sow-happy", SowHeight, feet) ?? calm;
+            return new[]
+            {
+                calm, happy,
+                CharacterArt.Load("sow-scared", SowHeight, feet) ?? calm,
+                CharacterArt.Load("sow-sleepy", SowHeight, feet) ?? calm,
+                CharacterArt.Load("sow-oink", SowHeight, feet) ?? happy,
+            };
+        }
+
+        /// <summary>Picks her face and turns her the way she is heading. The pictures face left.</summary>
+        void SyncMood()
+        {
+            if (moods == null) return;
+            if (!paused)
+            {
+                pleased -= Time.deltaTime;
+                oinking -= Time.deltaTime;
+            }
+            bool threatened = false;
+            if (sim.Phase == Phase.Playing && !sim.Hidden)
+            {
+                foreach (var hunter in sim.Butchers) threatened |= Near(hunter);
+                foreach (var hunter in sim.Farmers) threatened |= Near(hunter);
+            }
+            bool tired = sim.Age >= config.lifespanYears * 0.75f || sim.CrateStage == CrateStage.Nursing;
+            var mood = CharacterArt.SowMood(oinking > 0f, threatened, pleased > 0f || sim.Phase == Phase.Nirvana, tired);
+            pigRenderer.sprite = moods[(int)mood];
+            pigRenderer.flipX = facingRight;
+        }
+
+        bool Near(Hunter hunter) =>
+            hunter.state != HunterState.Fleeing && Vector2.Distance(hunter.position, sim.PlayerPosition) < 110f;
 
         const float MorphSeconds = 1.2f;
 
@@ -468,7 +522,8 @@ namespace HappyHerd
                 if (!paused && Random.value < dt * 30f)
                     effects.Burst(sim.PlayerPosition, Random.value < 0.5f ? Painter.Hex("#FFD166") : Color.white, 2);
             }
-            pig.rotation = Quaternion.Euler(0f, 0f, spin);
+            float waddle = moods != null && hop > 0f ? Mathf.Sin(hop) * 5f : 0f;
+            pig.rotation = Quaternion.Euler(0f, 0f, spin + waddle);
             pig.localScale *= 1f + 0.14f * superFade + swell;
             var gold = new Color(1f, 0.92f, 0.5f);
             var tinted = Color.Lerp(pigRenderer.color, gold, superFade * 0.45f);
@@ -488,7 +543,7 @@ namespace HappyHerd
             aura.localScale = Vector3.one * ((0.6f + 0.4f * superFade) * (1f + 0.07f * Mathf.Sin(Time.time * 6f)));
             aura.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, alpha);
             cape.position = at + new Vector3(0f, -0.1f, 0f);
-            cape.localScale = new Vector3(1f + 0.07f * Mathf.Sin(Time.time * 9f), 1f, 1f) * (superFade * 1.3f);
+            cape.localScale = new Vector3(1f + 0.07f * Mathf.Sin(Time.time * 9f), 1f, 1f) * (superFade * (moods != null ? 1.55f : 1.3f));
             cape.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 7f) * (hop > 0f ? 7f : 2f));
             cape.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, alpha);
 

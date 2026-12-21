@@ -12,6 +12,7 @@ namespace HappyHerd
             public Transform body, ring, heart;
             public Vector2 last;
             public float hop;
+            public bool drawn;
         }
 
         class Joining
@@ -25,6 +26,7 @@ namespace HappyHerd
         readonly Dictionary<Friend, View> views = new();
         readonly List<Joining> joining = new();
         readonly Dictionary<string, Sprite> sprites = new();
+        readonly HashSet<string> drawn = new();   // friends wearing the drawn picture
         Sprite shadow, ring, heart;
         float fieldSize, radius;
 
@@ -46,9 +48,11 @@ namespace HappyHerd
 
         Sprite SpriteFor(Friend friend)
         {
-            if (!sprites.TryGetValue(friend.name, out var sprite))
-                sprites[friend.name] = sprite = SuperArt.FriendPig(radius, HappyHerdGame.PixelsPerUnit, friend.name, friend.color);
-            return sprite;
+            if (sprites.TryGetValue(friend.name, out var sprite)) return sprite;
+            sprite = CharacterArt.Coat(SuperArt.CoatColor(friend.name), 46f, radius + 2f);
+            if (sprite != null) drawn.Add(friend.name);
+            else sprite = SuperArt.FriendPig(radius, HappyHerdGame.PixelsPerUnit, friend.name, friend.color);
+            return sprites[friend.name] = sprite;
         }
 
         /// <summary>She runs into the sow and disappears in a pop.</summary>
@@ -79,6 +83,8 @@ namespace HappyHerd
                         last = friend.position,
                     };
                     HappyHerdGame.Make("Shadow", shadow, 3, root.transform).name = "Shadow";
+                    view.drawn = drawn.Contains(friend.name);
+                    if (view.drawn) HappyHerdGame.Make("Trim", SuperArt.FriendTrim(friend.color, ppu), 27, view.body);
                     views[friend] = view;
                 }
 
@@ -91,10 +97,11 @@ namespace HappyHerd
                 var at = friend.position;
 
                 view.body.position = HappyHerdGame.ToWorld(at - new Vector2(0, bounce * 3f), fieldSize);
-                view.body.localScale = new Vector3(friend.facing * (1f + (walking ? 0.05f - bounce * 0.1f : 0f)), 1f - (walking ? 0.05f - bounce * 0.1f : 0f), 1f) * arrive;
+                // The drawn picture faces left, the painted one faces the viewer.
+                view.body.localScale = new Vector3((view.drawn ? -friend.facing : friend.facing) * (1f + (walking ? 0.05f - bounce * 0.1f : 0f)), 1f - (walking ? 0.05f - bounce * 0.1f : 0f), 1f) * arrive;
                 view.ring.position = HappyHerdGame.ToWorld(at, fieldSize);
                 view.ring.localScale = Vector3.one * pulse * arrive;
-                view.heart.position = HappyHerdGame.ToWorld(at + new Vector2(0, -radius - 14f + Mathf.Sin(Time.time * 3f + friend.age) * 2.5f), fieldSize);
+                view.heart.position = HappyHerdGame.ToWorld(at + new Vector2(0, -radius - (view.drawn ? 27f : 14f) + Mathf.Sin(Time.time * 3f + friend.age) * 2.5f), fieldSize);
                 view.heart.localScale = Vector3.one * arrive;
                 view.root.transform.Find("Shadow").position = HappyHerdGame.ToWorld(at + new Vector2(0, radius + 2f), fieldSize);
             }

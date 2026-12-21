@@ -13,6 +13,9 @@ namespace HappyHerd
             public Transform body, shadow, weapon;
             public SpriteRenderer bodyRenderer, weaponRenderer, bubble;
             public Transform[] stars;
+            public Vector2 last;
+            public float step;
+            public bool placed;
         }
 
         class BabyView
@@ -26,14 +29,19 @@ namespace HappyHerd
         Sprite farmer, butcher, fleeingButcher, bubble, star, shadow, face, worried;
         Sprite[] weapons;
         float fieldSize;
+        bool farmerPicture, butcherPicture;
 
         public void Init(float size)
         {
             fieldSize = size;
             float ppu = HappyHerdGame.PixelsPerUnit;
-            farmer = HunterArt.Farmer(ppu);
-            butcher = HunterArt.Butcher(false, ppu);
-            fleeingButcher = HunterArt.Butcher(true, ppu);
+            var drawnFarmer = CharacterArt.Load("farmer", 66f, 21f);
+            var drawnButcher = CharacterArt.Load("butcher", 64f, 21f);
+            farmerPicture = drawnFarmer != null;
+            butcherPicture = drawnButcher != null;
+            farmer = drawnFarmer ?? HunterArt.Farmer(ppu);
+            butcher = drawnButcher ?? HunterArt.Butcher(false, ppu);
+            fleeingButcher = drawnButcher ?? HunterArt.Butcher(true, ppu);
             weapons = new[] { HunterArt.Weapon(0, ppu), HunterArt.Weapon(1, ppu), HunterArt.Weapon(2, ppu), HunterArt.Weapon(3, ppu) };
             bubble = HunterArt.BabyBubble(ppu);
             star = HunterArt.Star(ppu);
@@ -50,8 +58,11 @@ namespace HappyHerd
             babies.Clear();
         }
 
+        Vector2 sow;
+
         public void Sync(HerdSim sim)
         {
+            sow = sim.PlayerPosition;
             var alive = new HashSet<Hunter>();
             foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f); }
             foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); }
@@ -83,13 +94,26 @@ namespace HappyHerd
         static SpriteRenderer Child(Transform parent, string name, Sprite sprite, int order) =>
             HappyHerdGame.Make(name, sprite, order, parent).GetComponent<SpriteRenderer>();
 
+        /// <summary>Waddles a picture as it walks and turns it towards the sow (or away, when fleeing).</summary>
+        float Walk(View view, Hunter hunter)
+        {
+            var moved = view.placed ? hunter.position - view.last : Vector2.zero;
+            view.last = hunter.position;
+            view.placed = true;
+            view.step = CharacterArt.Step(view.step, moved.magnitude, Time.deltaTime);
+            // The pictures face the viewer with the business hand on the right, so mirror them when heading left.
+            if (hunter.state != HunterState.Fleeing) view.bodyRenderer.flipX = sow.x < hunter.position.x;
+            else if (Mathf.Abs(moved.x) > 0.05f) view.bodyRenderer.flipX = moved.x < 0f;
+            return view.step;
+        }
+
         void SyncFarmer(Farmer f)
         {
             var view = Get(f, "Farmer", farmer, 7);
             if (view.bubble == null)
             {
                 view.bubble = Child(view.body, "Bubble", bubble, 2);
-                view.bubble.transform.localPosition = Local(15, -28);
+                view.bubble.transform.localPosition = farmerPicture ? Local(20, -48) : Local(15, -28);
                 view.stars = new Transform[5];
                 for (int i = 0; i < view.stars.Length; i++)
                 {
@@ -103,15 +127,16 @@ namespace HappyHerd
             bool dizzy = fleeing && f.blasted;
             float tilt = grabbing ? Mathf.Sin(Time.time * 18f) * 0.12f : fleeing ? (f.blasted ? 0.35f : 0.15f) : 0f;
 
+            float step = farmerPicture ? Walk(view, f) : 0f;
             view.shadow.position = At(f.position + new Vector2(2, 16));
-            view.body.position = At(f.position);
-            view.body.rotation = Quaternion.Euler(0, 0, -tilt * Mathf.Rad2Deg);
+            view.body.position = At(f.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
+            view.body.rotation = Quaternion.Euler(0, 0, -tilt * Mathf.Rad2Deg + Mathf.Sin(step) * 8f);
             view.bubble.enabled = !fleeing && !grabbing;
             for (int i = 0; i < view.stars.Length; i++)
             {
                 float a = i / 5f * Mathf.PI * 2f + Time.time * 4f;
                 view.stars[i].gameObject.SetActive(dizzy);
-                view.stars[i].localPosition = Local(Mathf.Cos(a) * 13f, -29f + Mathf.Sin(a) * 6f);
+                view.stars[i].localPosition = Local(Mathf.Cos(a) * 13f, (farmerPicture ? -46f : -29f) + Mathf.Sin(a) * 6f);
             }
         }
 
@@ -126,11 +151,13 @@ namespace HappyHerd
 
             bool fleeing = b.state == HunterState.Fleeing;
             view.bodyRenderer.sprite = fleeing ? fleeingButcher : butcher;
+            float step = butcherPicture ? Walk(view, b) : 0f;
             view.shadow.position = At(b.position + new Vector2(2, 16));
-            view.body.position = At(b.position);
-            view.body.rotation = Quaternion.Euler(0, 0, fleeing ? -0.3f * Mathf.Rad2Deg : 0f);
+            view.body.position = At(b.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
+            view.body.rotation = Quaternion.Euler(0, 0, (fleeing ? -0.3f * Mathf.Rad2Deg : 0f) + Mathf.Sin(step) * 8f);
 
-            view.weaponRenderer.enabled = !fleeing;
+            // The picture already holds a cleaver.
+            view.weaponRenderer.enabled = !fleeing && !butcherPicture;
             view.weaponRenderer.sprite = weapons[age < 2 ? 0 : age < 7 ? 1 : age < 13 ? 2 : 3];
             view.weapon.position = At(b.position + new Vector2(13, -3));
             view.weapon.rotation = Quaternion.Euler(0, 0, -Mathf.Sin(b.time * 5f) * 0.4f * Mathf.Rad2Deg);

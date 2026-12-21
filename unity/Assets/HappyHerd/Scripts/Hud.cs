@@ -260,7 +260,7 @@ namespace HappyHerd
             paused.enabled = isPaused;
 
             visitorName.text = waiting ? visitor.quest.label : "";
-            if (waiting) PlaceOverField(visitorName, visitor.position - new Vector2(0, 30), fieldSize);
+            if (waiting) PlaceOverField(visitorName, visitor.position - new Vector2(0, QuestViews.LabelHeight(visitor.quest.id)), fieldSize);
             for (int i = 0; i < orbLabels.Length; i++)
             {
                 orbLabels[i].enabled = i < sim.Orbs.Count && !sim.Orbs[i].collected;
