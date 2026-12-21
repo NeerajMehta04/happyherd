@@ -25,6 +25,11 @@ namespace HappyHerd
         public static Mood SowMood(bool oinking, bool threatened, bool pleased, bool tired) =>
             oinking ? Mood.Oink : threatened ? Mood.Scared : pleased ? Mood.Happy : tired ? Mood.Sleepy : Mood.Calm;
 
+        /// <summary>Which super-pig picture to show: middle, up, middle, down, six a second, so the cape flutters.</summary>
+        public static int Flutter(float seconds) => FlutterOrder[(int)(seconds * 6f) % FlutterOrder.Length];
+
+        static readonly int[] FlutterOrder = { 0, 1, 0, 2 };
+
         /// <summary>The step of a waddle, advanced by the distance walked; standing still resets it.</summary>
         public static float Step(float phase, float distance, float dt) =>
             distance > 0.02f ? phase + Mathf.Min(distance * 0.3f, dt * 16f) : 0f;
@@ -37,7 +42,7 @@ namespace HappyHerd
         {
             var source = Resources.Load<Texture2D>("Characters/sow-calm");
             if (source == null || !source.isReadable) return null;
-            const float skinLight = 0.79f;   // brightness of the sow's plain pink
+            const float skinLight = 0.74f;   // brightness of the sow's plain pink
             var pixels = source.GetPixels32();
             for (int i = 0; i < pixels.Length; i++)
             {

@@ -22,8 +22,10 @@ namespace HappyHerd
         Transform pig, pigShadow;
         SpriteRenderer night, glow;
         Sprite pinkPig, goldPig;
-        const float SowHeight = 52f;
+        const float SowHeight = 58f;
         Sprite[] moods;   // by Mood; null when there are no sow pictures
+        Sprite[] capeFrames;   // the super pig: cape level, up and down; null without the pictures
+        float flutter;
         float pleased, oinking;
         bool walking, facingRight;
         float nirvanaTime, hop;
@@ -87,6 +89,7 @@ namespace HappyHerd
             pinkPig = PlaceholderArt.Pig(r, ppu);
             goldPig = PlaceholderArt.Pig(r, ppu, golden: true);
             moods = LoadMoods(r + 2f);
+            capeFrames = LoadCapeFrames(r + 2f);
             pig = Make("Pig", pinkPig, 30, transform);
             aura = Make("Super Aura", SuperArt.Aura(ppu), 28, transform);
             cape = Make("Cape", SuperArt.Cape(r, ppu), 29, transform);
@@ -192,8 +195,8 @@ namespace HappyHerd
             };
             sim.BabyLost += () =>
             {
-                effects.Burst(sim.PlayerPosition, Painter.Hex("#FF69B4"), 16);
-                effects.Burst(sim.PlayerPosition, Painter.Hex("#EF4444"), 8);
+                hunterViews.Lose();
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#9A9AA2"), 16);   // grey: nothing that reads as blood
             };
             sim.Blasted += () =>
             {
@@ -442,6 +445,10 @@ namespace HappyHerd
             tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? 0.22f : 0f, Time.deltaTime * 0.5f);
             crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
+            // The drawn crate has the sow in it.
+            bool inPicture = crateView.Drawn && sim.CrateStage != CrateStage.None;
+            pigRenderer.enabled = !inPicture;
+            pigShadow.gameObject.SetActive(!inPicture);
 
             // Muddy in the wallow, faded while hidden in the hay.
             mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, Time.deltaTime * 2.5f);
@@ -478,6 +485,14 @@ namespace HappyHerd
                 CharacterArt.Load("sow-sleepy", SowHeight, feet) ?? calm,
                 CharacterArt.Load("sow-oink", SowHeight, feet) ?? happy,
             };
+        }
+
+        static Sprite[] LoadCapeFrames(float feet)
+        {
+            var level = CharacterArt.Load("sow-super", SowHeight, feet);
+            var up = CharacterArt.Load("sow-super-up", SowHeight, feet);
+            var down = CharacterArt.Load("sow-super-down", SowHeight, feet);
+            return level == null || up == null || down == null ? null : new[] { level, up, down };
         }
 
         /// <summary>Picks her face and turns her the way she is heading. The pictures face left.</summary>
@@ -525,18 +540,25 @@ namespace HappyHerd
             float waddle = moods != null && hop > 0f ? Mathf.Sin(hop) * 5f : 0f;
             pig.rotation = Quaternion.Euler(0f, 0f, spin + waddle);
             pig.localScale *= 1f + 0.14f * superFade + swell;
+            bool fading = sim.SuperLeft < 3f && Mathf.Sin(Time.time * 16f) < 0f;   // blinks when about to run out
+            bool drawnCape = moods != null && capeFrames != null;
+            if (drawnCape && sim.IsSuper)
+            {
+                if (!paused) flutter += dt;
+                if (!fading) pigRenderer.sprite = capeFrames[CharacterArt.Flutter(flutter)];
+            }
             var gold = new Color(1f, 0.92f, 0.5f);
-            var tinted = Color.Lerp(pigRenderer.color, gold, superFade * 0.45f);
+            // A lighter gold on the pictures, so her drawn cape stays red.
+            var tinted = Color.Lerp(pigRenderer.color, gold, superFade * (drawnCape ? 0.15f : 0.45f));
             tinted.a = pigRenderer.color.a;
             pigRenderer.color = tinted;
 
             bool show = superFade > 0.01f;
             aura.gameObject.SetActive(show);
-            cape.gameObject.SetActive(show);
+            cape.gameObject.SetActive(show && !drawnCape);
             if (!show) return;
 
             var at = ToWorld(sim.PlayerPosition - new Vector2(0, bounce * 3f), config.fieldSize);
-            bool fading = sim.SuperLeft < 3f && Mathf.Sin(Time.time * 16f) < 0f;   // blinks when about to run out
             float alpha = superFade * (fading ? 0.35f : 1f);
             aura.position = at;
             aura.rotation = Quaternion.Euler(0f, 0f, Time.time * 40f);

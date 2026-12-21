@@ -28,13 +28,13 @@ namespace HappyHerd
         /// <summary>A friend's scarf and bow, placed to fit the drawn sow (which faces left).</summary>
         public static Sprite FriendTrim(Color accent, float ppu)
         {
-            var p = new Painter(new Rect(-26, -30, 52, 52));
-            p.Outlined(Ink, 1.2f, () => p.Polygon(accent, new Vector2(-17, -4), new Vector2(-3, -3), new Vector2(-11, 5)));
+            var p = new Painter(new Rect(-26, -36, 52, 60));
+            p.Outlined(Ink, 1.2f, () => p.Polygon(accent, new Vector2(-11, 1), new Vector2(6, 1), new Vector2(-3, 9)));
             p.Outlined(Ink, 1.2f, () =>
             {
-                p.Triangle(new Vector2(6, -25), new Vector2(-3, -29), new Vector2(-3, -20), accent);
-                p.Triangle(new Vector2(6, -25), new Vector2(15, -29), new Vector2(15, -20), accent);
-                p.Circle(6, -25, 2.8f, Color.Lerp(accent, Color.white, 0.3f));
+                p.Triangle(new Vector2(11, -28), new Vector2(2, -32), new Vector2(2, -23), accent);
+                p.Triangle(new Vector2(11, -28), new Vector2(20, -32), new Vector2(20, -23), accent);
+                p.Circle(11, -28, 2.8f, Color.Lerp(accent, Color.white, 0.3f));
             });
             return p.ToSprite(ppu);
         }

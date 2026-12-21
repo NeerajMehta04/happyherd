@@ -111,11 +111,23 @@ namespace HappyHerd
 
         public void ShowLifeEnded(HerdSim sim, Action openJournal) => Show(Screen_.LifeEnded, page =>
         {
-            Title(page, 80, "Life Ended", 40, Painter.Hex("#B91C1C"));
-            Body(page, 150, 50, "The herd falls quiet… but the movement continues.", 17, UiKit.Dim);
-            Numbers(page, 220, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
+            // Her crate, empty. No halo and no peaceful place: she is simply gone.
+            var crate = Resources.Load<Texture2D>("Characters/crate-empty");
+            float top = 80;
+            if (crate != null)
+            {
+                var picture = UiKit.Node("Empty Crate", page, 110, 10, 280, 188).gameObject.AddComponent<Image>();
+                picture.sprite = Sprite.Create(crate, new Rect(0, 0, crate.width, crate.height), new Vector2(0.5f, 0.5f));
+                picture.preserveAspect = true;
+                picture.raycastTarget = false;
+                picture.color = new Color(0.82f, 0.84f, 0.88f);   // drained of warmth
+                top = 204;
+            }
+            Title(page, top, "Life Ended", 40, Painter.Hex("#B91C1C"));
+            Body(page, top + 60, 50, "The herd falls quiet… but the movement continues.", 17, UiKit.Dim);
+            Numbers(page, top + 122, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
                 (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
-            UiKit.Button(page, 150, 310, 200, 46, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
+            UiKit.Button(page, 150, top + 200, 200, 46, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
         });
 
         public void ShowNirvana(HerdSim sim, Action openJournal) => Show(Screen_.Nirvana, page =>

@@ -24,6 +24,32 @@ namespace HappyHerd
             public SpriteRenderer face, fill, pulse;
         }
 
+        /// <summary>What is left when a baby is lost: the face drains to grey, then only the ear tag remains.</summary>
+        class Memorial
+        {
+            public GameObject root;
+            public SpriteRenderer face, grey, tag;
+            public float age;
+        }
+
+        public const float MemorialSeconds = 4f;
+
+        /// <summary>How solid the face (x), the grey face (y) and the ear tag (z) are, so many seconds on.</summary>
+        public static Vector3 MemorialFade(float t) => new Vector3(
+            Mathf.Clamp01(1f - (t - 0.6f) / 0.5f),
+            t < 1.8f ? Mathf.Clamp01((t - 0.6f) / 0.5f) : Mathf.Clamp01(1f - (t - 1.8f) / 0.4f),
+            t < 3.4f ? Mathf.Clamp01((t - 1.8f) / 0.4f) : Mathf.Clamp01(1f - (t - 3.4f) / 0.6f));
+
+        /// <summary>The badge picture for a taken baby's stage on the way to market.</summary>
+        public static string FaceFor(string phase) =>
+            phase == "Nursing" ? "piglet-face-newborn" : phase == "Finisher" ? "piglet-face-worried" : "piglet-face";
+
+        /// <summary>Close to her, the butcher raises and drops his cleaver.</summary>
+        public static bool Swinging(float distance, float seconds) => distance < 80f && seconds * 2.5f % 1f < 0.55f;
+
+        Sprite butcherRaised;
+        readonly List<Memorial> memorials = new();
+        Sprite newborn, grown, lost, earTag;
         readonly Dictionary<Hunter, View> hunters = new();
         readonly List<BabyView> babies = new();
         Sprite farmer, butcher, fleeingButcher, bubble, star, shadow, face, worried;
@@ -36,18 +62,25 @@ namespace HappyHerd
             fieldSize = size;
             float ppu = HappyHerdGame.PixelsPerUnit;
             var drawnFarmer = CharacterArt.Load("farmer", 66f, 21f);
-            var drawnButcher = CharacterArt.Load("butcher", 64f, 21f);
+            var drawnButcher = CharacterArt.Load("butcher", 70f, 21f);
+            butcherRaised = CharacterArt.Load("butcher-raised", 70f, 21f);
             farmerPicture = drawnFarmer != null;
             butcherPicture = drawnButcher != null;
             farmer = drawnFarmer ?? HunterArt.Farmer(ppu);
             butcher = drawnButcher ?? HunterArt.Butcher(false, ppu);
             fleeingButcher = drawnButcher ?? HunterArt.Butcher(true, ppu);
             weapons = new[] { HunterArt.Weapon(0, ppu), HunterArt.Weapon(1, ppu), HunterArt.Weapon(2, ppu), HunterArt.Weapon(3, ppu) };
-            bubble = HunterArt.BabyBubble(ppu);
+            bubble = CharacterArt.Load("piglet-face", 17f, 8.5f) ?? HunterArt.BabyBubble(ppu);
             star = HunterArt.Star(ppu);
             shadow = PlaceholderArt.Shadow(11, 4, ppu);
-            face = HunterArt.PigletFace(false, ppu);
-            worried = HunterArt.PigletFace(true, ppu);
+            // The drawn faces grow with the piglet; without them the painted face only turns worried.
+            var drawnFace = CharacterArt.Load(FaceFor("Weaner"), 26f, 13f);
+            face = drawnFace ?? HunterArt.PigletFace(false, ppu);
+            worried = drawnFace ?? HunterArt.PigletFace(true, ppu);
+            newborn = CharacterArt.Load(FaceFor("Nursing"), 26f, 13f) ?? drawnFace;
+            grown = CharacterArt.Load(FaceFor("Finisher"), 26f, 13f) ?? drawnFace;
+            lost = CharacterArt.Load("piglet-face-lost", 26f, 13f);
+            earTag = CharacterArt.Load("ear-tag", 30f, 15f);
         }
 
         public void Clear()
@@ -56,6 +89,43 @@ namespace HappyHerd
             hunters.Clear();
             foreach (var view in babies) Destroy(view.root);
             babies.Clear();
+            foreach (var memorial in memorials) Destroy(memorial.root);
+            memorials.Clear();
+        }
+
+        /// <summary>Marks a baby reaching market, just under the badges.</summary>
+        public void Lose()
+        {
+            if (grown == null || lost == null || earTag == null) return;
+            var memorial = new Memorial { root = new GameObject("Lost Baby") };
+            var parent = memorial.root.transform;
+            parent.SetParent(transform, false);
+            memorial.root.AddComponent<SortingGroup>().sortingOrder = 40;
+            parent.position = At(new Vector2(56 + memorials.Count * 42, 122));
+            parent.localScale = Vector3.one * 1.4f;
+            memorial.face = Child(parent, "Face", grown, 0);
+            memorial.grey = Child(parent, "Grey", lost, 1);
+            memorial.tag = Child(parent, "Tag", earTag, 2);
+            memorials.Add(memorial);
+            Fade(memorial);
+        }
+
+        static void Fade(Memorial memorial)
+        {
+            var fade = MemorialFade(memorial.age);
+            memorial.face.color = new Color(1f, 1f, 1f, fade.x);
+            memorial.grey.color = new Color(1f, 1f, 1f, fade.y);
+            memorial.tag.color = new Color(1f, 1f, 1f, fade.z);
+        }
+
+        void SyncMemorials(float dt)
+        {
+            for (int i = memorials.Count - 1; i >= 0; i--)
+            {
+                memorials[i].age += dt;
+                if (memorials[i].age >= MemorialSeconds) { Destroy(memorials[i].root); memorials.RemoveAt(i); }
+                else Fade(memorials[i]);
+            }
         }
 
         Vector2 sow;
@@ -73,6 +143,7 @@ namespace HappyHerd
             foreach (var key in gone) { Destroy(hunters[key].root); hunters.Remove(key); }
 
             SyncBabies(sim);
+            SyncMemorials(Time.deltaTime);
         }
 
         Vector3 At(Vector2 position) => HappyHerdGame.ToWorld(position, fieldSize);
@@ -150,7 +221,8 @@ namespace HappyHerd
             }
 
             bool fleeing = b.state == HunterState.Fleeing;
-            view.bodyRenderer.sprite = fleeing ? fleeingButcher : butcher;
+            bool raised = butcherRaised != null && Swinging(Vector2.Distance(b.position, sow), Time.time);
+            view.bodyRenderer.sprite = fleeing ? fleeingButcher : raised ? butcherRaised : butcher;
             float step = butcherPicture ? Walk(view, b) : 0f;
             view.shadow.position = At(b.position + new Vector2(2, 16));
             view.body.position = At(b.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
@@ -190,7 +262,10 @@ namespace HappyHerd
                 float fraction = sim.TakenBabies[i].timer / sim.BabyDuration;
                 bool alarm = fraction < 0.25f;
                 babies[i].fill.sprite = HunterArt.Ring(15, fraction, Painter.Hex(alarm ? "#EF4444" : "#FF69B4"), ppu);
-                babies[i].face.sprite = alarm ? worried : face;
+                var stage = HerdSim.BabyPhase(sim.TakenBabies[i].timer, sim.BabyDuration);
+                babies[i].face.sprite = stage == "Nursing" && newborn != null ? newborn
+                    : stage == "Finisher" && grown != null ? grown
+                    : alarm ? worried : face;
                 babies[i].pulse.enabled = alarm;
                 babies[i].pulse.color = new Color(1f, 1f, 1f, 0.4f + Mathf.Sin(Time.time * 12f) * 0.4f);
             }
