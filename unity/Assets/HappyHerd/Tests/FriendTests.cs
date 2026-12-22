@@ -129,8 +129,22 @@ namespace HappyHerd.Tests
         [Test]
         public void EveryFriendLooksDifferentFromTheSowAndFromEachOther()
         {
-            var coats = new[] { "Bella", "Rosie", "Hazel", "Fern", "Oink" }.Select(SuperArt.CoatFor).Distinct().Count();
-            Assert.GreaterOrEqual(coats, 2);
+            var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                PigCoats.Use(book);
+                var sowPink = new Color(0.96f, 0.64f, 0.66f);
+                foreach (var quest in book.quests)
+                {
+                    var c = SuperArt.CoatColor(quest.pigName);
+                    Assert.Greater(Mathf.Abs(c.r - sowPink.r) + Mathf.Abs(c.g - sowPink.g) + Mathf.Abs(c.b - sowPink.b), 0.15f, quest.pigName + " is not the sow's pink");
+                    Assert.IsFalse(string.IsNullOrEmpty(quest.breed), quest.pigName + " has a breed");
+                    Assert.IsFalse(string.IsNullOrEmpty(quest.breedNote), quest.pigName + " has a line about her breed");
+                }
+                Assert.AreEqual(20, book.quests.Select(q => q.breed).Distinct().Count(), "twenty breeds");
+                Assert.Greater(book.quests.Select(q => q.pattern).Distinct().Count(), 4, "spots, bands, points, faces and plain coats");
+            }
+            finally { PigCoats.Use(null); Object.DestroyImmediate(book); }
         }
     }
 }

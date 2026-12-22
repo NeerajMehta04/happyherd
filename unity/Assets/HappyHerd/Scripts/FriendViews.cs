@@ -49,7 +49,7 @@ namespace HappyHerd
         Sprite SpriteFor(Friend friend)
         {
             if (sprites.TryGetValue(friend.name, out var sprite)) return sprite;
-            sprite = CharacterArt.Coat(SuperArt.CoatColor(friend.name), 51f, radius + 2f);
+            sprite = PigCoats.Standing(friend.name, 51f, radius + 2f);
             if (sprite != null) drawn.Add(friend.name);
             else sprite = SuperArt.FriendPig(radius, HappyHerdGame.PixelsPerUnit, friend.name, friend.color);
             return sprites[friend.name] = sprite;

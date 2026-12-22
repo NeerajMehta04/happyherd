@@ -43,7 +43,9 @@ namespace HappyHerd
                 friend.target = RandomFieldPoint();
             friends.Add(friend);
             FriendArrived?.Invoke(friend);
-            Message?.Invoke($"{name} came to the {Place.name}! Walk up to her for a SUPER OINK.", 4f);
+            var breed = book?.quests.Find(q => q.pigName == name)?.breed;
+            string who = string.IsNullOrEmpty(breed) ? name : $"{name} the {breed}";
+            Message?.Invoke($"{who} came to the {Place.name}! Walk up to her for a SUPER OINK.", 4f);
             return friend;
         }
 

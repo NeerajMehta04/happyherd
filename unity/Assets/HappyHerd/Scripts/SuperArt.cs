@@ -8,22 +8,16 @@ namespace HappyHerd
         static Color C(string hex, float alpha = 1f) => Painter.Hex(hex, alpha);
         static readonly Color Ink = PlaceholderArt.Ink;
 
-        // Friends never share the sow's pink: cream, ginger or slate coats, so she is never confused with the player.
-        static readonly string[][] Coats =
-        {
-            new[] { "#FFF2D8", "#EBD3A5", "#DDB57E" },
-            new[] { "#C98F5B", "#A8703F", "#8A5530" },
-            new[] { "#B9BAC9", "#9798AB", "#767790" },
-        };
+        /// <summary>A friend's coat: her breed's colour (never the sow's pink).</summary>
+        public static Color CoatColor(string name) => PigCoats.Of(name).coat;
 
-        public static int CoatFor(string name)
+        /// <summary>Her coat in three shades (lit, mid, shadow) for the painted pig.</summary>
+        static string[] Shades(string name)
         {
-            int hash = 0;
-            foreach (char c in name) hash = hash * 31 + c;
-            return Mathf.Abs(hash) % Coats.Length;
+            var coat = CoatColor(name);
+            string Hex(float k) => "#" + ColorUtility.ToHtmlStringRGB(new Color(coat.r * k, coat.g * k, coat.b * k));
+            return new[] { Hex(1f), Hex(0.88f), Hex(0.76f) };
         }
-
-        public static Color CoatColor(string name) => C(Coats[CoatFor(name)][0]);
 
         /// <summary>A friend's scarf and bow, placed to fit the drawn sow (which faces left).</summary>
         public static Sprite FriendTrim(Color accent, float ppu)
@@ -44,7 +38,7 @@ namespace HappyHerd
         {
             var p = new Painter(new Rect(-26, -26, 52, 52));
             p.Place(0, 0, r / 40f);
-            PlaceholderArt.PigShapes(p, golden: false, small: false, worried: false, line: 3f, coat: Coats[CoatFor(name)]);
+            PlaceholderArt.PigShapes(p, golden: false, small: false, worried: false, line: 3f, coat: Shades(name));
             // scarf under the chin
             p.Outlined(Ink, 3f, () => p.Polygon(accent, new Vector2(-26, 24), new Vector2(26, 24), new Vector2(0, 52)));
             p.Circle(0, 31, 4f, Color.Lerp(accent, Color.white, 0.5f));

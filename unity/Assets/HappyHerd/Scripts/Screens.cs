@@ -176,7 +176,7 @@ namespace HappyHerd
             for (int i = 0; i < names.Count; i++)
             {
                 var coat = SuperArt.CoatColor(names[i]);
-                var sprite = CharacterArt.Coat(coat, 51f, 14f) ?? SuperArt.FriendPig(14f, HappyHerdGame.PixelsPerUnit, names[i], coat);
+                var sprite = PigCoats.Standing(names[i], 51f, 14f) ?? SuperArt.FriendPig(14f, HappyHerdGame.PixelsPerUnit, names[i], coat);
                 var image = Picture(scene, names[i], sprite, spots[i].x, spots[i].y, size, size);
                 if (i % 2 == 1)
                 {
@@ -248,7 +248,11 @@ namespace HappyHerd
                         Painter.Hex(pig != null ? "#3F9B4B" : "#C9B8A6"), UiKit.Shape.Fill);
                     UiKit.Label(page, x + 12, y + 4, cardWidth - 16, 18, quest.pigName, 13,
                         pig != null ? Painter.Hex("#2F7D32") : UiKit.Ink, bold: true);
-                    UiKit.Label(page, x + 12, y + 22, cardWidth - 18, 30, pig != null ? pig.story : "Still waiting…", 10,
+                    // Her breed beside her name; while she waits, a line about her kind.
+                    if (!string.IsNullOrEmpty(quest.breed))
+                        UiKit.Label(page, x + 12, y + 5, cardWidth - 18, 16, quest.breed, 9, UiKit.Dim, TextAnchor.MiddleRight);
+                    UiKit.Label(page, x + 12, y + 22, cardWidth - 18, 30,
+                        pig != null ? pig.story : string.IsNullOrEmpty(quest.breedNote) ? "Still waiting…" : quest.breedNote, 10,
                         UiKit.Dim, TextAnchor.UpperLeft);
                     if (pig != null)
                     {

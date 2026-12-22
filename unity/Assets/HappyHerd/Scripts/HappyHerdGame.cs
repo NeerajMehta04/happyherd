@@ -85,6 +85,8 @@ namespace HappyHerd
         {
             if (config == null) config = ScriptableObject.CreateInstance<GameConfig>();
             if (questBook == null) questBook = ScriptableObject.CreateInstance<QuestBook>();
+            questBook.ApplyDefaultBreeds();
+            PigCoats.Use(questBook);
             view = Camera.main;
             view.orthographic = true;
             view.clearFlags = CameraClearFlags.SolidColor;

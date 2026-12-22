@@ -25,6 +25,21 @@ namespace HappyHerd
         /// <summary>What this pig does for the herd once it is free; the amount is a fraction (0.05 is 5%).</summary>
         public PerkKind perk;
         public float perkAmount;
+
+        [Header("Her breed")]
+        [Tooltip("The real breed she is, shown in the journal.")]
+        public string breed;
+        [Tooltip("One line about her breed, for the journal.")]
+        [TextArea(1, 3)]
+        public string breedNote;
+        [Tooltip("Her coat colour (never the sow's pink).")]
+        public Color coat = Color.white;
+        [Tooltip("The markings on her coat.")]
+        public CoatPattern pattern;
+        [Tooltip("The colour of her markings.")]
+        public Color marks = Color.white;
+        [Tooltip("How big she is beside the others (1: as big as the sow; small breeds less).")]
+        public float size = 1f;
     }
 
     /// <summary>The visitors and the pigs they free, ported from events.js.</summary>
@@ -34,6 +49,12 @@ namespace HappyHerd
         public List<Quest> quests = Defaults();
 
         /// <summary>Gives every pig its default perk, for a quest book saved before perks existed.</summary>
+        /// <summary>Gives every pig her default breed, for a quest book saved before breeds existed.</summary>
+        public void ApplyDefaultBreeds(bool overwrite = false)
+        {
+            foreach (var quest in quests) Breeds.Apply(quest, overwrite);
+        }
+
         public void ApplyDefaultPerks()
         {
             foreach (var quest in quests)
@@ -54,8 +75,11 @@ namespace HappyHerd
         {
             var quests = Story();
             foreach (var quest in quests)
+            {
                 if (PerkTotals.Defaults.TryGetValue(quest.id, out var perk))
                     (quest.perk, quest.perkAmount) = perk;
+                Breeds.Apply(quest);
+            }
             return quests;
         }
 

@@ -372,6 +372,49 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void EachBreedsMarkingsLandOnHerShouldersFeetOrFace()
+        {
+            var sow = Resources.Load<Texture2D>("Characters/sow-calm");
+            var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                // How much of her skin in a part of the picture took the marking colour.
+                float Share(string quest, System.Func<Vector2, bool> inside)
+                {
+                    var pig = book.quests.Find(q => q.id == quest);
+                    var coated = CharacterArt.Recoat(sow, pig, PigLayout.Standing, pig.pigName, readable: true);
+                    var plain = CharacterArt.Recoat(sow, new Quest { coat = pig.coat, marks = pig.marks, pattern = CoatPattern.Plain }, PigLayout.Standing, "", readable: true);
+                    var before = sow.GetPixels32();
+                    var after = coated.GetPixels32();
+                    var unmarked = plain.GetPixels32();
+                    int skin = 0, marked = 0;
+                    for (int i = 0; i < before.Length; i++)
+                    {
+                        if (!CharacterArt.IsSkin(before[i])) continue;
+                        var point = new Vector2((i % sow.width + 0.5f) / sow.width, 1f - (i / sow.width + 0.5f) / sow.height);
+                        if (!inside(point)) continue;
+                        skin++;
+                        // Marked: it differs from the same coat with no markings.
+                        if (!after[i].Equals(unmarked[i])) marked++;
+                    }
+                    Object.DestroyImmediate(coated);
+                    Object.DestroyImmediate(plain);
+                    return skin == 0 ? 0f : marked / (float)skin;
+                }
+                var layout = PigLayout.Standing;
+                bool Band(Vector2 p) => layout.band.Contains(p);
+                Assert.Greater(Share("journalist", Band), 0.8f, "the Saddleback's band is white");
+                Assert.Less(Share("journalist", p => !Band(p)), 0.05f, "and the rest of her black");
+                Assert.Greater(Share("photographer", p => p.y > layout.feet), 0.8f, "the Berkshire has white feet");
+                Assert.Greater(Share("filmmaker", p => (p - layout.face).magnitude < layout.faceRadius * 0.8f), 0.8f, "the Hereford has a white face");
+                float spots = Share("investigator", p => true);
+                Assert.That(spots, Is.InRange(0.03f, 0.5f), "the Old Spots has spots, not a black coat");
+                Assert.AreEqual(0f, Share("kind-vet", p => true), "the Tamworth is plain ginger");
+            }
+            finally { Object.DestroyImmediate(book); }
+        }
+
+        [Test]
         public void TheTownRingIsDrawnBrick()
         {
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();

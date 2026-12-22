@@ -84,11 +84,11 @@ namespace HappyHerd
                     string key = sow.quest.pigName + "@" + width;
                     if (!coats.TryGetValue(key, out frames))
                     {
-                        var coat = SuperArt.CoatColor(sow.quest.pigName);
+                        // In her breed's coat and markings, lying on her side.
                         Sprite Coated(string piece)
                         {
                             var picture = Load(sim.Place, piece);
-                            return picture == null ? null : Fit(CharacterArt.Recoat(picture, coat) ?? picture);
+                            return picture == null ? null : Fit(CharacterArt.Recoat(picture, sow.quest, PigLayout.Lying, sow.quest.pigName) ?? picture);
                         }
                         var calm = Coated("crate-sow");
                         var blink = Coated("crate-sow-blink") ?? calm;
