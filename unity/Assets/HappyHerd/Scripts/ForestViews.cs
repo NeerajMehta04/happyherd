@@ -11,13 +11,29 @@ namespace HappyHerd
     public class ForestViews : MonoBehaviour
     {
         const int ConeRes = 96, Dots = 14;
+        /// <summary>The most he leans towards her while he aims, in degrees: more would tip him off his stand.</summary>
+        public const float MaxTilt = 15f;
+        /// <summary>The tip of his rifle in the aiming picture, from the middle of his platform (field pixels, y down, looking right).</summary>
+        static readonly Vector2 RifleTip = new Vector2(25f, -14f);
 
         class StandView
         {
             public GameObject root;
             public SpriteRenderer body, cone, jay, scold;
             public SpriteRenderer[] dots;
-            public float shown;
+            public float shown, tilt;
+        }
+
+        /// <summary>
+        /// How far a hunter looking left or right leans so his rifle follows her (degrees, anticlockwise on
+        /// screen), at most <see cref="MaxTilt"/> either way.
+        /// </summary>
+        public static float AimTilt(Vector2 facing, Vector2 toHer)
+        {
+            bool left = facing.x < -0.2f;
+            float below = Mathf.Atan2(toHer.y, left ? -toHer.x : toHer.x) * Mathf.Rad2Deg;   // y down: above 0, she is lower
+            below = Mathf.Clamp(below, -MaxTilt, MaxTilt);
+            return left ? below : -below;
         }
 
         class DeerView
@@ -35,20 +51,30 @@ namespace HappyHerd
         readonly Dictionary<Deer, DeerView> herd = new();
         readonly Dictionary<Vector2Int, Sprite> cones = new();
         MapGrid coneMap;
+        /// <summary>The drawn empty stands, one on each stand square; each fades out while a hunter sits in it (his picture holds his own stand).</summary>
+        readonly Dictionary<Vector2Int, SpriteRenderer> emptyStands = new();
+        MapGrid standMap;
         SpriteRenderer crosshair;
+        /// <summary>The drawn jay looks left; the painted one looks right.</summary>
+        bool jayLooksLeft;
 
         public void Init(GameConfig config)
         {
             this.config = config;
             fieldSize = config.fieldSize;
             float ppu = HappyHerdGame.PixelsPerUnit;
-            sitting = ForestArt.StandHunter(false, ppu);
-            aiming = ForestArt.StandHunter(true, ppu);
-            jay = ForestArt.Jay(false, ppu);
-            jayCalling = ForestArt.Jay(true, ppu);
+            // The drawn pictures when there are some (the hunter's holds his stand too), else the painted ones.
+            var drawnHunter = CharacterArt.Load("hunter-stand", 58f, 20f);
+            sitting = drawnHunter ?? ForestArt.StandHunter(false, ppu);
+            aiming = (drawnHunter != null ? CharacterArt.Load("hunter-aim", 58f, 20f) : null) ?? ForestArt.StandHunter(true, ppu);
+            var drawnJay = CharacterArt.Load("jay", 18f, 9f);
+            jayLooksLeft = drawnJay != null;
+            jay = drawnJay ?? ForestArt.Jay(false, ppu);
+            jayCalling = (drawnJay != null ? CharacterArt.Load("jay-scold", 18f, 9f) : null) ?? ForestArt.Jay(true, ppu);
             scold = ForestArt.Scold(ppu);
-            grazing = ForestArt.Deer(false, ppu);
-            alert = ForestArt.Deer(true, ppu);
+            var drawnDeer = CharacterArt.Load("deer-graze", 32f, 14f);
+            grazing = drawnDeer ?? ForestArt.Deer(false, ppu);
+            alert = (drawnDeer != null ? CharacterArt.Load("deer-alert", 32f, 14f) : null) ?? ForestArt.Deer(true, ppu);
             dot = ForestArt.AimDot(ppu);
             ring = ForestArt.Crosshair(ppu);
             deerShadow = PlaceholderArt.Shadow(15, 4, ppu);
@@ -70,6 +96,7 @@ namespace HappyHerd
         public void Sync(HerdSim sim)
         {
             SyncStands(sim);
+            SyncEmptyStands(sim);
             SyncDeer(sim);
         }
 
@@ -91,6 +118,10 @@ namespace HappyHerd
                 view.body.flipX = hunter.facing.x < -0.2f;
                 view.body.color = new Color(1f, 1f, 1f, view.shown);
                 view.body.transform.position = At(hunter.position + new Vector2(0f, -6f + (1f - view.shown) * 10f));
+                // While he aims he leans a little so the rifle follows her; then he settles back.
+                float lean = aimingNow ? AimTilt(hunter.facing, sim.PlayerPosition - hunter.position) : 0f;
+                view.tilt = Mathf.MoveTowards(view.tilt, lean, Time.deltaTime * 60f);
+                view.body.transform.rotation = Quaternion.Euler(0f, 0f, view.tilt);
 
                 // His view, reddening as his aim steadies.
                 var tint = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.5f), hunter.aim);
@@ -100,19 +131,23 @@ namespace HappyHerd
                 // The jay hops on a branch beside the stand and scolds him.
                 bool call = (t * 1.6f) % 1f < 0.45f;
                 view.jay.sprite = call ? jayCalling : jay;
-                var perch = hunter.position + new Vector2(hunter.facing.x < -0.2f ? 15f : -15f, -22f);
-                view.jay.flipX = hunter.facing.x < -0.2f;
+                // It perches on the far end of his platform, behind him, and looks his way.
+                bool looksLeft = hunter.facing.x < -0.2f;
+                var perch = hunter.position + new Vector2(looksLeft ? 25f : -25f, -10f);
+                view.jay.flipX = looksLeft != jayLooksLeft;
                 view.jay.transform.position = At(perch - new Vector2(0f, Mathf.Abs(Mathf.Sin(t * 5f)) * 2.5f));
                 view.scold.enabled = call;
-                view.scold.transform.position = At(perch + new Vector2(view.jay.flipX ? -9f : 9f, -12f));
+                view.scold.transform.position = At(perch + new Vector2(looksLeft ? -9f : 9f, -13f));
 
-                // The red line from his rifle to her, filling as he aims.
-                var muzzle = hunter.position + new Vector2(view.body.flipX ? -24f : 24f, -20f);
+                // The red line from the tip of his rifle to her, filling as he aims.
+                var tip = new Vector3(view.body.flipX ? -RifleTip.x : RifleTip.x, -RifleTip.y, 0f) / HappyHerdGame.PixelsPerUnit;
+                var muzzle = view.body.transform.TransformPoint(tip);
+                var her = At(sim.PlayerPosition);
                 int lit = hunter.aim > 0f ? Mathf.CeilToInt(hunter.aim * Dots) : 0;
                 for (int i = 0; i < Dots; i++)
                 {
                     view.dots[i].enabled = i < lit;
-                    view.dots[i].transform.position = At(Vector2.Lerp(muzzle, sim.PlayerPosition, (i + 0.5f) / Dots));
+                    view.dots[i].transform.position = Vector3.Lerp(muzzle, her, (i + 0.5f) / Dots);
                 }
                 if (hunter.aim > 0f && (closest == null || hunter.aim > closest.aim)) closest = hunter;
             }
@@ -123,6 +158,35 @@ namespace HappyHerd
             crosshair.transform.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, closest.aim);
             crosshair.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 60f);
             crosshair.color = new Color(1f, 1f, 1f, 0.5f + 0.5f * closest.aim);
+        }
+
+        void SyncEmptyStands(HerdSim sim)
+        {
+            if (sim.Map != standMap)
+            {
+                standMap = sim.Map;
+                foreach (var stand in emptyStands.Values) Destroy(stand.gameObject);
+                emptyStands.Clear();
+                var texture = sim.Place.look == PlaceLook.Forest ? PlaceArt.Picture(sim.Place, "stand") : null;
+                if (texture != null)
+                {
+                    float c = sim.Map.cell, width = c * 1.5f;
+                    var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.25f),
+                        texture.width / (width / HappyHerdGame.PixelsPerUnit));
+                    foreach (var s in sim.Map.SquaresOf(MapGrid.Stand))
+                    {
+                        var stand = HappyHerdGame.Make("Empty Stand", sprite, 26, transform).GetComponent<SpriteRenderer>();
+                        stand.transform.position = At(new Vector2((s.x + 0.5f) * c, (s.y + 0.5f) * c));
+                        emptyStands[s] = stand;
+                    }
+                }
+            }
+            foreach (var pair in emptyStands)
+            {
+                float taken = 0f;
+                foreach (var view in stands) if (view.Key.square == pair.Key) taken = view.Value.shown;
+                pair.Value.color = new Color(1f, 1f, 1f, 1f - taken);
+            }
         }
 
         StandView Get(StandHunter hunter, HerdSim sim)

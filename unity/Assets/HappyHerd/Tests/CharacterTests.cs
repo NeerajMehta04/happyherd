@@ -59,7 +59,8 @@ namespace HappyHerd.Tests
         public void EveryCharacterPictureLoads()
         {
             foreach (var name in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink", "sow-sneak", "sow-charge",
-                "farmer-lantern", "farmer-spotted", "investigator", "vet", "journalist", "whistleblower", "sow-super", "sow-super-up", "sow-super-down", "piglet-face", "piglet-face-newborn", "piglet-face-worried", "piglet-face-lost", "ear-tag", "crate-empty", "butcher-raised", "butcher", "farmer", "chef", "child", "piglet" })
+                "farmer-lantern", "farmer-spotted", "investigator", "vet", "journalist", "whistleblower", "sow-super", "sow-super-up", "sow-super-down", "piglet-face", "piglet-face-newborn", "piglet-face-worried", "piglet-face-lost", "ear-tag", "crate-empty", "butcher-raised", "butcher", "farmer", "chef", "child", "piglet",
+                "hunter-stand", "hunter-aim", "deer-graze", "deer-alert", "jay", "jay-scold" })
                 Assert.IsNotNull(CharacterArt.Load(name, 40f, 16f), name);
         }
 
@@ -112,6 +113,96 @@ namespace HappyHerd.Tests
             Assert.AreEqual(3, door.frames.Length);
             foreach (var frame in door.frames) Assert.IsNotNull(frame);
             Assert.AreEqual(192f, door.centre.x, 0.01f, "centred on the door squares");
+        }
+
+        [Test]
+        public void TheTownTheForestTheGetawayAndTheSanctuaryHaveDrawnPieces()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            var town = config.Place(2);
+            var forest = config.Place(3);
+            Assert.AreEqual(PlaceLook.Town, town.look);
+            Assert.AreEqual(PlaceLook.Forest, forest.look);
+            Assert.IsNotNull(PlaceArt.HidePicture(town, 24f, ppu), "town-hedge");
+            Assert.IsNotNull(PlaceArt.HidePicture(forest, 24f, ppu), "forest-fern");
+            Assert.IsNotNull(PlaceArt.Poster(town, ppu));
+            Assert.IsNotNull(PlaceArt.FloorPicture(forest, config.fieldSize, ppu), "forest-floor");
+            Assert.IsNull(PlaceArt.FloorPicture(config.Place(1), config.fieldSize, ppu), "the Farm keeps its painted grass");
+            foreach (var name in new[] { "pickup", "farmer-pickup", "film-car" })
+                Assert.IsNotNull(GetawayArt.Drawn(name, 0f, 400f, 200f, ppu), name);
+            var bale = GetawayArt.Drawn("bale", 40f, ppu);
+            Assert.IsNotNull(bale);
+            Assert.AreEqual(40f / ppu, bale.bounds.size.x, 0.01f);
+            var meadow = SanctuaryArt.Backdrop();
+            Assert.AreEqual(SanctuaryArt.Width / ppu, meadow.bounds.size.x, 0.01f);
+            Assert.AreEqual(SanctuaryArt.Height / ppu, meadow.bounds.size.y, 0.05f, "the meadow is cut to the Sanctuary's shape");
+        }
+
+        [Test]
+        public void TheForestHasDrawnTreesBushesAndLogs()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            var forest = config.Place(3);
+            var map = new MapGrid(forest.map, config.fieldSize);
+            var pieces = PlaceArt.Pieces(map, forest, ppu);
+            int trees = 0, bushes = 0, logs = 0;
+            foreach (var piece in pieces)
+            {
+                if (piece.kind == MapGrid.Wall) trees++;
+                if (piece.kind == MapGrid.Trough) bushes++;
+                if (piece.kind == MapGrid.Log)
+                {
+                    logs++;
+                    Assert.AreEqual(23f, piece.frames[0].bounds.size.x * piece.widen * ppu, 0.5f, "each log fills its column");
+                }
+                var half = piece.frames[0].bounds.size * ppu / 2f;
+                if (piece.kind == MapGrid.Wall)
+                    Assert.IsTrue(piece.centre.x - half.x >= -0.01f && piece.centre.x + half.x <= config.fieldSize + 0.01f
+                        && piece.centre.y - half.y >= -0.01f && piece.centre.y + half.y <= config.fieldSize + 0.01f, "trees stay inside the field");
+            }
+            Assert.AreEqual(new System.Collections.Generic.List<Vector2Int>(map.SquaresOf(MapGrid.Wall)).Count, trees);
+            Assert.AreEqual(new System.Collections.Generic.List<Vector2Int>(map.SquaresOf(MapGrid.Trough)).Count, bushes);
+            Assert.AreEqual(2, logs, "two logs side by side across the river");
+            Assert.AreEqual(1, pieces.FindAll(p => p.kind == MapGrid.Water).Count, "one river right across");
+            Assert.AreEqual(new System.Collections.Generic.List<Vector2Int>(map.SquaresOf(MapGrid.Bait)).Count, pieces.FindAll(p => p.kind == MapGrid.Bait).Count, "a corn pile under each stand");
+            Assert.IsNotNull(PlaceArt.Picture(forest, "stand"), "the empty stand");
+
+            var town = config.Place(2);
+            var streets = new MapGrid(town.map, config.fieldSize);
+            var townPieces = PlaceArt.Pieces(streets, town, ppu);
+            Assert.AreEqual(0, townPieces.FindAll(p => p.kind == MapGrid.Wall).Count, "the Town's roofs stay painted");
+            var shops = townPieces.FindAll(p => p.kind == PlaceArt.Shop);
+            Assert.AreEqual(10, shops.Count, "a shop front on every house");
+            var roofs = townPieces.FindAll(p => p.kind == PlaceArt.RoofPiece);
+            Assert.AreEqual(10, roofs.Count, "a roof on every house");
+            Assert.Less(roofs[0].order, shops[0].order, "the shop front stands in front of its roof");
+            Assert.AreNotEqual(roofs[0].tint, roofs[1].tint, "each house its own colour");
+            foreach (var shop in shops)
+            {
+                float height = shop.frames[0].bounds.size.y * shop.tall * ppu;
+                var below = new Vector2Int(Mathf.FloorToInt(shop.centre.x / 24f), Mathf.FloorToInt((shop.centre.y + height / 2f + 2f) / 24f));
+                Assert.IsFalse(streets.SolidAt(below.x, below.y), "it stands on the street");
+                var top = new Vector2Int(below.x, Mathf.FloorToInt((shop.centre.y - height / 2f - 4f) / 24f));
+                Assert.IsTrue(streets.SolidAt(top.x, top.y), "with roof above it");
+            }
+            Assert.IsNotNull(PlaceArt.FloorPicture(town, config.fieldSize, ppu), "town-floor");
+        }
+
+        [Test]
+        public void AllTheFoodIsDrawn()
+        {
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            foreach (var name in new[] { "apple", "carrot", "berries", "mushroom", "corn" })
+            {
+                var sprite = FoodArt.Drawn(name, 9f, ppu);
+                Assert.IsNotNull(sprite, name);
+                Assert.AreEqual(9f * FoodArt.Size, Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y) * ppu, 0.1f, name);
+            }
+            Assert.IsNotNull(FoodArt.Drawn("golden", 9f, ppu));
+            Assert.IsNotNull(FoodArt.Glow(9f, ppu));
+            Assert.IsNull(FoodArt.Drawn("no-such-food", 9f, ppu));
         }
 
         [Test]

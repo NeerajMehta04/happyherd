@@ -56,18 +56,42 @@ namespace HappyHerd
             foreach (var piece in PlaceArt.Pieces(sim.Map, sim.Place, HappyHerdGame.PixelsPerUnit))
             {
                 // On the floor, under the food in the troughs and everyone walking about.
-                var view = HappyHerdGame.Make(piece.kind == MapGrid.Door ? "Door" : piece.kind == MapGrid.Crate ? "Crate" : "Trough",
-                    piece.frames[0], 0, set.transform);
+                string name = piece.kind == MapGrid.Door ? "Door" : piece.kind == MapGrid.Crate ? "Crate" : piece.kind == MapGrid.Wall ? "Tree"
+                    : piece.kind == MapGrid.Log ? "Log" : piece.kind == MapGrid.Water ? "River" : piece.kind == MapGrid.Bait ? "Corn Pile"
+                    : piece.kind == PlaceArt.Shop ? "Shop" : piece.kind == PlaceArt.RoofPiece ? "Roof" : sim.Place.look == PlaceLook.Forest ? "Bush" : "Trough";
+                var view = HappyHerdGame.Make(name, piece.frames[0], piece.order, set.transform);
                 view.position = HappyHerdGame.ToWorld(piece.centre, fieldSize);
+                view.localRotation = Quaternion.Euler(0, 0, piece.turn);
+                view.localScale = new Vector3(piece.widen, piece.tall, 1f);
+                var look = view.GetComponent<SpriteRenderer>();
+                look.flipX = piece.flip;
+                look.color = piece.tint;
                 if (piece.kind == MapGrid.Door) doors[shownPlace] = (view.GetComponent<SpriteRenderer>(), piece.frames, view.position);
             }
-            // Hedges cover her when she hides in one, like the hay.
-            var hedges = PlaceArt.Hedges(sim.Map, fieldSize, HappyHerdGame.PixelsPerUnit, sim.Place.look == PlaceLook.Forest);
-            if (hedges != null) HappyHerdGame.Make("Hedges", hedges, 32, set.transform).position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+            // Hedges cover her when she hides in one, like the hay: drawn ones one by one, each turned a little.
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            var hide = PlaceArt.HidePicture(sim.Place, sim.Map.cell, ppu);
+            var spots = new System.Collections.Generic.List<Vector2Int>(sim.Map.SquaresOf(MapGrid.Hide));
+            if (hide != null && spots.Count > 0)
+            {
+                HappyHerdGame.Make("Hiding Shadows", PlaceArt.HideShadows(sim.Map, fieldSize, ppu), 2, set.transform).position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+                foreach (var s in spots)
+                {
+                    var view = HappyHerdGame.Make(sim.Place.look == PlaceLook.Forest ? "Fern" : "Hedge", hide, 32, set.transform);
+                    view.position = HappyHerdGame.ToWorld(new Vector2((s.x + 0.5f) * sim.Map.cell, (s.y + 0.5f) * sim.Map.cell), fieldSize);
+                    view.localRotation = Quaternion.Euler(0, 0, ((s.x * 7 + s.y * 13) % 5 - 2) * 9f);
+                    view.GetComponent<SpriteRenderer>().flipX = (s.x + s.y) % 2 == 0;
+                }
+            }
+            else
+            {
+                var hedges = PlaceArt.Hedges(sim.Map, fieldSize, ppu, sim.Place.look == PlaceLook.Forest);
+                if (hedges != null) HappyHerdGame.Make("Hedges", hedges, 32, set.transform).position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+            }
             var sheets = new System.Collections.Generic.List<SpriteRenderer>();
             if (sim.Place.posters)
             {
-                var poster = PlaceArt.Poster(HappyHerdGame.PixelsPerUnit);
+                var poster = PlaceArt.Poster(sim.Place, ppu);
                 foreach (var spot in PlaceArt.PosterSpots(sim.Map))
                 {
                     var sheet = HappyHerdGame.Make("Poster", poster, 0, set.transform);

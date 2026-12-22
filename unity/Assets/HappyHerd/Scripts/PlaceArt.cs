@@ -13,12 +13,11 @@ namespace HappyHerd
         static readonly Color Ink = PlaceholderArt.Ink;
 
         /// <summary>
-        /// The drawn floor for an indoor place, from Resources/Places/(name)-floor, stretched over the whole
-        /// field. Null when there is none, and the floor is painted instead.
+        /// The drawn floor for a place, from Resources/Places/(name)-floor, stretched over the whole field.
+        /// Null when there is none, and the floor is painted instead.
         /// </summary>
         public static Sprite FloorPicture(PlaceSettings place, float fieldSize, float ppu)
         {
-            if (!place.indoor) return null;
             var texture = Resources.Load<Texture2D>("Places/" + place.name.ToLowerInvariant() + "-floor");
             if (texture == null) return null;
             return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0f, 1f),
@@ -30,12 +29,13 @@ namespace HappyHerd
         public static Sprite Map(MapGrid map, PlaceSettings place, float fieldSize, float ppu, bool paintFloor = true)
         {
             if (map.empty && !(place.indoor && paintFloor)) return null;
-            if (place.look == PlaceLook.Forest) return Forest(map, fieldSize, ppu);
+            if (place.look == PlaceLook.Forest) return Forest(map, place, fieldSize, ppu, paintFloor);
             float c = map.cell;
             var p = new Painter(new Rect(0, 0, fieldSize, fieldSize));
             if (place.indoor && paintFloor) Floor(p, fieldSize);
             else if (place.look == PlaceLook.Town && paintFloor) Cobbles(p, fieldSize);
             var blocks = place.look == PlaceLook.Town ? Blocks(map) : null;
+            bool drawnShops = blocks != null && Picture(place, "shopfront") != null;
 
             var solid = new List<(Vector2Int square, char kind)>();
             for (int y = 0; y < MapGrid.Squares; y++)
@@ -62,7 +62,7 @@ namespace HappyHerd
                 }
             });
             foreach (var (s, kind) in solid)
-                if (blocks != null && kind == MapGrid.Wall) House(p, map, s, c, blocks);
+                if (blocks != null && kind == MapGrid.Wall) House(p, map, s, c, blocks, drawnShops);
                 else if (kind != MapGrid.Wall || wall == null) Detail(p, map, s, kind, c, place.indoor);
             if (Picture(place, "trough") == null)
                 foreach (var s in map.SquaresOf(MapGrid.Trough)) Trough(p, s.x * c, s.y * c, c);
@@ -124,7 +124,7 @@ namespace HappyHerd
             blocks[s.x, s.y] == OuterRing ? C("#A65A3A") : C(Roofs[blocks[s.x, s.y] % Roofs.Length]);
 
         /// <summary>Roof tiles on a house square; a shop front with a striped awning where it faces the street below.</summary>
-        static void House(Painter p, MapGrid map, Vector2Int s, float c, int[,] blocks)
+        static void House(Painter p, MapGrid map, Vector2Int s, float c, int[,] blocks, bool drawnShops)
         {
             float x = s.x * c, y = s.y * c;
             bool ring = blocks[s.x, s.y] == OuterRing;
@@ -144,7 +144,7 @@ namespace HappyHerd
                 for (int row = 1; row < 4; row++) p.Line(x + 1f, y + row * c / 4f, x + c - 1f, y + row * c / 4f, 1.2f, line);
                 p.Line(x + 2f, y + 2f, x + c - 2f, y + 2f, 1.2f, C("#FFFFFF", 0.35f));
             }
-            if (map.SolidAt(s.x, s.y + 1) || s.y + 1 >= MapGrid.Squares) return;
+            if (drawnShops || map.SolidAt(s.x, s.y + 1) || s.y + 1 >= MapGrid.Squares) return;
             // The shop front: a window under a striped awning.
             p.Rectangle(x + 3f, y + c - 11f, c - 6f, 9f, C("#FFF2C2"));
             p.Line(x + c / 2f, y + c - 11f, x + c / 2f, y + c - 2f, 1.2f, C("#4A2A20", 0.7f));
@@ -153,26 +153,36 @@ namespace HappyHerd
             p.Line(x, y + c - 10f, x + c, y + c - 10f, 1.2f, C("#4A2A20", 0.6f));
         }
 
-        /// <summary>The Forest: a mossy floor, the river with its log, berry bushes, round tree tops, and the tree stands over their corn.</summary>
-        static Sprite Forest(MapGrid map, float fieldSize, float ppu)
+        /// <summary>
+        /// The Forest: a mossy floor, the river with its log, berry bushes, round tree tops, and the tree stands
+        /// over their corn. Trees, bushes and the log with a drawn picture are left out (only their shadows
+        /// stay): they are drawn on top, as pieces.
+        /// </summary>
+        static Sprite Forest(MapGrid map, PlaceSettings place, float fieldSize, float ppu, bool paintFloor)
         {
+            bool drawnTree = Picture(place, "tree") != null, drawnBush = Picture(place, "bush") != null, drawnLog = Picture(place, "log") != null;
+            bool drawnRiver = Picture(place, "river") != null, drawnCorn = Picture(place, "corn-pile") != null, drawnStand = Picture(place, "stand") != null;
             float c = map.cell;
             var p = new Painter(new Rect(0, 0, fieldSize, fieldSize));
             var random = new System.Random(14);
             float R() => (float)random.NextDouble();
 
-            // Moss and fallen leaves.
-            p.Rectangle(0, 0, fieldSize, fieldSize, C("#6E9F4A"));
-            for (int i = 0; i < 70; i++) p.Ellipse(R() * fieldSize, R() * fieldSize, 10f + R() * 22f, 6f + R() * 12f, C("#5E8E3E", 0.5f));
-            for (int i = 0; i < 160; i++)
-                p.Ellipse(R() * fieldSize, R() * fieldSize, 2.2f, 1.3f, C(R() > 0.5f ? "#C9852F" : "#A8612A", 0.55f), R() * 3f);
+            // Moss and fallen leaves, unless the drawn floor lies underneath.
+            if (paintFloor)
+            {
+                p.Rectangle(0, 0, fieldSize, fieldSize, C("#6E9F4A"));
+                for (int i = 0; i < 70; i++) p.Ellipse(R() * fieldSize, R() * fieldSize, 10f + R() * 22f, 6f + R() * 12f, C("#5E8E3E", 0.5f));
+                for (int i = 0; i < 160; i++)
+                    p.Ellipse(R() * fieldSize, R() * fieldSize, 2.2f, 1.3f, C(R() > 0.5f ? "#C9852F" : "#A8612A", 0.55f), R() * 3f);
+            }
 
             // The river: banks, water, ripples.
             var water = new List<Vector2Int>(map.SquaresOf(MapGrid.Water));
             water.AddRange(map.SquaresOf(MapGrid.Log));
+            if (drawnRiver) water.Clear();
             foreach (var s in water) p.Rectangle(s.x * c - 3f, s.y * c - 5f, c + 6f, c + 10f, C("#8A6A40"));
             foreach (var s in water) p.Rectangle(s.x * c, s.y * c - 1f, c, c + 2f, C("#4F9BC9"));
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 40 && water.Count > 0; i++)
             {
                 var s = water[random.Next(water.Count)];
                 float x = (s.x + R()) * c, y = (s.y + R()) * c;
@@ -180,7 +190,7 @@ namespace HappyHerd
             }
             // The log, laid across the river onto both banks.
             var logs = new List<Vector2Int>(map.SquaresOf(MapGrid.Log));
-            if (logs.Count > 0)
+            if (logs.Count > 0 && !drawnLog)
             {
                 float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
                 foreach (var s in logs) { minX = Mathf.Min(minX, s.x * c); minY = Mathf.Min(minY, s.y * c); maxX = Mathf.Max(maxX, (s.x + 1) * c); maxY = Mathf.Max(maxY, (s.y + 1) * c); }
@@ -197,6 +207,7 @@ namespace HappyHerd
             {
                 float x = (s.x + 0.5f) * c, y = (s.y + 0.5f) * c;
                 p.Ellipse(x + 2f, y + 9f, c * 0.6f, c * 0.25f, C("#1E140C", 0.25f));
+                if (drawnBush) continue;
                 p.Outlined(Ink, 2.5f, () =>
                 {
                     p.Circle(x - 7f, y + 3f, 9f, C("#3F7A35"));
@@ -210,6 +221,7 @@ namespace HappyHerd
             // Trees: round tops of different greens, one outline round each clump.
             var trees = new List<Vector2Int>(map.SquaresOf(MapGrid.Wall));
             foreach (var s in trees) p.Circle((s.x + 0.6f) * c, (s.y + 0.75f) * c, c * 0.72f, C("#1E140C", 0.3f));
+            if (drawnTree) trees.Clear();
             string[] greens = { "#2F6B34", "#3A7D3B", "#2B5F35", "#457F3A" };
             p.Outlined(Ink, 2.5f, () =>
             {
@@ -225,8 +237,8 @@ namespace HappyHerd
                 p.Circle((s.x + 0.4f) * c, (s.y + 0.35f) * c, c * 0.28f, C("#6FAF52", 0.55f + h * 0.05f));
             }
             // The hunters' tree stands, and the corn each one looks over.
-            foreach (var s in map.SquaresOf(MapGrid.Bait)) ForestArt.CornPile(p, (s.x + 0.5f) * c, (s.y + 0.5f) * c, c, random);
-            foreach (var s in map.SquaresOf(MapGrid.Stand)) ForestArt.Stand(p, (s.x + 0.5f) * c, (s.y + 0.5f) * c, c);
+            if (!drawnCorn) foreach (var s in map.SquaresOf(MapGrid.Bait)) ForestArt.CornPile(p, (s.x + 0.5f) * c, (s.y + 0.5f) * c, c, random);
+            if (!drawnStand) foreach (var s in map.SquaresOf(MapGrid.Stand)) ForestArt.Stand(p, (s.x + 0.5f) * c, (s.y + 0.5f) * c, c);
             return p.ToSprite(ppu);
         }
 
@@ -259,6 +271,27 @@ namespace HappyHerd
                 p.Circle(x + 8f, y - 1f, 2.5f, C("#7CC35F"));
                 p.Circle(x - 9f, y + 1f, 2.2f, C("#7CC35F"));
             }
+            return p.ToSprite(ppu);
+        }
+
+        /// <summary>
+        /// The drawn hiding spot for a place, Resources/Places/(name)-fern in the Forest or (name)-hedge
+        /// elsewhere, centred and big enough to cover her in one square. Null when there is none.
+        /// </summary>
+        public static Sprite HidePicture(PlaceSettings place, float cell, float ppu)
+        {
+            var texture = Picture(place, place.look == PlaceLook.Forest ? "fern" : "hedge");
+            if (texture == null) return null;
+            float width = cell * 1.8f;
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width / (width / ppu));
+        }
+
+        /// <summary>The soft shadows under the hiding spots, for the drawn ones (the painted ones have their own).</summary>
+        public static Sprite HideShadows(MapGrid map, float fieldSize, float ppu)
+        {
+            float c = map.cell;
+            var p = new Painter(new Rect(0, 0, fieldSize, fieldSize));
+            foreach (var s in map.SquaresOf(MapGrid.Hide)) p.Ellipse((s.x + 0.5f) * c + 3f, (s.y + 0.5f) * c + 8f, c * 0.75f, c * 0.4f, C("#1E140C", 0.25f));
             return p.ToSprite(ppu);
         }
 
@@ -296,9 +329,12 @@ namespace HappyHerd
             return spots;
         }
 
-        /// <summary>A "have you seen this pig?" poster, centred.</summary>
-        public static Sprite Poster(float ppu)
+        /// <summary>A "have you seen this pig?" poster, centred: the drawn one, Resources/Places/(name)-poster, if there is one.</summary>
+        public static Sprite Poster(PlaceSettings place, float ppu)
         {
+            var texture = Picture(place, "poster");
+            if (texture != null)
+                return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.height / (26f / ppu));
             var p = new Painter(new Rect(-11, -14, 22, 28));
             p.Outlined(Ink, 1.8f, () => p.Rectangle(-8, -11, 16, 21, C("#FFF6DF")));
             p.Outlined(Ink, 1.2f, () =>
@@ -322,7 +358,22 @@ namespace HappyHerd
             public Vector2 centre;
             /// <summary>The door has three: shut, cracking (while she can break out) and bursting; the rest one.</summary>
             public Sprite[] frames;
+            /// <summary>Above the floor's other pieces when higher.</summary>
+            public int order;
+            /// <summary>Degrees, turned anticlockwise on screen.</summary>
+            public float turn;
+            public bool flip;
+            public Color tint = Color.white;
+            /// <summary>Stretches the picture across (the log, to span both log squares).</summary>
+            public float widen = 1f;
+            /// <summary>Squashes it up and down (a shop front on a short house).</summary>
+            public float tall = 1f;
         }
+
+        /// <summary>The kind of a drawn shop front: not a map square, it stands along the bottom of a house.</summary>
+        public const char Shop = 's';
+        /// <summary>The kind of a drawn roof, one over each house, tinted the house's colour.</summary>
+        public const char RoofPiece = 'r';
 
         /// <summary>
         /// The pieces with a drawn picture: one crate over each row of crate squares, one picture on each
@@ -350,10 +401,19 @@ namespace HappyHerd
                         pieces.Add(new Piece { kind = MapGrid.Crate, centre = new Vector2((x + length / 2f) * c, (y + 0.5f) * c), frames = new[] { Fit(crate, width) } });
                     }
 
-            var trough = Picture(place, "trough");
+            bool forest = place.look == PlaceLook.Forest;
+            // In the Forest the troughs are berry bushes, a little bigger, over the end of the log.
+            var trough = Picture(place, forest ? "bush" : "trough");
             if (trough != null)
                 foreach (var s in map.SquaresOf(MapGrid.Trough))
-                    pieces.Add(new Piece { kind = MapGrid.Trough, centre = new Vector2((s.x + 0.5f) * c, (s.y + 0.6f) * c), frames = new[] { Fit(trough, c + 12f) } });
+                    pieces.Add(new Piece
+                    {
+                        kind = MapGrid.Trough, order = forest ? 1 : 0, flip = forest && (s.x + s.y) % 2 == 0,
+                        centre = new Vector2((s.x + 0.5f) * c, (s.y + (forest ? 0.45f : 0.6f)) * c),
+                        frames = new[] { Fit(trough, forest ? c * 1.5f : c + 12f) },
+                    });
+            if (forest) pieces.AddRange(ForestPieces(map, place, ppu));
+            if (place.look == PlaceLook.Town) pieces.AddRange(TownPieces(map, place, ppu));
 
             var door = Picture(place, "door");
             var squares = new List<Vector2Int>(map.SquaresOf(MapGrid.Door));
@@ -369,6 +429,130 @@ namespace HappyHerd
                     kind = MapGrid.Door,
                     centre = new Vector2((left + right + 1) * c / 2f, (bottom + 1) * c + 1f - height / 2f),
                     frames = new[] { Fit(door, width), Fit(crack, width) ?? Fit(door, width), Fit(burst, width * 2.4f) },
+                });
+            }
+            return pieces;
+        }
+
+        /// <summary>
+        /// The Forest's drawn trees and log: a tree top on every tree square, each turned, mirrored and shaded a
+        /// little so the wood does not repeat, kept inside the field; and one log down each column of log
+        /// squares, so two lie side by side across the river onto both banks.
+        /// </summary>
+        static List<Piece> ForestPieces(MapGrid map, PlaceSettings place, float ppu)
+        {
+            var pieces = new List<Piece>();
+            float c = map.cell, field = MapGrid.Squares * c;
+            var tree = Picture(place, "tree");
+            if (tree != null)
+            {
+                float width = c * 1.65f;
+                var sprite = Sprite.Create(tree, new Rect(0, 0, tree.width, tree.height), new Vector2(0.5f, 0.5f), tree.width / (width / ppu));
+                foreach (var s in map.SquaresOf(MapGrid.Wall))
+                {
+                    int h = (s.x * 7 + s.y * 13) % 5;
+                    var centre = new Vector2((s.x + 0.5f) * c + (h - 2) * 1.2f, (s.y + 0.5f) * c + (h % 2 - 0.5f) * 2.4f);
+                    centre.x = Mathf.Clamp(centre.x, width / 2f, field - width / 2f);
+                    centre.y = Mathf.Clamp(centre.y, width / 2f, field - width / 2f);
+                    float shade = 0.84f + h * 0.04f;
+                    pieces.Add(new Piece
+                    {
+                        kind = MapGrid.Wall, centre = centre, frames = new[] { sprite }, order = 1,
+                        turn = (h - 2) * 25f + (s.y % 3) * 40f, flip = (s.x + s.y) % 2 == 0, tint = new Color(shade, shade, shade),
+                    });
+                }
+            }
+            // The river right across the field (its ends go under the trees), the water over the river squares
+            // and the banks onto the ground either side. Under everything else.
+            var river = Picture(place, "river");
+            var wet = new List<Vector2Int>(map.SquaresOf(MapGrid.Water));
+            wet.AddRange(map.SquaresOf(MapGrid.Log));
+            if (river != null && wet.Count > 0)
+            {
+                int top = int.MaxValue, bottom = int.MinValue;
+                foreach (var s in wet) { top = Mathf.Min(top, s.y); bottom = Mathf.Max(bottom, s.y); }
+                pieces.Add(new Piece
+                {
+                    kind = MapGrid.Water, order = -1, centre = new Vector2(field / 2f, (top + bottom + 1) * c / 2f),
+                    frames = new[] { Sprite.Create(river, new Rect(0, 0, river.width, river.height), new Vector2(0.5f, 0.5f), river.width / (field / ppu)) },
+                });
+            }
+            // The corn put out under each stand.
+            var corn = Picture(place, "corn-pile");
+            if (corn != null)
+            {
+                var sprite = Sprite.Create(corn, new Rect(0, 0, corn.width, corn.height), new Vector2(0.5f, 0.5f), corn.width / (c * 1.4f / ppu));
+                foreach (var s in map.SquaresOf(MapGrid.Bait))
+                    pieces.Add(new Piece { kind = MapGrid.Bait, centre = new Vector2((s.x + 0.5f) * c, (s.y + 0.55f) * c), frames = new[] { sprite }, flip = s.x % 2 == 0 });
+            }
+            var log = Picture(place, "log");
+            var squares = new List<Vector2Int>(map.SquaresOf(MapGrid.Log));
+            if (log != null && squares.Count > 0)
+            {
+                var columns = new SortedDictionary<int, (int top, int bottom)>();
+                foreach (var s in squares)
+                    columns[s.x] = columns.TryGetValue(s.x, out var span) ? (Mathf.Min(span.top, s.y), Mathf.Max(span.bottom, s.y)) : (s.y, s.y);
+                foreach (var pair in columns)
+                {
+                    // Sized by length, onto the banks; then widened to fill its column.
+                    float length = (pair.Value.bottom - pair.Value.top + 1) * c + 22f, width = c - 1f;
+                    float natural = length * log.width / log.height;
+                    pieces.Add(new Piece
+                    {
+                        kind = MapGrid.Log, order = 0, flip = pair.Key % 2 == 0, widen = width / natural,
+                        centre = new Vector2((pair.Key + 0.5f) * c, (pair.Value.top + pair.Value.bottom + 1) * c / 2f),
+                        frames = new[] { Sprite.Create(log, new Rect(0, 0, log.width, log.height), new Vector2(0.5f, 0.5f), log.height / (length / ppu)) },
+                    });
+                }
+            }
+            return pieces;
+        }
+
+        /// <summary>
+        /// The Town's drawn houses: a roof over each, stretched to the house and tinted its colour; and a shop front
+        /// along the bottom, as wide as the house, standing on the street below it, squashed a little on a house
+        /// too short for it so some roof always shows above. The outer ring of brick has neither.
+        /// </summary>
+        static List<Piece> TownPieces(MapGrid map, PlaceSettings place, float ppu)
+        {
+            var pieces = new List<Piece>();
+            var shop = Picture(place, "shopfront");
+            var roof = Picture(place, "roof");
+            if (shop == null && roof == null) return pieces;
+            float c = map.cell;
+            var blocks = Blocks(map);
+            var boxes = new SortedDictionary<int, RectInt>();
+            for (int y = 0; y < MapGrid.Squares; y++)
+                for (int x = 0; x < MapGrid.Squares; x++)
+                {
+                    int id = blocks[x, y];
+                    if (id < 0 || id == OuterRing) continue;
+                    if (!boxes.TryGetValue(id, out var box)) { boxes[id] = new RectInt(x, y, 1, 1); continue; }
+                    int minX = Mathf.Min(box.xMin, x), minY = Mathf.Min(box.yMin, y), maxX = Mathf.Max(box.xMax, x + 1), maxY = Mathf.Max(box.yMax, y + 1);
+                    boxes[id] = new RectInt(minX, minY, maxX - minX, maxY - minY);
+                }
+            foreach (var pair in boxes)
+            {
+                var box = pair.Value;
+                if (roof != null)
+                {
+                    float roofWidth = box.width * c + 2f, roofHeight = box.height * c + 2f;
+                    var tint = Color.Lerp(Roof(blocks, new Vector2Int(box.xMin, box.yMin)), Color.white, 0.2f);
+                    pieces.Add(new Piece
+                    {
+                        kind = RoofPiece, tint = tint, tall = roofHeight / (roofWidth * roof.height / roof.width),
+                        centre = new Vector2((box.xMin + box.xMax) * c / 2f, (box.yMin + box.yMax) * c / 2f),
+                        frames = new[] { Sprite.Create(roof, new Rect(0, 0, roof.width, roof.height), new Vector2(0.5f, 0.5f), roof.width / (roofWidth / ppu)) },
+                    });
+                }
+                if (shop == null) continue;
+                float width = box.width * c + 4f, natural = width * shop.height / shop.width;
+                float height = Mathf.Min(natural, box.height * c - 8f);
+                pieces.Add(new Piece
+                {
+                    kind = Shop, tall = height / natural, order = 1,
+                    centre = new Vector2((box.xMin + box.xMax) * c / 2f, box.yMax * c + 1f - height / 2f),
+                    frames = new[] { Sprite.Create(shop, new Rect(0, 0, shop.width, shop.height), new Vector2(0.5f, 0.5f), shop.width / (width / ppu)) },
                 });
             }
             return pieces;

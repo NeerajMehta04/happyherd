@@ -144,6 +144,23 @@ namespace HappyHerd.Tests
             Assert.Greater(sim.NightShade, config.nightDarkness, "darker than the usual night");
         }
 
+        [Test]
+        public void EveryStandLooksSidewaysSoTheRifleFitsThePicture()
+        {
+            foreach (var stand in Stands())
+                Assert.Greater(Mathf.Abs(sim.TakeStand(stand).facing.x), 0.95f, $"the stand at {stand} looks left or right");
+        }
+
+        [Test]
+        public void HeLeansOnlyALittleTowardsHer()
+        {
+            Assert.AreEqual(0f, ForestViews.AimTilt(Vector2.right, new Vector2(100f, 0f)), 0.01f);
+            Assert.Less(ForestViews.AimTilt(Vector2.right, new Vector2(100f, 20f)), 0f, "looking right at her lower down: he tips clockwise");
+            Assert.Greater(ForestViews.AimTilt(Vector2.left, new Vector2(-100f, 20f)), 0f, "looking left: the other way");
+            Assert.AreEqual(-ForestViews.MaxTilt, ForestViews.AimTilt(Vector2.right, new Vector2(10f, 100f)), 0.01f, "never more than the most");
+            Assert.AreEqual(ForestViews.MaxTilt, ForestViews.AimTilt(Vector2.right, new Vector2(10f, -100f)), 0.01f);
+        }
+
         /// <summary>Somewhere no stand can see: in a fern.</summary>
         Vector2 InAFern()
         {
@@ -223,17 +240,24 @@ namespace HappyHerd.Tests
             Assert.IsFalse(sim.StandSees(hunter), "not in the ferns");
 
             int behindTrees = 0;
-            for (int y = 0; y < MapGrid.Squares; y++)
-                for (int x = 0; x < MapGrid.Squares; x++)
-                {
-                    var point = sim.Map.Centre(new Vector2Int(x, y));
-                    var to = point - hunter.position;
-                    if (sim.Map.SolidAt(x, y) || to.magnitude > config.standRange || Vector2.Angle(hunter.facing, to) > config.standAngle) continue;
-                    if (sim.Map.Clear(hunter.position, point, fromInside: true)) continue;
-                    behindTrees++;
-                    Assert.IsFalse(sim.StandCovers(hunter, point), "he can't see through trees");
-                }
-            Assert.Greater(behindTrees, 0, "some of his view is blocked by trees");
+            foreach (var stand in Stands())
+            {
+                var watcher = sim.TakeStand(stand);
+                bool fernInView = false;
+                for (int y = 0; y < MapGrid.Squares; y++)
+                    for (int x = 0; x < MapGrid.Squares; x++)
+                    {
+                        var point = sim.Map.Centre(new Vector2Int(x, y));
+                        var to = point - watcher.position;
+                        if (sim.Map.SolidAt(x, y) || to.magnitude > config.standRange || Vector2.Angle(watcher.facing, to) > config.standAngle) continue;
+                        if (sim.Map.At(x, y) == MapGrid.Hide) fernInView = true;
+                        if (sim.Map.Clear(watcher.position, point, fromInside: true)) continue;
+                        behindTrees++;
+                        Assert.IsFalse(sim.StandCovers(watcher, point), "he can't see through trees");
+                    }
+                Assert.IsTrue(fernInView, $"a fern to hide in within sight of the stand at {stand}");
+            }
+            Assert.Greater(behindTrees, 0, "some of their view is blocked by trees");
         }
 
         [Test]

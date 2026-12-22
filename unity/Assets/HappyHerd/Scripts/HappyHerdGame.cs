@@ -60,7 +60,7 @@ namespace HappyHerd
         ScreenLayout layout;
         bool lifeOver, pressOnUi;
         QuestViews questViews;
-        Sprite golden;
+        Sprite golden, goldenGlow;
         Sprite apple, carrot, berry, mushroom, corn, foodShadow;
         Vector2? touchStart;
 
@@ -80,11 +80,13 @@ namespace HappyHerd
             view.backgroundColor = UiKit.Paper;
 
             float ppu = PixelsPerUnit, r = config.playerRadius;
-            apple = PlaceholderArt.Apple(config.foodRadius, ppu);
-            carrot = PlaceholderArt.Carrot(config.foodRadius, ppu);
-            berry = PlaceholderArt.Berries(config.foodRadius, ppu);
-            mushroom = PlaceholderArt.Mushroom(config.foodRadius, ppu);
-            corn = ForestArt.Corn(config.foodRadius, ppu);
+            // The drawn food where there is a picture, else the painted one.
+            float fr = config.foodRadius;
+            apple = FoodArt.Drawn("apple", fr, ppu) ?? PlaceholderArt.Apple(fr, ppu);
+            carrot = FoodArt.Drawn("carrot", fr, ppu) ?? PlaceholderArt.Carrot(fr, ppu);
+            berry = FoodArt.Drawn("berries", fr, ppu) ?? PlaceholderArt.Berries(fr, ppu);
+            mushroom = FoodArt.Drawn("mushroom", fr, ppu) ?? PlaceholderArt.Mushroom(fr, ppu);
+            corn = FoodArt.Drawn("corn", fr, ppu) ?? ForestArt.Corn(fr, ppu);
             foodShadow = PlaceholderArt.Shadow(config.foodRadius * 0.8f, 3f, ppu);
 
             // Grass at the bottom, winter grass over it, then a place's own floor and walls (TerrainViews).
@@ -122,7 +124,9 @@ namespace HappyHerd
             forestViews.transform.SetParent(transform, false);
             forestViews.Init(config);
             difficulty = config.difficulty;
-            golden = PlaceholderArt.Golden(config.foodRadius, ppu);
+            golden = FoodArt.Drawn("golden", config.foodRadius, ppu);
+            if (golden != null) goldenGlow = FoodArt.Glow(config.foodRadius, ppu);
+            else golden = PlaceholderArt.Golden(config.foodRadius, ppu);
             questViews = new GameObject("Quests").AddComponent<QuestViews>();
             questViews.transform.SetParent(transform, false);
             questViews.Init(config.fieldSize);
@@ -670,6 +674,7 @@ namespace HappyHerd
                 : food.type == FoodType.Berry ? berry : food.type == FoodType.Mushroom ? mushroom : food.type == FoodType.Corn ? corn
                 : carrot, 2, root.transform);
             body.position = ToWorld(food.position, config.fieldSize);
+            if (food.type == FoodType.Golden && goldenGlow != null) Make("Glow", goldenGlow, 1, body);
             foodViews[food] = (body, root);
         }
 

@@ -11,8 +11,41 @@ namespace HappyHerd
     {
         const float Speed = 260f;   // how fast the scenery passes, in field pixels a second
         const float BarWidth = 200f;
-        /// <summary>Where she stands: on the straw, high enough to look over the side of the bed.</summary>
-        const float SowFeet = 306f;
+
+        /// <summary>Where things go, in field pixels: the painted truck, or the drawn one (a longer cab, a shorter bed).</summary>
+        class Layout
+        {
+            public float bedBack, bedFront;
+            /// <summary>Where she stands: on the straw, high enough to look over the side of the bed.</summary>
+            public float sowFeet;
+            /// <summary>The front of the farmer's pickup when he has caught up, and when he is far behind.</summary>
+            public float farmerClose, farmerFar;
+            /// <summary>The front of the filmmaker's car while she films.</summary>
+            public float filmX;
+            /// <summary>Where the stacked bales sit on the bed: two rows of two, and one on top.</summary>
+            public Vector2[] stack;
+            /// <summary>The blinking dot on her camera, from the front of her car.</summary>
+            public Vector2 rec;
+        }
+
+        static readonly Layout Painted = new Layout
+        {
+            bedBack = GetawayArt.BedBack, bedFront = GetawayArt.BedFront, sowFeet = 306f,
+            farmerClose = GetawayArt.BedBack - 6f, farmerFar = 20f, filmX = 140f,
+            stack = new[] { new Vector2(178, 316), new Vector2(212, 316), new Vector2(178, 294), new Vector2(212, 294), new Vector2(195, 272) },
+            rec = new Vector2(-36f, 292f),
+        };
+
+        /// <summary>The drawn pickup stands from x = 118 to 488 on y = 420; its bed rails run from 129 to 271, their top at 269.</summary>
+        static readonly Layout Drawn = new Layout
+        {
+            bedBack = 129f, bedFront = 271f, sowFeet = 262f,
+            farmerClose = 145f, farmerFar = 60f, filmX = 150f,
+            stack = new[] { new Vector2(162, 264), new Vector2(206, 264), new Vector2(162, 240), new Vector2(206, 240), new Vector2(184, 216) },
+            rec = new Vector2(-84f, 252f),
+        };
+
+        Layout layout = Painted;
 
         float fieldSize, ppu;
         bool built;
@@ -25,9 +58,6 @@ namespace HappyHerd
         readonly List<SpriteRenderer> bales = new List<SpriteRenderer>(), roadBales = new List<SpriteRenderer>();
         Sprite bale, calm, happy, scaredSow, charge, oink;
         float oinking;
-
-        /// <summary>Where the stacked bales sit on the bed: two rows of two, and one on top.</summary>
-        static readonly Vector2[] Stack = { new Vector2(178, 316), new Vector2(212, 316), new Vector2(178, 294), new Vector2(212, 294), new Vector2(195, 272) };
 
         public void Init(float size)
         {
@@ -56,27 +86,38 @@ namespace HappyHerd
             At("Road", GetawayArt.Road(fieldSize, ppu), 63, Vector2.zero);
             dashes = At("Dashes", GetawayArt.Dashes(fieldSize, ppu), 64, Vector2.zero);
 
-            filmCar = At("Film Car", GetawayArt.FilmCar(ppu), 65, new Vector2(-200f, 0f));
+            // The drawn vehicles have their wheels and drivers in the picture; the painted ones get them added.
+            var drawnTruck = GetawayArt.Drawn("pickup", 118f, 420f, 370f, ppu);
+            layout = drawnTruck != null ? Drawn : Painted;
+
+            var drawnCar = GetawayArt.Drawn("film-car", -150f, 326f, 150f, ppu);
+            filmCar = At("Film Car", drawnCar ?? GetawayArt.FilmCar(ppu), 65, new Vector2(-200f, 0f));
             rec = HappyHerdGame.Make("Rec", GetawayArt.Dot(Painter.Hex("#EF4444"), 3.5f, ppu), 66, filmCar);
-            rec.localPosition = new Vector3(-36f, -292f, 0f) / ppu;
-            foreach (float x in new[] { -88f, -22f })
+            rec.localPosition = new Vector3(layout.rec.x, -layout.rec.y, 0f) / ppu;
+            if (drawnCar == null)
+                foreach (float x in new[] { -88f, -22f })
+                {
+                    var wheel = HappyHerdGame.Make("Wheel", GetawayArt.Wheel(10f, ppu), 66, filmCar);
+                    wheel.localPosition = new Vector3(x, -344f, 0f) / ppu;
+                }
+
+            // Smaller than hers: further back on the road.
+            var drawnPickup = GetawayArt.Drawn("farmer-pickup", -230f, 410f, 230f, ppu);
+            farmerTruck = At("Farmer Truck", drawnPickup ?? GetawayArt.FarmerPickup(ppu), 67, new Vector2(-200f, 0f));
+            if (drawnPickup == null)
             {
-                var wheel = HappyHerdGame.Make("Wheel", GetawayArt.Wheel(10f, ppu), 66, filmCar);
-                wheel.localPosition = new Vector3(x, -344f, 0f) / ppu;
+                var drawnFarmer = CharacterArt.Load("farmer", 80f, 0f) ?? HunterArt.Farmer(ppu);
+                farmer = HappyHerdGame.Make("Farmer", drawnFarmer, 66, farmerTruck);   // at the wheel, behind the door
+                farmer.localPosition = new Vector3(-46f, -388f, 0f) / ppu;
+                foreach (float x in new[] { -140f, -30f })
+                {
+                    var wheel = HappyHerdGame.Make("Wheel", GetawayArt.Wheel(18f, ppu), 68, farmerTruck);
+                    wheel.localPosition = new Vector3(x, -398f, 0f) / ppu;
+                    farmerWheels.Add(wheel);
+                }
             }
 
-            farmerTruck = At("Farmer Truck", GetawayArt.FarmerPickup(ppu), 67, new Vector2(-200f, 0f));
-            var drawnFarmer = CharacterArt.Load("farmer", 80f, 0f) ?? HunterArt.Farmer(ppu);
-            farmer = HappyHerdGame.Make("Farmer", drawnFarmer, 66, farmerTruck);   // at the wheel, behind the door
-            farmer.localPosition = new Vector3(-46f, -388f, 0f) / ppu;
-            foreach (float x in new[] { -140f, -30f })
-            {
-                var wheel = HappyHerdGame.Make("Wheel", GetawayArt.Wheel(18f, ppu), 68, farmerTruck);
-                wheel.localPosition = new Vector3(x, -398f, 0f) / ppu;
-                farmerWheels.Add(wheel);
-            }
-
-            bale = GetawayArt.Bale(ppu);
+            bale = GetawayArt.Drawn("bale", 46f, ppu) ?? GetawayArt.Bale(ppu);
             for (int i = 0; i < 8; i++)
             {
                 var r = At("Road Bale", bale, 69, Vector2.zero).GetComponent<SpriteRenderer>();
@@ -87,7 +128,7 @@ namespace HappyHerd
             truck = new GameObject("Truck").transform;
             truck.SetParent(root, false);
             truck.position = corner;
-            foreach (var spot in Stack)
+            foreach (var spot in layout.stack)
             {
                 var r = HappyHerdGame.Make("Bale", bale, 70, truck).GetComponent<SpriteRenderer>();
                 r.transform.position = HappyHerdGame.ToWorld(spot, fieldSize);
@@ -99,14 +140,15 @@ namespace HappyHerd
             charge = CharacterArt.Load("sow-charge", 58f, 17f) ?? calm;
             oink = CharacterArt.Load("sow-oink", 58f, 17f) ?? happy;
             sow = HappyHerdGame.Make("Sow", calm, 71, truck).GetComponent<SpriteRenderer>();
-            var body = HappyHerdGame.Make("Truck Body", GetawayArt.Pickup(ppu), 72, truck);
+            var body = HappyHerdGame.Make("Truck Body", drawnTruck ?? GetawayArt.Pickup(ppu), 72, truck);
             body.position = corner;
-            foreach (float x in new[] { 190f, 410f })
-            {
-                var wheel = HappyHerdGame.Make("Wheel", GetawayArt.Wheel(26f, ppu), 73, truck);
-                wheel.position = HappyHerdGame.ToWorld(new Vector2(x, 392f), fieldSize);
-                wheels.Add(wheel);
-            }
+            if (drawnTruck == null)
+                foreach (float x in new[] { 190f, 410f })
+                {
+                    var wheel = HappyHerdGame.Make("Wheel", GetawayArt.Wheel(26f, ppu), 73, truck);
+                    wheel.position = HappyHerdGame.ToWorld(new Vector2(x, 392f), fieldSize);
+                    wheels.Add(wheel);
+                }
 
             At("Time Bar", GetawayArt.BarFrame(BarWidth, ppu), 74, new Vector2((fieldSize - BarWidth) / 2f, 70f));
             barFill = At("Time Left", GetawayArt.BarFill(BarWidth - 6f, ppu), 75, new Vector2((fieldSize - BarWidth) / 2f + 3f, 73f));
@@ -159,8 +201,8 @@ namespace HappyHerd
             foreach (var wheel in wheels) wheel.localRotation = Quaternion.Euler(0, 0, -distance * 1.6f);
 
             // She walks along the bed among the bales.
-            float x = Mathf.Lerp(GetawayArt.BedBack + 26f, GetawayArt.BedFront - 18f, g.SowX);
-            sow.transform.position = HappyHerdGame.ToWorld(new Vector2(x, SowFeet + bounce), fieldSize);
+            float x = Mathf.Lerp(layout.bedBack + 26f, layout.bedFront - 18f, g.SowX);
+            sow.transform.position = HappyHerdGame.ToWorld(new Vector2(x, layout.sowFeet + bounce), fieldSize);
             bool walking = Mathf.Abs(g.SowX - lastSowX) > 0.0005f;
             if (walking) facingRight = g.SowX > lastSowX;
             lastSowX = g.SowX;
@@ -173,7 +215,7 @@ namespace HappyHerd
             float front = FarmerFront(g.Gap);
             farmerTruck.position = HappyHerdGame.ToWorld(new Vector2(front, Mathf.Sin(distance * 0.05f) * 1.5f), fieldSize);
             foreach (var wheel in farmerWheels) wheel.localRotation = Quaternion.Euler(0, 0, -distance * 2.2f);
-            farmer.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 6f) * 4f);
+            if (farmer != null) farmer.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 6f) * 4f);
 
             for (int i = 0; i < roadBales.Count; i++)
             {
@@ -182,7 +224,7 @@ namespace HappyHerd
                 if (!on) continue;
                 var rolling = g.OnRoad[i];
                 float t = rolling.start > 0f ? Mathf.Clamp01(rolling.left / rolling.start) : 0f;
-                float bx = Mathf.Lerp(front + 6f, GetawayArt.BedBack - 10f, t);
+                float bx = Mathf.Lerp(front + 6f, layout.bedBack - 10f, t);
                 float hop = -Mathf.Abs(Mathf.Sin(t * Mathf.PI * 3f)) * 18f * t;   // tumbles off the tailgate, then bounces
                 roadBales[i].transform.position = HappyHerdGame.ToWorld(new Vector2(bx, 398f + hop), fieldSize);
                 roadBales[i].transform.localRotation = Quaternion.Euler(0, 0, t * 540f);
@@ -190,7 +232,7 @@ namespace HappyHerd
 
             // The filmmaker drives up alongside while she films, then falls away.
             bool filming = g.Filming;
-            var carAt = HappyHerdGame.ToWorld(new Vector2(filming ? 140f : -160f, 0f), fieldSize);
+            var carAt = HappyHerdGame.ToWorld(new Vector2(filming ? layout.filmX : -160f, 0f), fieldSize);
             filmCar.position = Vector3.Lerp(filmCar.position, carAt, Mathf.Clamp01(dt * 2f));
             rec.gameObject.SetActive(filming && Mathf.Repeat(Time.time, 1f) < 0.6f);
 
@@ -198,7 +240,7 @@ namespace HappyHerd
         }
 
         /// <summary>Where the front of the farmer's pickup is, for a gap of 1 (far behind) to 0 (caught up).</summary>
-        public static float FarmerFront(float gap) => Mathf.Lerp(GetawayArt.BedBack - 6f, 20f, Mathf.Clamp01(gap));
+        float FarmerFront(float gap) => Mathf.Lerp(layout.farmerClose, layout.farmerFar, Mathf.Clamp01(gap));
 
         void Slide(Transform band, float x) => band.position = HappyHerdGame.ToWorld(new Vector2(x, 0f), fieldSize);
     }

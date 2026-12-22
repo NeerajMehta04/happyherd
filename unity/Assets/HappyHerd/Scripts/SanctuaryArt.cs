@@ -16,7 +16,16 @@ namespace HappyHerd
         static Color C(string hex, float alpha = 1f) => Painter.Hex(hex, alpha);
         static Color Ink => PlaceholderArt.Ink;
 
+        /// <summary>The drawn meadow, Resources/Places/sanctuary-meadow, if there is one; else painted.</summary>
         public static Sprite Backdrop()
+        {
+            var texture = Resources.Load<Texture2D>("Places/sanctuary-meadow");
+            if (texture != null)
+                return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0f, 1f), texture.width / (Width / HappyHerdGame.PixelsPerUnit));
+            return Painted();
+        }
+
+        static Sprite Painted()
         {
             var p = new Painter(new Rect(0, 0, Width, Height));
             var random = new System.Random(20);

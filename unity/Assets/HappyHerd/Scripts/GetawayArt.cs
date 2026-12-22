@@ -82,6 +82,27 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
+        /// <summary>
+        /// A drawn Getaway picture, Resources/Places/getaway-(name), placed like the painted ones (its origin at
+        /// the field's corner): from x = left, standing on y = bottom, width wide. Null when there is none.
+        /// </summary>
+        public static Sprite Drawn(string name, float left, float bottom, float width, float ppu)
+        {
+            var texture = Resources.Load<Texture2D>("Places/getaway-" + name);
+            if (texture == null) return null;
+            float height = width * texture.height / texture.width;
+            var area = new Rect(left, bottom - height, width, height);
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                new Vector2(-area.xMin / area.width, 1f + area.yMin / area.height), texture.width / (width / ppu));
+        }
+
+        /// <summary>A drawn Getaway picture, centred, width wide; null when there is none.</summary>
+        public static Sprite Drawn(string name, float width, float ppu)
+        {
+            var texture = Resources.Load<Texture2D>("Places/getaway-" + name);
+            return texture == null ? null : Drawn(name, -width / 2f, width * texture.height / texture.width / 2f, width, ppu);
+        }
+
         /// <summary>A straw bale, centred.</summary>
         public static Sprite Bale(float ppu)
         {
