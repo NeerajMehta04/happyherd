@@ -89,6 +89,7 @@ namespace HappyHerd
             group = back.gameObject.AddComponent<CanvasGroup>();
             group.alpha = alpha;
 
+            if (current == Screen_.Title) MeadowBehind(back.transform, size);
             var area = current == Screen_.Journal ? new Vector2(portrait ? 520 : 1000, portrait ? 920 : 540) : new Vector2(500, 500);
             page = UiKit.Node("Page", back.transform, (size.x - area.x) / 2f, (size.y - area.y) / 2f, area.x, area.y);
             content(page);
@@ -126,7 +127,7 @@ namespace HappyHerd
                 top = 122;
             }
             Title(page, top, "Life Ended", 38, Painter.Hex("#B91C1C"));
-            Body(page, top + 54, 26, Journey.HowFar(config, sim.PlaceIndex, sim.Age), 17, UiKit.Ink);
+            Body(page, top + 54, 26, Journey.HowFar(config, sim.PlaceIndex, sim.Age), 15, UiKit.Ink);
             Road(page, top + 92, config, sim.Age, sim.Progress.bestAge);
             Body(page, top + 160, 22, Journey.StillWaiting(config, quests, sim.Progress, sim.PlaceIndex), 14, UiKit.Dim);
             Numbers(page, top + 192, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
@@ -158,7 +159,8 @@ namespace HappyHerd
                 UiKit.Label(page, from, y + 26, to - from, 18, place.name, 13,
                     age >= place.startAge ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, age >= place.startAge);
             }
-            UiKit.Label(page, left + width - 40, y - 22, 80, 16, Journey.End, 11,
+            // Under the end of the road, beside the places: above the bar it ran into the sentence there.
+            UiKit.Label(page, left + width - 32, y + 27, 80, 16, Journey.End, 12,
                 age >= life ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
         }
 
@@ -186,7 +188,7 @@ namespace HappyHerd
                     image.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                     image.rectTransform.anchoredPosition += new Vector2(size, 0f);
                 }
-                UiKit.Label(scene, spots[i].x - 12, spots[i].y + size - 4, size + 24, 14, names[i], 10, green, TextAnchor.MiddleCenter, true);
+                NameTag(scene, spots[i].x + size / 2f, spots[i].y + size - 4, names[i]);
             }
             var sow = CharacterArt.Load("sow-happy", 70f, 20f);
             if (sow != null) Picture(scene, "Her", sow, SanctuaryArt.Width / 2f - 38f, SanctuaryArt.Height - 86f, 76, 76);
@@ -197,6 +199,24 @@ namespace HappyHerd
             Numbers(page, 368, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"), (names.Count.ToString(), "FRIENDS"));
             UiKit.Button(page, 150, 436, 200, 44, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
         });
+
+        /// <summary>A name on a small paper tag, so it can be read on the grass.</summary>
+        static void NameTag(Transform parent, float centre, float y, string name)
+        {
+            float width = 14f + name.Length * 6f;
+            var tag = UiKit.Box(parent, centre - width / 2f, y, width, 14, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
+            UiKit.Label(tag.transform, 0, 0, width, 14, name, 10, UiKit.Ink, TextAnchor.MiddleCenter, true);
+        }
+
+        /// <summary>The drawn Sanctuary meadow across the whole window, behind the title: where the road leads.</summary>
+        static void MeadowBehind(Transform parent, Vector2 window)
+        {
+            var texture = Resources.Load<Texture2D>("Places/sanctuary-meadow");
+            if (texture == null) return;
+            float scale = Mathf.Max(window.x / texture.width, window.y / texture.height);
+            float w = texture.width * scale, h = texture.height * scale;
+            Picture(parent, "Meadow", SanctuaryArt.Backdrop(), (window.x - w) / 2f, (window.y - h) / 2f, w, h);
+        }
 
         static Image Picture(Transform parent, string name, Sprite sprite, float x, float y, float w, float h)
         {

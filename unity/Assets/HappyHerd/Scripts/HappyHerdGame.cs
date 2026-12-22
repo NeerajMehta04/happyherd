@@ -109,7 +109,7 @@ namespace HappyHerd
             // trees and fence stand on top, so the snowy field leaves out its painted ones.
             var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), -5, transform);
             bool drawnTrees = Resources.Load<Texture2D>("Places/farm-tree") != null, drawnFence = Resources.Load<Texture2D>("Places/farm-fence") != null;
-            var snowField = Make("Winter Field", PlaceholderArt.Field(config.fieldSize, ppu, winter: true, trees: !drawnTrees, fence: !drawnFence), -3, transform);
+            var snowField = Make("Winter Field", PlaceArt.WinterFloor(config.fieldSize, ppu) ?? PlaceholderArt.Field(config.fieldSize, ppu, winter: true, trees: !drawnTrees, fence: !drawnFence), -3, transform);
             snowField.position = ToWorld(Vector2.zero, config.fieldSize);
             snowField.GetComponent<SpriteRenderer>().color = Color.clear;
             field.position = ToWorld(Vector2.zero, config.fieldSize);
@@ -496,6 +496,7 @@ namespace HappyHerd
             darkView.Sync(sim);
             friendViews.Sync(sim, paused ? 0f : dt, config.friendMeetRadius);
             seasonView.Sync(sim, paused ? 0f : dt);
+            terrainViews.SetSnow(seasonView.Snow);
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
             getawayView.Sync(sim, paused ? 0f : dt);

@@ -39,6 +39,19 @@ namespace HappyHerd
 
         static readonly Rect HayArea = new Rect(-48, -46, 96, 80);
 
+        /// <summary>
+        /// The drawn hay pile (Places/farm-hay, or farm-hay-front for the lower half that covers her), standing
+        /// where the painted one does. Null when there is no picture.
+        /// </summary>
+        public static Sprite DrawnHay(string name, float radius, float ppu)
+        {
+            var texture = Resources.Load<Texture2D>("Places/" + name);
+            if (texture == null) return null;
+            float width = radius * 2.9f, height = width * texture.height / texture.width;
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                new Vector2(0.5f, radius * 0.78f / height), texture.width / (width / ppu));
+        }
+
         /// <summary>The back of the haystack, behind the pig.</summary>
         public static Sprite HayBack(float radius, float ppu)
         {

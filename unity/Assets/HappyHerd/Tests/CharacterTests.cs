@@ -65,7 +65,7 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void SixteenVisitorsAreDrawnAndTheirNamesSitAboveThem()
+        public void EveryVisitorIsDrawnAndTheirNamesSitAboveThem()
         {
             var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
             try
@@ -76,9 +76,8 @@ namespace HappyHerd.Tests
                     Assert.IsNotNull(CharacterArt.Load(pair.Value.picture, pair.Value.height, 19f), pair.Value.picture);
                     Assert.AreEqual(pair.Value.height - 2f, QuestViews.LabelHeight(pair.Key), 0.01f, pair.Key);
                 }
-                Assert.GreaterOrEqual(QuestViews.Pictures.Count, 16);
-                var painted = book.quests.Find(q => !QuestViews.Pictures.ContainsKey(q.id));
-                if (painted != null) Assert.AreEqual(30f, QuestViews.LabelHeight(painted.id), "a painted visitor's name sits lower");
+                Assert.IsNull(book.quests.Find(q => !QuestViews.Pictures.ContainsKey(q.id)), "all 20 have a picture");
+                Assert.AreEqual(30f, QuestViews.LabelHeight("someone new"), "a painted visitor's name sits lower");
             }
             finally { Object.DestroyImmediate(book); }
         }
@@ -229,6 +228,30 @@ namespace HappyHerd.Tests
                 Assert.IsTrue(streets.SolidAt(top.x, top.y), "with roof above it");
             }
             Assert.IsNotNull(PlaceArt.FloorPicture(town, config.fieldSize, ppu), "town-floor");
+        }
+
+        [Test]
+        public void TheFarmHasADrawnWinterAndHay()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            var farm = config.Place(1);
+            var trees = PlaceArt.Pieces(new MapGrid(farm.map, config.fieldSize), farm, ppu).FindAll(p => p.kind == MapGrid.Wall);
+            Assert.IsNotEmpty(trees);
+            foreach (var tree in trees)
+            {
+                Assert.IsNotNull(tree.winter, "farm-tree-winter");
+                Assert.AreEqual(tree.frames[0].bounds.size.x, tree.winter.bounds.size.x, 0.01f, "the snow fits the tree under it");
+            }
+            var ground = PlaceArt.WinterFloor(config.fieldSize, ppu);
+            Assert.IsNotNull(ground, "farm-floor-winter");
+            Assert.AreEqual(config.fieldSize, ground.bounds.size.x * ppu, 0.1f);
+            var back = NatureArt.DrawnHay("farm-hay", config.hayRadius, ppu);
+            var front = NatureArt.DrawnHay("farm-hay-front", config.hayRadius, ppu);
+            Assert.IsNotNull(back, "farm-hay");
+            Assert.IsNotNull(front, "farm-hay-front");
+            Assert.AreEqual(back.bounds.min.y, front.bounds.min.y, 0.001f, "the front half lies exactly over the pile");
+            Assert.AreEqual(back.bounds.size.x, front.bounds.size.x, 0.001f);
         }
 
         [Test]

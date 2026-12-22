@@ -19,6 +19,8 @@ namespace HappyHerd
             new System.Collections.Generic.Dictionary<int, (SpriteRenderer, Sprite[], Vector3)>();
         readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<SpriteRenderer>> posters =
             new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<SpriteRenderer>>();
+        /// <summary>The Farm's trees under snow, faded in over the green ones.</summary>
+        readonly System.Collections.Generic.List<SpriteRenderer> snowy = new System.Collections.Generic.List<SpriteRenderer>();
         float posterPop;
         SpriteRenderer burst;
         float burstAge = -1f;
@@ -48,8 +50,8 @@ namespace HappyHerd
 
             hayRoot = new GameObject("Hay").transform;
             hayRoot.SetParent(transform, false);
-            hayBack = HappyHerdGame.Make("Hay Back", NatureArt.HayBack(hayRadius, ppu), 5, hayRoot).GetComponent<SpriteRenderer>();
-            hayFront = HappyHerdGame.Make("Hay Front", NatureArt.HayFront(hayRadius, ppu), 32, hayRoot).GetComponent<SpriteRenderer>();
+            hayBack = HappyHerdGame.Make("Hay Back", NatureArt.DrawnHay("farm-hay", hayRadius, ppu) ?? NatureArt.HayBack(hayRadius, ppu), 5, hayRoot).GetComponent<SpriteRenderer>();
+            hayFront = HappyHerdGame.Make("Hay Front", NatureArt.DrawnHay("farm-hay-front", hayRadius, ppu) ?? NatureArt.HayFront(hayRadius, ppu), 32, hayRoot).GetComponent<SpriteRenderer>();
             hayRoot.gameObject.SetActive(false);
         }
 
@@ -70,6 +72,12 @@ namespace HappyHerd
                 var look = view.GetComponent<SpriteRenderer>();
                 look.flipX = piece.flip;
                 look.color = piece.tint;
+                if (piece.winter != null)
+                {
+                    var cover = HappyHerdGame.Make("Snow", piece.winter, piece.order + 1, view).GetComponent<SpriteRenderer>();
+                    cover.flipX = piece.flip;
+                    snowy.Add(cover);
+                }
                 if (piece.kind == MapGrid.Door) doors[shownPlace] = (view.GetComponent<SpriteRenderer>(), piece.frames, view.position);
             }
             // Hedges cover her when she hides in one, like the hay: drawn ones one by one, each turned a little.
@@ -106,6 +114,16 @@ namespace HappyHerd
             }
             posters[shownPlace] = sheets;
             return set;
+        }
+
+        /// <summary>How snowy it is, 0 to 1 (<see cref="SeasonView.Snow"/>).</summary>
+        public void SetSnow(float snow)
+        {
+            foreach (var cover in snowy)
+            {
+                cover.enabled = snow > 0f;
+                cover.color = new Color(1f, 1f, 1f, snow);
+            }
         }
 
         /// <summary>The posters pop up on the shop fronts while they are up.</summary>

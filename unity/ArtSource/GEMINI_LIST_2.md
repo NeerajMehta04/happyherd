@@ -49,7 +49,7 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 23. Done: **apple**, **carrot** and **golden** (the golden glow is added in code).
 
 ## The Farm
-24. Done: **farm-floor**, **farm-tree** (apple tree), **farm-fence** (one stretch, turned for the sides) and **farm-mud**.
+24. Done: **farm-floor**, **farm-tree** (apple tree), **farm-fence** (one stretch, turned for the sides), **farm-mud**, **farm-hay**, **farm-floor-winter** and **farm-tree-winter** (on magenta).
 
 ## Walking
 25. Done: **sow-walk-1/2** (only her legs are used, under whichever face she has), **farmer-walk-1/2**, **butcher-walk-1/2** and **deer-run-1/2** (made with ChatGPT, as Gemini refused the second frame).
@@ -70,4 +70,4 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
     Seen from straight above like the Shed's crate, so they sit on its floor plan; a first try drawn at a three-quarter angle (the crate as a tall box) did not match the Shed.
 
 ## The 20 visitors, all redrawn in one go
-31. Partly done (16 of 20 in; still to make: 2 photographer, 4 scientist, 19 butcher having second thoughts, 20 global news crew, and a matching 1 child and 10 whistleblower to replace the older ones): one picture per quest, in a single Gemini chat (attach `journalist.png` as the style, paste the list, then say "next"). Saved as `Resources/Characters/{quest id}`-style names: child, photographer, investigator, scientist, journalist, vet, chef, filmmaker, tech-founder, whistleblower, teacher, lawyer, organizer, sanctuary-founder, env-lawyer, author, exec, politician, butcher-hesitant, news-crew.
+31. Done, all 20 (the child and whistleblower match the set, so they stay): one picture per quest, in a single Gemini chat (attach `journalist.png` as the style, paste the list, then say "next"). Saved as `Resources/Characters/{quest id}`-style names: child, photographer, investigator, scientist, journalist, vet, chef, filmmaker, tech-founder, whistleblower, teacher, lawyer, organizer, sanctuary-founder, env-lawyer, author, exec, politician, butcher-hesitant, news-crew.

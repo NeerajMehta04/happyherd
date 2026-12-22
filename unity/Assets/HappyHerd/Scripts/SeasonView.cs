@@ -34,6 +34,8 @@ namespace HappyHerd
         Sprite leaf, dot;
         SpriteRenderer wash, snowField;
         float snow;
+        /// <summary>How snowy it is, 0 to 1: it fades in when winter comes and out again after.</summary>
+        public float Snow => snow;
         float fieldSize;
         System.Random random = new System.Random(3);
 

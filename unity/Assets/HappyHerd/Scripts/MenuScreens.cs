@@ -68,7 +68,8 @@ namespace HappyHerd
                 if (sow != null) Picture(page, "Her", sow, 205, 204, 90, 90);
 
                 UiKit.Button(page, 120, 304, 260, 54, PlayLabel(progress), UiKit.Accent, UiKit.OnAccent, menu.play, 24);
-                Body(page, 360, 22, JourneyLine(progress, menu.quests().Count), 13, UiKit.Dim);
+                UiKit.Box(page, 90, 361, 320, 22, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
+                Body(page, 361, 22, JourneyLine(progress, menu.quests().Count), 13, UiKit.Ink);
                 MenuButton(page, 72, 392, 172, "How to Play", () => ShowHowToPlay(ShowTitle));
                 MenuButton(page, 256, 392, 172, "The Movement", () => ShowJournal(menu.progress(), menu.quests(), ShowTitle));
                 MenuButton(page, 72, 444, 172, "Settings", () => ShowSettings(ShowTitle));

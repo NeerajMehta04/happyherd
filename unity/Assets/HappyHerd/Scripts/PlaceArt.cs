@@ -16,9 +16,15 @@ namespace HappyHerd
         /// The drawn floor for a place, from Resources/Places/(name)-floor, stretched over the whole field.
         /// Null when there is none, and the floor is painted instead.
         /// </summary>
-        public static Sprite FloorPicture(PlaceSettings place, float fieldSize, float ppu)
+        public static Sprite FloorPicture(PlaceSettings place, float fieldSize, float ppu) =>
+            FloorPicture(place.name.ToLowerInvariant() + "-floor", fieldSize, ppu);
+
+        /// <summary>The Farm's drawn snowy ground, or null when there is none.</summary>
+        public static Sprite WinterFloor(float fieldSize, float ppu) => FloorPicture("farm-floor-winter", fieldSize, ppu);
+
+        static Sprite FloorPicture(string name, float fieldSize, float ppu)
         {
-            var texture = Resources.Load<Texture2D>("Places/" + place.name.ToLowerInvariant() + "-floor");
+            var texture = Resources.Load<Texture2D>("Places/" + name);
             if (texture == null) return null;
             return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0f, 1f),
                 texture.width / (fieldSize / ppu));
@@ -389,6 +395,8 @@ namespace HappyHerd
             public float turn;
             public bool flip;
             public Color tint = Color.white;
+            /// <summary>What it looks like under snow (the Farm's trees), faded in over it for winter. Null for none.</summary>
+            public Sprite winter;
             /// <summary>Stretches the picture across (the log, to span both log squares).</summary>
             public float widen = 1f;
             /// <summary>Squashes it up and down (a shop front on a short house).</summary>
@@ -619,13 +627,15 @@ namespace HappyHerd
             {
                 const float width = 48f;
                 var sprite = Sprite.Create(tree, new Rect(0, 0, tree.width, tree.height), new Vector2(0.5f, 0.5f), tree.width / (width / ppu));
+                var snowy = Picture(place, "tree-winter");
+                var winter = snowy == null ? null : Sprite.Create(snowy, new Rect(0, 0, snowy.width, snowy.height), new Vector2(0.5f, 0.5f), snowy.width / (width / ppu));
                 var spots = PlaceholderArt.Trees;
                 for (int i = 0; i < spots.Length; i++)
                 {
                     var centre = spots[i] - new Vector2(0f, 4f);
                     centre.x = Mathf.Clamp(centre.x, width / 2f, field - width / 2f);
                     centre.y = Mathf.Clamp(centre.y, width / 2f, field - width / 2f);
-                    pieces.Add(new Piece { kind = MapGrid.Wall, order = 1, frames = new[] { sprite }, centre = centre, flip = i % 2 == 0, turn = (i * 37 % 5 - 2) * 20f });
+                    pieces.Add(new Piece { kind = MapGrid.Wall, order = 1, frames = new[] { sprite }, winter = winter, centre = centre, flip = i % 2 == 0, turn = (i * 37 % 5 - 2) * 20f });
                 }
             }
             return pieces;

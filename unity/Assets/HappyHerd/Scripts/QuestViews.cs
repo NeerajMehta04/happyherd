@@ -120,7 +120,8 @@ namespace HappyHerd
                 ["filmmaker"] = ("filmmaker", 60f), ["tech-founder"] = ("tech-founder", 60f), ["schoolteacher"] = ("teacher", 60f),
                 ["lawyer"] = ("lawyer", 60f), ["ballot-organizer"] = ("organizer", 60f), ["sanctuary-founder"] = ("sanctuary-founder", 60f),
                 ["env-lawyer"] = ("env-lawyer", 60f), ["author"] = ("author", 60f), ["corp-ethics"] = ("exec", 60f),
-                ["politician"] = ("politician", 60f),
+                ["politician"] = ("politician", 60f), ["photographer"] = ("photographer", 60f), ["scientist"] = ("scientist", 60f),
+                ["butcher-redemption"] = ("butcher-hesitant", 67f), ["news-crew"] = ("news-crew", 66f),
             };
 
         static Sprite Picture(string quest) =>
