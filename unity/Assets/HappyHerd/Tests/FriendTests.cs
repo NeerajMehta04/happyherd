@@ -127,6 +127,19 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void HerGoldGlowBreathesAndBrightensAsTheSowComesClose()
+        {
+            const float meet = 36f;
+            float far = FriendViews.GlowStrength(400f, meet, 0f);
+            float near = FriendViews.GlowStrength(meet * 2f, meet, 0f);
+            float touching = FriendViews.GlowStrength(meet, meet, 0f);
+            Assert.That(far, Is.InRange(0.3f, 0.7f), "a soft glow from afar");
+            Assert.Greater(near, far, "brighter as she comes close");
+            Assert.AreEqual(1f, touching, 0.001f, "full when she can be met");
+            Assert.AreNotEqual(FriendViews.GlowStrength(400f, meet, 0f), FriendViews.GlowStrength(400f, meet, 0.8f), "it breathes");
+        }
+
+        [Test]
         public void EveryFriendLooksDifferentFromTheSowAndFromEachOther()
         {
             var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();

@@ -131,6 +131,7 @@ namespace HappyHerd
             friendViews = new GameObject("Friends").AddComponent<FriendViews>();
             friendViews.transform.SetParent(transform, false);
             friendViews.Init(config.fieldSize, r);
+            friendViews.Sparkle += at => effects?.Burst(at, FriendViews.Gold, 1, Shape.Sparkle);
             pigRenderer = pig.GetComponent<SpriteRenderer>();
             rim = Make("Rim", null, 29, pig).GetComponent<SpriteRenderer>();
             foreach (var set in new[] { moods, capeFrames })
@@ -383,7 +384,7 @@ namespace HappyHerd
             terrainViews.Sync(sim);
             crateSows.Sync(sim);
             darkView.Sync(sim);
-            friendViews.Sync(sim, paused ? 0f : dt);
+            friendViews.Sync(sim, paused ? 0f : dt, config.friendMeetRadius);
             seasonView.Sync(sim, paused ? 0f : dt);
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);

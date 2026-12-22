@@ -19,58 +19,12 @@ namespace HappyHerd
             return new[] { Hex(1f), Hex(0.88f), Hex(0.76f) };
         }
 
-        /// <summary>A friend's scarf and bow, placed to fit the drawn sow (which faces left).</summary>
-        public static Sprite FriendTrim(Color accent, float ppu)
-        {
-            var p = new Painter(new Rect(-26, -36, 52, 60));
-            p.Outlined(Ink, 1.2f, () => p.Polygon(accent, new Vector2(-11, 1), new Vector2(6, 1), new Vector2(-3, 9)));
-            p.Outlined(Ink, 1.2f, () =>
-            {
-                p.Triangle(new Vector2(11, -28), new Vector2(2, -32), new Vector2(2, -23), accent);
-                p.Triangle(new Vector2(11, -28), new Vector2(20, -32), new Vector2(20, -23), accent);
-                p.Circle(11, -28, 2.8f, Color.Lerp(accent, Color.white, 0.3f));
-            });
-            return p.ToSprite(ppu);
-        }
-
-        /// <summary>A freed pig: her own coat, a scarf and a bow in her colour.</summary>
+        /// <summary>A freed pig, painted (when her drawn picture is missing): her breed's coat, no trimmings.</summary>
         public static Sprite FriendPig(float r, float ppu, string name, Color accent)
         {
             var p = new Painter(new Rect(-26, -26, 52, 52));
             p.Place(0, 0, r / 40f);
             PlaceholderArt.PigShapes(p, golden: false, small: false, worried: false, line: 3f, coat: Shades(name));
-            // scarf under the chin
-            p.Outlined(Ink, 3f, () => p.Polygon(accent, new Vector2(-26, 24), new Vector2(26, 24), new Vector2(0, 52)));
-            p.Circle(0, 31, 4f, Color.Lerp(accent, Color.white, 0.5f));
-            // bow on an ear
-            p.Outlined(Ink, 3f, () =>
-            {
-                p.Triangle(new Vector2(-26, -44), new Vector2(-48, -56), new Vector2(-48, -32), accent);
-                p.Triangle(new Vector2(-26, -44), new Vector2(-4, -56), new Vector2(-4, -32), accent);
-                p.Circle(-26, -44, 7, Color.Lerp(accent, Color.white, 0.3f));
-            });
-            return p.ToSprite(ppu);
-        }
-
-        /// <summary>A pulsing ring that marks a friend.</summary>
-        public static Sprite Ring(Color color, float ppu)
-        {
-            var p = new Painter(new Rect(-28, -28, 56, 56));
-            p.Arc(0, 0, 24, 3f, 0f, Mathf.PI * 2f, new Color(color.r, color.g, color.b, 0.85f));
-            p.Arc(0, 0, 24, 6f, 0f, Mathf.PI * 2f, new Color(color.r, color.g, color.b, 0.25f));
-            return p.ToSprite(ppu);
-        }
-
-        public static Sprite Heart(Color color, float ppu)
-        {
-            var p = new Painter(new Rect(-8, -8, 16, 16));
-            p.Outlined(Ink, 1.4f, () =>
-            {
-                p.Circle(-3, -2, 3.6f, color);
-                p.Circle(3, -2, 3.6f, color);
-                p.Triangle(new Vector2(-6.4f, -0.2f), new Vector2(6.4f, -0.2f), new Vector2(0, 6.5f), color);
-            });
-            p.Circle(-3.8f, -3.2f, 1.1f, new Color(1, 1, 1, 0.8f));
             return p.ToSprite(ppu);
         }
 

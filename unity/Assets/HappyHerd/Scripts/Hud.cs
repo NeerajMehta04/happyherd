@@ -265,7 +265,7 @@ namespace HappyHerd
             // The freed pigs on the field, named so they are never mistaken for her.
             while (friendLabels.Count < sim.Friends.Count)
             {
-                var label = UiKit.Label(field, 0, 0, 90, 16, "", 12, Color.white, TextAnchor.MiddleCenter, true);
+                var label = UiKit.Label(field, 0, 0, 90, 16, "", 11, Color.white, TextAnchor.MiddleCenter, true);
                 label.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
                 friendLabels.Add(label);
             }
