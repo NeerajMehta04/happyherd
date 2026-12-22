@@ -53,6 +53,8 @@ namespace HappyHerd
         public float foodRadius = 9f;
         [Tooltip("A light outline round the sow, in field pixels. 0: none (it made her look like a paper sticker).")]
         public float sowRimWidth = 0f;
+        [Tooltip("How far the sow travels with each step (px): her walk frames swap once per step, so her feet keep pace with the ground.")]
+        public float sowStepLength = 18f;
         public float foodSpawnMargin = 52f;
         public int minFood = 4;
 

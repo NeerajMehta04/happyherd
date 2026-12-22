@@ -64,7 +64,10 @@ namespace HappyHerd
         public void Sync(HerdSim sim, float dt)
         {
             int season = (int)sim.Season;
-            wash.color = Color.Lerp(wash.color, Washes[season], Mathf.Clamp01(dt * 1.5f));
+            // Indoors there is no sky: no season wash (over the dark it only lifts the shadows into a haze)
+            // and nothing drifting down.
+            bool indoor = sim.Place.indoor;
+            wash.color = Color.Lerp(wash.color, indoor ? Color.clear : Washes[season], Mathf.Clamp01(dt * 1.5f));
             // The meadow fades into a snowy landscape for winter, and back.
             snow = Mathf.MoveTowards(snow, season == (int)Season.Winter ? 1f : 0f, dt * 0.7f);
             snowField.color = new Color(1f, 1f, 1f, snow);
@@ -72,6 +75,11 @@ namespace HappyHerd
             for (int i = 0; i < bits.Length; i++)
             {
                 var bit = bits[i];
+                if (indoor)
+                {
+                    bit.active = bit.renderer.enabled = false;
+                    continue;
+                }
                 if (!bit.active)
                 {
                     bit.recheck -= dt;

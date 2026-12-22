@@ -346,6 +346,7 @@ namespace HappyHerd.Tests
             Assert.AreEqual(1f, CharacterArt.Turn(CharacterArt.TurnSeconds), "then fills out again");
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
             Assert.AreEqual(0f, config.sowRimWidth, "no paper-sticker outline");
+            Assert.That(config.playerSpeed / config.sowStepLength, Is.InRange(4f, 8f), "four to eight steps a second at her usual speed, so her feet keep up");
             Assert.AreEqual(Color.white, config.Place(1).sowTint, "the Farm leaves her as drawn");
             Assert.Less(config.Place(0).sowTint.b, config.Place(0).sowTint.r, "the Shed's lantern light is warm");
         }

@@ -22,6 +22,7 @@ MonoBehaviour:
   touchDeadZone: 12
   foodRadius: 9
   sowRimWidth: 0
+  sowStepLength: 18
   foodSpawnMargin: 52
   minFood: 4
   hungerDrain: 3.5

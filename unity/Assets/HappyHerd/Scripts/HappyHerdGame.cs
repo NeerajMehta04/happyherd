@@ -164,7 +164,8 @@ namespace HappyHerd
             night = MakeOverlay("Night", 50);
             seasonView = new GameObject("Seasons").AddComponent<SeasonView>();
             seasonView.transform.SetParent(transform, false);
-            seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 48), snowField.GetComponent<SpriteRenderer>());
+            // Under the darkness, the veil and the night, so it tints the scene without lifting their shadows.
+            seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 44), snowField.GetComponent<SpriteRenderer>());
             glow = MakeOverlay("Dawn and Dusk", 47);
             crateTint = MakeOverlay("Crate Tint", 49);
             veil = MakeOverlay("Arrival Veil", 46);
@@ -527,8 +528,10 @@ namespace HappyHerd
                     if (right != facingRight) sinceTurn = 0f;
                     facingRight = right;
                 }
+                // Her steps follow the ground she covers, so her feet don't slide (slower in mud, quicker when fast).
+                float moved = (sim.PlayerPosition - lastPosition).magnitude;
                 lastPosition = sim.PlayerPosition;
-                hop = walking ? hop + Time.deltaTime * 14f : 0f;
+                hop = walking ? hop + moved * Mathf.PI / Mathf.Max(1f, config.sowStepLength) : 0f;
                 sinceTurn += Time.deltaTime;
                 // She stays upright and leans a little into her walk, easing in and out.
                 lean = Mathf.MoveTowards(lean, walking ? (facingRight ? -WalkLean : WalkLean) : 0f, Time.deltaTime * 30f);
