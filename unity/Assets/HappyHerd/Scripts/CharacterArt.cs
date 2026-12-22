@@ -67,6 +67,43 @@ namespace HappyHerd
             return Sprite.Create(texture, new Rect(0, 0, w, h), pivot, sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
+        /// <summary>
+        /// Where her legs begin in the sow pictures, as a share of the picture's height from the bottom: below it a
+        /// walk frame's legs are put under any face (the pictures share one crop, so the bodies line up).
+        /// </summary>
+        public const float SowLegLine = 0.23f;
+
+        /// <summary>
+        /// <paramref name="top"/> with the legs of <paramref name="legs"/>: the two pictures blended over a narrow
+        /// band at <paramref name="line"/> (a share of the height from the bottom). Same size and pivot as
+        /// <paramref name="top"/>, and readable, so it can have an outline too. Null when either can't be read or
+        /// they are not the same size.
+        /// </summary>
+        public static Sprite WithLegs(Sprite top, Sprite legs, float line)
+        {
+            if (top == null || legs == null || !top.texture.isReadable || !legs.texture.isReadable) return null;
+            var a = top.textureRect; var b = legs.textureRect;
+            if ((int)a.width != (int)b.width || (int)a.height != (int)b.height) return null;
+            int w = (int)a.width, h = (int)a.height, band = Mathf.Max(2, h / 26);
+            var upper = top.texture.GetPixels((int)a.x, (int)a.y, w, h);
+            var lower = legs.texture.GetPixels((int)b.x, (int)b.y, w, h);
+            float seam = line * h;
+            for (int y = 0; y < h; y++)
+            {
+                // 0 at and above the band's top (her body and face), 1 below it (the walk frame's legs).
+                float t = Mathf.Clamp01((seam + band / 2f - y) / band);
+                if (t <= 0f) continue;
+                for (int x = 0; x < w; x++) upper[y * w + x] = Color.Lerp(upper[y * w + x], lower[y * w + x], t);
+            }
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels(upper);
+            texture.Apply(true, false);
+            return Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(top.pivot.x / w, top.pivot.y / h), top.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+
+        /// <summary>Which of two walk frames shows at this point of a step: they swap each time a foot comes down.</summary>
+        public static int WalkFrame(float step) => Mathf.Sin(step) >= 0f ? 0 : 1;
+
         /// <param name="sneaking">Walking in a dark place.</param>
         /// <param name="charging">Walking while the door can be broken.</param>
         public static Mood SowMood(bool oinking, bool threatened, bool pleased, bool tired, bool sneaking = false, bool charging = false) =>

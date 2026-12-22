@@ -48,6 +48,8 @@ namespace HappyHerd
         public static bool Swinging(float distance, float seconds) => distance < 80f && seconds * 2.5f % 1f < 0.55f;
 
         Sprite butcherRaised, lanternFarmer, spottedFarmer;
+        /// <summary>The two walk frames of the plain farmer and butcher; null without the pictures.</summary>
+        Sprite[] farmerSteps, butcherSteps;
         readonly List<Memorial> memorials = new();
         Sprite newborn, grown, lost, earTag;
         readonly Dictionary<Hunter, View> hunters = new();
@@ -66,6 +68,8 @@ namespace HappyHerd
             butcherRaised = CharacterArt.Load("butcher-raised", 70f, 21f);
             lanternFarmer = CharacterArt.Load("farmer-lantern", 66f, 21f);
             spottedFarmer = CharacterArt.Load("farmer-spotted", 66f, 21f);
+            farmerSteps = Steps("farmer", 66f);
+            butcherSteps = Steps("butcher", 70f);
             farmerPicture = drawnFarmer != null;
             butcherPicture = drawnButcher != null;
             farmer = drawnFarmer ?? HunterArt.Farmer(ppu);
@@ -166,6 +170,16 @@ namespace HappyHerd
             return hunters[hunter] = view;
         }
 
+        static Sprite[] Steps(string who, float height)
+        {
+            var steps = new[] { CharacterArt.Load(who + "-walk-1", height, 21f), CharacterArt.Load(who + "-walk-2", height, 21f) };
+            return steps[0] == null || steps[1] == null ? null : steps;
+        }
+
+        /// <summary>The walk frame for this point of his step, or the standing picture when he stands still.</summary>
+        static Sprite Stepping(Sprite standing, Sprite[] steps, float step) =>
+            steps == null || step <= 0f ? standing : steps[CharacterArt.WalkFrame(step)];
+
         static SpriteRenderer Child(Transform parent, string name, Sprite sprite, int order) =>
             HappyHerdGame.Make(name, sprite, order, parent).GetComponent<SpriteRenderer>();
 
@@ -213,7 +227,7 @@ namespace HappyHerd
             {
                 string picture = FarmerPicture(dark, f.state);
                 var drawn = picture == "farmer-spotted" ? spottedFarmer : picture == "farmer-lantern" ? lanternFarmer : null;
-                view.bodyRenderer.sprite = drawn ?? farmer;
+                view.bodyRenderer.sprite = drawn ?? (grabbing ? farmer : Stepping(farmer, farmerSteps, step));
                 // He points with the hand on the left of the picture, so it is turned the other way to point at her.
                 if (drawn != null && drawn == spottedFarmer) view.bodyRenderer.flipX = sow.x > f.position.x;
             }
@@ -240,8 +254,8 @@ namespace HappyHerd
 
             bool fleeing = b.state == HunterState.Fleeing;
             bool raised = butcherRaised != null && Swinging(Vector2.Distance(b.position, sow), Time.time);
-            view.bodyRenderer.sprite = fleeing ? fleeingButcher : raised ? butcherRaised : butcher;
             float step = butcherPicture ? Walk(view, b) : 0f;
+            view.bodyRenderer.sprite = fleeing ? fleeingButcher : raised ? butcherRaised : Stepping(butcher, butcherSteps, step);
             view.shadow.position = At(b.position + new Vector2(2, 16));
             view.body.position = At(b.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
             view.body.rotation = Quaternion.Euler(0, 0, (fleeing ? -0.3f * Mathf.Rad2Deg : 0f) + Mathf.Sin(step) * 8f);

@@ -25,6 +25,8 @@ namespace HappyHerd
         const float SowHeight = 58f;
         Sprite[] moods;   // by Mood; null when there are no sow pictures
         Sprite[] capeFrames;   // the super pig: cape level, up and down; null without the pictures
+        /// <summary>Her two walk frames' legs under each face, by mood then frame; null without the pictures.</summary>
+        Sprite[][] walkFrames;
         float flutter;
         float pleased, oinking;
         bool walking, facingRight;
@@ -113,6 +115,7 @@ namespace HappyHerd
             pinkPig = PlaceholderArt.Pig(r, ppu);
             moods = LoadMoods(r + 2f);
             capeFrames = LoadCapeFrames(r + 2f);
+            walkFrames = LoadWalking(moods, r + 2f);
             pig = Make("Pig", pinkPig, 30, transform);
             aura = Make("Super Aura", SuperArt.Aura(ppu), 28, transform);
             cape = Make("Cape", SuperArt.Cape(r, ppu), 29, transform);
@@ -125,6 +128,7 @@ namespace HappyHerd
             rim = Make("Rim", null, 29, pig).GetComponent<SpriteRenderer>();
             foreach (var set in new[] { moods, capeFrames })
                 if (set != null) foreach (var picture in set) RimFor(picture);
+            if (walkFrames != null) foreach (var frames in walkFrames) if (frames != null) foreach (var picture in frames) RimFor(picture);
             effects = new GameObject("Effects").AddComponent<Effects>();
             effects.transform.SetParent(transform, false);
             effects.Init(config.fieldSize);
@@ -600,6 +604,24 @@ namespace HappyHerd
             };
         }
 
+        /// <summary>The faces she can walk with (not sneaking or charging, which have their own legs).</summary>
+        static readonly Mood[] WalkingMoods = { Mood.Calm, Mood.Happy, Mood.Scared, Mood.Sleepy, Mood.Oink };
+
+        static Sprite[][] LoadWalking(Sprite[] moods, float feet)
+        {
+            if (moods == null) return null;
+            var steps = new[] { CharacterArt.Load("sow-walk-1", SowHeight, feet), CharacterArt.Load("sow-walk-2", SowHeight, feet) };
+            if (steps[0] == null || steps[1] == null) return null;
+            var walking = new Sprite[moods.Length][];
+            foreach (var mood in WalkingMoods)
+            {
+                var face = moods[(int)mood];
+                var frames = new[] { CharacterArt.WithLegs(face, steps[0], CharacterArt.SowLegLine), CharacterArt.WithLegs(face, steps[1], CharacterArt.SowLegLine) };
+                if (frames[0] != null && frames[1] != null) walking[(int)mood] = frames;
+            }
+            return walking;
+        }
+
         static Sprite[] LoadCapeFrames(float feet)
         {
             var level = CharacterArt.Load("sow-super", SowHeight, feet);
@@ -628,6 +650,9 @@ namespace HappyHerd
             var mood = CharacterArt.SowMood(oinking > 0f, threatened, pleased > 0f || sim.Phase == Phase.Nirvana, tired,
                 sneaking: moving && sim.Place.dark, charging: moving && sim.BreakingOut);
             pigRenderer.sprite = moods[(int)mood];
+            // Walking, her legs step (the face stays); a foot comes down at the bottom of each bounce.
+            var steps = walkFrames != null && moving && hop > 0f ? walkFrames[(int)mood] : null;
+            if (steps != null) pigRenderer.sprite = steps[CharacterArt.WalkFrame(hop)];
             pigRenderer.flipX = facingRight;
         }
 

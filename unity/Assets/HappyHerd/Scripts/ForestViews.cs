@@ -47,6 +47,8 @@ namespace HappyHerd
         GameConfig config;
         float fieldSize;
         Sprite sitting, aiming, jay, jayCalling, scold, grazing, alert, dot, ring, deerShadow;
+        /// <summary>The deer bounding away: legs stretched, then tucked; null without the pictures.</summary>
+        Sprite[] bounding;
         readonly Dictionary<StandHunter, StandView> stands = new();
         readonly Dictionary<Deer, DeerView> herd = new();
         readonly Dictionary<Vector2Int, Sprite> cones = new();
@@ -75,6 +77,10 @@ namespace HappyHerd
             var drawnDeer = CharacterArt.Load("deer-graze", 32f, 14f);
             grazing = drawnDeer ?? ForestArt.Deer(false, ppu);
             alert = (drawnDeer != null ? CharacterArt.Load("deer-alert", 32f, 14f) : null) ?? ForestArt.Deer(true, ppu);
+            // The run pictures are drawn at the same scale as the standing ones, so she keeps her size as she bolts.
+            var leap = CharacterArt.Load("deer-run-1", 32f, 14f);
+            var tuck = CharacterArt.Load("deer-run-2", 32f, 14f);
+            if (drawnDeer != null && leap != null && tuck != null) bounding = new[] { leap, tuck };
             dot = ForestArt.AimDot(ppu);
             ring = ForestArt.Crosshair(ppu);
             deerShadow = PlaceholderArt.Shadow(15, 4, ppu);
@@ -269,6 +275,8 @@ namespace HappyHerd
                 view.step = CharacterArt.Step(view.step, moved.magnitude, Time.deltaTime);
                 bool up = d.state != DeerState.Grazing || moved.magnitude > 0.6f;
                 view.body.sprite = up ? alert : grazing;
+                // Running, she leaps with her legs stretched at the top of each bound and tucks them as she lands.
+                if (d.state == DeerState.Running && bounding != null) view.body.sprite = bounding[Mathf.Sin(Time.time * 14f) > 0.3f ? 0 : 1];
                 if (d.state == DeerState.Alert) view.body.flipX = d.run.x > 0f;   // stamping, looking back at him
                 else if (Mathf.Abs(moved.x) > 0.05f) view.body.flipX = moved.x < 0f;
                 // Bounding when she runs.

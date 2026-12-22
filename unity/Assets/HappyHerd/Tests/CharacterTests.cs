@@ -230,6 +230,42 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void SheWalksWithAnyFaceOnHerWalkingLegs()
+        {
+            var calm = CharacterArt.Load("sow-calm", 51f, 16f);
+            foreach (var step in new[] { "sow-walk-1", "sow-walk-2" })
+            {
+                var legs = CharacterArt.Load(step, 51f, 16f);
+                Assert.IsNotNull(legs, step);
+                foreach (var face in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink" })
+                {
+                    var picture = CharacterArt.Load(face, 51f, 16f);
+                    var walking = CharacterArt.WithLegs(picture, legs, CharacterArt.SowLegLine);
+                    Assert.IsNotNull(walking, face + " on " + step);
+                    Assert.AreEqual(picture.bounds.size, walking.bounds.size, face + " keeps its size");
+                    Assert.AreEqual(picture.bounds.center, walking.bounds.center, face + " stays in place");
+                    Assert.IsNotNull(CharacterArt.Rim(walking, 1.6f, Color.white), "and gets an outline");
+                }
+            }
+            Assert.IsNull(CharacterArt.WithLegs(calm, CharacterArt.Load("farmer", 51f, 16f), CharacterArt.SowLegLine), "pictures of other sizes don't mix");
+            Assert.AreNotEqual(CharacterArt.WalkFrame(0.5f), CharacterArt.WalkFrame(0.5f + Mathf.PI), "the feet take turns");
+        }
+
+        [Test]
+        public void TheFarmerTheButcherAndTheDeerHaveStepsOnOneCrop()
+        {
+            foreach (var who in new[] { "farmer", "butcher", "deer-run" })
+            {
+                var first = CharacterArt.Load(who == "deer-run" ? "deer-run-1" : who + "-walk-1", 60f, 20f);
+                var second = CharacterArt.Load(who == "deer-run" ? "deer-run-2" : who + "-walk-2", 60f, 20f);
+                Assert.IsNotNull(first, who);
+                Assert.IsNotNull(second, who);
+                Assert.AreEqual(first.bounds.size, second.bounds.size, who + " doesn't jump between steps");
+                if (who != "deer-run") Assert.AreEqual(CharacterArt.Load(who, 60f, 20f).bounds.size, first.bounds.size, who + " steps from where he stands");
+            }
+        }
+
+        [Test]
         public void BusyFloorsAreDimmedALittle()
         {
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();

@@ -50,3 +50,6 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 
 ## The Farm
 24. Done: **farm-floor**, **farm-tree** (apple tree), **farm-fence** (one stretch, turned for the sides) and **farm-mud**.
+
+## Walking
+25. Done: **sow-walk-1/2** (only her legs are used, under whichever face she has), **farmer-walk-1/2**, **butcher-walk-1/2** and **deer-run-1/2** (made with ChatGPT, as Gemini refused the second frame).
