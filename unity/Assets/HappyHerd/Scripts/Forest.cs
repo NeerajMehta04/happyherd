@@ -234,6 +234,7 @@ namespace HappyHerd
 
         void Shoot(StandHunter hunter)
         {
+            if (CalmLeft > 0f) { hunter.aim = 0f; return; }   // holding back after a rescue
             hunter.aim = 0f;
             hunter.reload = config.standReload;
             float damage = Level.damage * (1f - Perks[PerkKind.ThickSkin]);

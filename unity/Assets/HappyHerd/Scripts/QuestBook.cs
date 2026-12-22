@@ -26,6 +26,9 @@ namespace HappyHerd
         public PerkKind perk;
         public float perkAmount;
 
+        [Tooltip("What the visitor says as their task is done: what their deed will change.")]
+        public string thanks;
+
         [Header("Her breed")]
         [Tooltip("The real breed she is, shown in the journal.")]
         public string breed;
@@ -55,6 +58,12 @@ namespace HappyHerd
             foreach (var quest in quests) Breeds.Apply(quest, overwrite);
         }
 
+        /// <summary>Gives every visitor their default thank-you line, for a quest book saved before lines existed.</summary>
+        public void ApplyDefaultLines(bool overwrite = false)
+        {
+            foreach (var quest in quests) QuestCues.Apply(quest, overwrite);
+        }
+
         public void ApplyDefaultPerks()
         {
             foreach (var quest in quests)
@@ -79,6 +88,7 @@ namespace HappyHerd
                 if (PerkTotals.Defaults.TryGetValue(quest.id, out var perk))
                     (quest.perk, quest.perkAmount) = perk;
                 Breeds.Apply(quest);
+                QuestCues.Apply(quest);
             }
             return quests;
         }

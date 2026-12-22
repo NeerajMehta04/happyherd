@@ -4,7 +4,11 @@ using UnityEngine.Rendering;
 
 namespace HappyHerd
 {
-    /// <summary>Draws the visitor, their progress rings and the orbs.</summary>
+    /// <summary>
+    /// Draws the visitor, their progress rings and the orbs, and the cues that show their task: an icon in a bubble over
+    /// their head, a circle on the ground for how close she must come (lit while she is inside), a red ring in their
+    /// last seconds, and an arrow beside her pointing to them when they are far.
+    /// </summary>
     public class QuestViews : MonoBehaviour
     {
         static readonly string[] OrbColors = { "#FFD166", "#34D399", "#A78BFA" };
@@ -20,10 +24,24 @@ namespace HappyHerd
         readonly List<SpriteRenderer> orbs = new();
         Sprite shadow;
         float fieldSize;
+        GameConfig config;
+        Transform bubble, reach, pointer;
+        SpriteRenderer reachRenderer, pointerRenderer;
+        float shownFor;   // seconds the bubble has shown, for its pop
 
-        public void Init(float size)
+        /// <summary>The cues are drawn over the darkness and the night, so they can always be read.</summary>
+        const int CueOrder = 52;
+
+        /// <summary>The gold of the cues (the super pig's gold).</summary>
+        static readonly Color CueGold = new Color(1f, 0.85f, 0.35f);
+
+        public void Init(float size, GameConfig gameConfig = null)
         {
             fieldSize = size;
+            config = gameConfig;
+            pointer = HappyHerdGame.Make("Pointer", PointerSprite(), CueOrder, transform);
+            pointerRenderer = pointer.GetComponent<SpriteRenderer>();
+            pointerRenderer.enabled = false;
             shadow = PlaceholderArt.Shadow(10, 4, HappyHerdGame.PixelsPerUnit);
             for (int i = 0; i < 3; i++)
             {
@@ -31,6 +49,27 @@ namespace HappyHerd
                 orbs.Add(orb.GetComponent<SpriteRenderer>());
                 orbs[i].enabled = false;
             }
+        }
+
+        /// <summary>A gold arrowhead pointing right, outlined.</summary>
+        static Sprite PointerSprite()
+        {
+            var p = new Painter(new Rect(-10, -10, 20, 20));
+            p.Outlined(PlaceholderArt.Ink, 2f, () => p.Polygon(CueGold, new Vector2(8, 0), new Vector2(-6, -7), new Vector2(-2, 0), new Vector2(-6, 7)));
+            return p.ToSprite(HappyHerdGame.PixelsPerUnit);
+        }
+
+        /// <summary>A dashed circle on the ground, <paramref name="radius"/> px, white so it can be tinted; not filled, which would haze the field.</summary>
+        static Sprite ReachSprite(float radius)
+        {
+            var p = new Painter(new Rect(-radius - 3, -radius - 3, radius * 2 + 6, radius * 2 + 6));
+            int dashes = Mathf.Max(12, Mathf.RoundToInt(radius / 6f));
+            for (int i = 0; i < dashes; i++)
+            {
+                float a = i * Mathf.PI * 2f / dashes;
+                p.Arc(0, 0, radius, 2.5f, a, a + Mathf.PI / dashes, Color.white);
+            }
+            return p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
 
         static Sprite OrbSprite(Color color)
@@ -97,13 +136,16 @@ namespace HappyHerd
             if (visitorRoot != null) Destroy(visitorRoot);
             visitorRoot = null;
             shown = null;
+            DropCues();
             foreach (var orb in orbs) orb.enabled = false;
+            if (pointerRenderer != null) pointerRenderer.enabled = false;
         }
 
         public void Sync(HerdSim sim)
         {
             sow = sim.PlayerPosition;
             SyncVisitor(sim.Visitor);
+            SyncCues(sim);
             for (int i = 0; i < orbs.Count; i++)
             {
                 orbs[i].enabled = i < sim.Orbs.Count && !sim.Orbs[i].collected;
@@ -119,6 +161,7 @@ namespace HappyHerd
             {
                 if (visitorRoot != null) Destroy(visitorRoot);
                 visitorRoot = null;
+                DropCues();
                 shown = v;
                 if (v != null) Build(v);
             }
@@ -140,7 +183,10 @@ namespace HappyHerd
             if (picture != null) picture.flipX = v.Arrived ? sow.x < v.position.x : v.target.x < v.position.x;
 
             timer.enabled = waiting && v.Arrived && !alive;
-            if (timer.enabled) timer.sprite = HunterArt.Ring(22, v.timer / v.duration, Painter.Hex("#FFD166"), ppu);
+            // In their last seconds the ring turns red and beats.
+            bool warn = timer.enabled && v.timer <= WarnSeconds;
+            if (timer.enabled) timer.sprite = HunterArt.Ring(22, v.timer / v.duration, Painter.Hex(warn ? "#EF4444" : "#FFD166"), ppu);
+            timer.transform.localScale = Vector3.one * (picture != null ? 1.35f : 1f) * (warn ? 1f + 0.06f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 1f);
 
             float fraction = 0f;
             string color = "#34D399";
@@ -149,6 +195,65 @@ namespace HappyHerd
             else if (action == QuestAction.Survive) { fraction = v.surviveTime / v.quest.seconds; color = "#A78BFA"; }
             progress.enabled = waiting && v.Arrived && fraction > 0f;
             if (progress.enabled) progress.sprite = HunterArt.Ring(22, fraction, Painter.Hex(color), ppu);
+        }
+
+        void DropCues()
+        {
+            if (bubble != null) Destroy(bubble.gameObject);
+            if (reach != null) Destroy(reach.gameObject);
+            bubble = reach = null;
+        }
+
+        float WarnSeconds => config != null ? config.questWarnSeconds : 5f;
+
+        /// <summary>The bubble over the visitor, the circle on the ground and the arrow beside her.</summary>
+        void SyncCues(HerdSim sim)
+        {
+            var v = sim.Visitor;
+            bool waiting = v != null && !v.leaving && visitorRoot != null;
+            float ppu = HappyHerdGame.PixelsPerUnit;
+
+            if (bubble != null)
+            {
+                bool show = waiting && v.Arrived;
+                bubble.gameObject.SetActive(show);
+                if (show)
+                {
+                    shownFor += Time.deltaTime;
+                    float pop = shownFor < 0.25f ? 0.6f + 0.6f * Mathf.Sin(shownFor / 0.25f * Mathf.PI * 0.5f) : 1f;
+                    float bob = Mathf.Sin(Time.time * 2.6f) * 1.5f;
+                    bubble.position = HappyHerdGame.ToWorld(v.position - new Vector2(0, LabelHeight(v.quest.id) + 30f + bob), fieldSize);
+                    bubble.localScale = Vector3.one * pop;
+                }
+                else shownFor = 0f;
+            }
+
+            if (reach != null)
+            {
+                bool show = waiting && v.Arrived;
+                reachRenderer.enabled = show;
+                if (show)
+                {
+                    reach.position = HappyHerdGame.ToWorld(v.position, fieldSize);
+                    bool inside = sim.InReach;
+                    float a = inside ? 0.85f + 0.15f * Mathf.Sin(Time.time * 5f) : 0.45f;
+                    reachRenderer.color = new Color(CueGold.r, CueGold.g, CueGold.b, a);
+                }
+            }
+
+            // Far away (or out of sight in the dark): a small arrow beside her points the way.
+            float far = config != null ? config.pointerDistance : 140f;
+            var toVisitor = waiting ? v.position - sow : Vector2.zero;
+            pointerRenderer.enabled = waiting && toVisitor.magnitude > far;
+            if (pointerRenderer.enabled)
+            {
+                var dir = toVisitor.normalized;
+                float pulse = 1f + 0.1f * Mathf.Sin(Time.time * 5f);
+                pointer.position = HappyHerdGame.ToWorld(sow + dir * (34f + 3f * Mathf.Sin(Time.time * 5f)), fieldSize);
+                // Field y points down; the world's up.
+                pointer.rotation = Quaternion.Euler(0, 0, -Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                pointer.localScale = Vector3.one * pulse;
+            }
         }
 
         void Build(Visitor v)
@@ -171,6 +276,21 @@ namespace HappyHerd
             // The rings go around a taller picture.
             if (drawn != null) timer.transform.localScale = progress.transform.localScale = Vector3.one * 1.35f;
             parts = new[] { ground.GetComponent<SpriteRenderer>(), body.GetComponent<SpriteRenderer>() };
+
+            // The task's icon in a bubble over their head.
+            bubble = HappyHerdGame.Make("Cue Bubble", QuestCues.Bubble(), CueOrder + 1, transform);
+            HappyHerdGame.Make("Cue Icon", QuestCues.Icon(v.quest.action), CueOrder + 2, bubble).localPosition = new Vector3(0, 0.5f / HappyHerdGame.PixelsPerUnit, 0);
+            shownFor = 0f;
+            // How close she must come: a dashed circle, cut to the field.
+            float radius = HerdSim.Reach(v.quest.action);
+            reach = null;
+            if (radius > 0f)
+            {
+                reach = HappyHerdGame.Make("Reach", ReachSprite(radius), CueOrder - 4, transform);
+                reachRenderer = reach.GetComponent<SpriteRenderer>();
+                reachRenderer.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+                reachRenderer.enabled = false;
+            }
         }
     }
 }

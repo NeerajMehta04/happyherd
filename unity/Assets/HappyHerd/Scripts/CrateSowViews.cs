@@ -10,6 +10,9 @@ namespace HappyHerd
     /// </summary>
     public class CrateSowViews : MonoBehaviour
     {
+        /// <summary>A pig just freed whose gate stays shut until her Freedom Moment's release.</summary>
+        public Quest Holding { get; set; }
+
         /// <summary>The picture is this much wider than the crate's squares, so she and her piglets can be seen.</summary>
         public const float Oversize = 1.3f;
         /// <summary>Where the crate's middle is across the picture: the open gate swings out past its left end.</summary>
@@ -46,7 +49,8 @@ namespace HappyHerd
             for (int i = 0; i < shown.Count; i++)
             {
                 var s = shown[i];
-                bool free = sim.IsFree(s.sow);
+                // During a Freedom Moment her gate waits for the release.
+                bool free = sim.IsFree(s.sow) && (Holding == null || s.sow.quest != Holding);
                 if (free && !s.free) s.pop = 0f;   // her gate has just swung open
                 s.free = free;
                 s.pop = Mathf.Min(1f, s.pop + Time.deltaTime / PopSeconds);

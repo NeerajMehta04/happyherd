@@ -341,6 +341,30 @@ namespace HappyHerd
         [Tooltip("A new friend cannot be met for this long, so she does not trigger it the moment she appears.")]
         public float friendGraceSeconds = 1.2f;
 
+        [Header("Quest cues: how a visitor shows what to do")]
+        [Tooltip("Seconds after a visitor arrives before their wait starts: the world slows and their task is shown.")]
+        public float questIntroSeconds = 1.5f;
+        [Tooltip("How fast the world runs during that arrival moment (1 is normal).")]
+        public float questIntroTimeScale = 0.35f;
+        [Tooltip("Extra seconds of waiting the first time each kind of task is met, to learn it.")]
+        public float firstTimeBonus = 10f;
+        [Tooltip("A visitor who asks her to dodge hunters waits for that long plus these spare seconds.")]
+        public float surviveSpareSeconds = 10f;
+        [Tooltip("In a visitor's last seconds their ring turns red.")]
+        public float questWarnSeconds = 5f;
+        [Tooltip("An arrow beside the sow points to the visitor when they are further than this (px).")]
+        public float pointerDistance = 140f;
+
+        [Header("The Freedom Moment: when a pig is freed")]
+        [Tooltip("Seconds of the deed: the world stops, the visitor's tool flashes and they say their line.")]
+        public float momentDeedSeconds = 2f;
+        [Tooltip("Seconds of the release: her crate opens and she steps out, her name and breed shown.")]
+        public float momentReleaseSeconds = 2f;
+        [Tooltip("Seconds of the storybook card: her story, her gift and how many are free.")]
+        public float momentMeaningSeconds = 4f;
+        [Tooltip("Seconds the hunters hold back afterwards, so watching never costs her.")]
+        public float momentCalmSeconds = 3f;
+
         [Header("Seasons")]
         [Tooltip("Days in each season (a day is Day Length seconds).")]
         public float seasonDays = 2f;

@@ -28,6 +28,8 @@ namespace HappyHerd
         public int lastPlace;
         public float lastAge;
         public LifeEnd lastEnd;
+        /// <summary>The kinds of task met so far (the first meeting of each waits longer).</summary>
+        public List<string> seenActions = new List<string>();
     }
 
     public class Visitor
@@ -39,6 +41,10 @@ namespace HappyHerd
         public bool Arrived => (target - position).sqrMagnitude < 1f;
         public float timer;
         public float duration = 15f;
+        /// <summary>Seconds since they arrived, during the arrival moment (the wait starts after it).</summary>
+        public float intro;
+        /// <summary>The first time this kind of task is met: they wait longer.</summary>
+        public bool firstTime;
         public float holdTime, surviveTime, age, leavingTime;
         public bool leaving, wasHit, blastUsed;
         public int nextOrb = 1;
@@ -152,8 +158,15 @@ namespace HappyHerd
         /// <param name="waitAt">Where they walk to and wait; where they appear when left out.</param>
         public Visitor Visit(Quest quest, Vector2 position, Vector2? waitAt = null)
         {
-            float wait = 15f * (1f + Perks[PerkKind.Patience]);
-            Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
+            float wait = 15f;
+            // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
+            if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
+            wait *= 1f + Perks[PerkKind.Patience];
+            // The first time each kind of task turns up, there is time to learn it.
+            string kind = quest.action.ToString();
+            bool firstTime = !Progress.seenActions.Contains(kind) && quest.action != QuestAction.Alive;
+            if (firstTime) { wait += config.firstTimeBonus; Progress.seenActions.Add(kind); }
+            Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait, firstTime = firstTime };
             // The orbs and the golden food lie round where they will wait.
             position = Visitor.target;
             orbs.Clear();
@@ -171,16 +184,36 @@ namespace HappyHerd
                 AddFood(new Food { position = Inside(at, 10f), type = FoodType.Golden });
             }
             VisitorArrived?.Invoke(Visitor);
-            Message?.Invoke($"{quest.label} appeared! {quest.hint}", 5f);
+            Message?.Invoke($"{quest.label} is here!", 3f);
             return Visitor;
         }
 
         bool Waiting => Visitor != null && !Visitor.leaving;
+
+        /// <summary>A visitor has just arrived: the world slows while their task is shown, and their wait has not begun.</summary>
+        public bool Introducing => Waiting && Visitor.Arrived && Visitor.intro < config.questIntroSeconds;
+
+        /// <summary>How close she must be for a task that needs her near (px); 0 for the rest.</summary>
+        public static float Reach(QuestAction action) => action switch
+        {
+            QuestAction.Approach or QuestAction.ApproachButcher => 65f,
+            QuestAction.Blast => 170f,
+            QuestAction.EatNear => 160f,
+            QuestAction.Spin => 90f,
+            _ => 0f,
+        };
+
+        public float QuestIntroSeconds => config.questIntroSeconds;
+        public float QuestWarnSeconds => config.questWarnSeconds;
+        public float FirstTimeBonus => config.firstTimeBonus;
+
+        /// <summary>She is close enough to the waiting visitor for their task.</summary>
+        public bool InReach => Waiting && Reach(Visitor.quest.action) > 0f && DistanceTo(Visitor) < Reach(Visitor.quest.action);
         float DistanceTo(Visitor visitor) => Vector2.Distance(PlayerPosition, visitor.position);
 
         void CheckSpin(Vector2 direction)
         {
-            if (!Waiting || Visitor.quest.action != QuestAction.Spin || DistanceTo(Visitor) >= 90f) return;
+            if (!Waiting || Visitor.quest.action != QuestAction.Spin || DistanceTo(Visitor) >= Reach(QuestAction.Spin)) return;
             if (direction.x < 0f) Visitor.spins.Add(0);
             if (direction.x > 0f) Visitor.spins.Add(1);
             if (direction.y < 0f) Visitor.spins.Add(2);
@@ -210,7 +243,7 @@ namespace HappyHerd
                     ? v.target
                     : Map.Slide(v.position, v.position + Map.Toward(v.position, v.target) * step, Body);
             }
-            else v.timer -= dt;
+            else if (v.intro >= config.questIntroSeconds) v.timer -= dt;
             if (v.timer <= 0f)
             {
                 foreach (var planned in lifeQuests)
@@ -224,7 +257,7 @@ namespace HappyHerd
                 case QuestAction.Approach:
                 case QuestAction.ApproachButcher:
                     if (v.blastUsed) { Fail(); return; }
-                    if (DistanceTo(v) < 65f)
+                    if (DistanceTo(v) < Reach(v.quest.action))
                     {
                         v.holdTime += dt;
                         if (v.holdTime >= v.quest.seconds) Succeed();
@@ -290,13 +323,13 @@ namespace HappyHerd
             if (!Waiting) return;
             Visitor.leaving = true;
             orbs.Clear();
-            Message?.Invoke("They couldn't wait - but will return another life...", 3f);
+            Message?.Invoke("They couldn't wait - they'll come back next life.", 3f);
         }
 
         void QuestBlast()
         {
             if (!Waiting) return;
-            if (Visitor.quest.action == QuestAction.Blast && DistanceTo(Visitor) < 170f) Succeed();
+            if (Visitor.quest.action == QuestAction.Blast && DistanceTo(Visitor) < Reach(QuestAction.Blast)) Succeed();
             else if (Visitor.quest.action == QuestAction.ApproachButcher) { Visitor.blastUsed = true; Fail(); }
         }
 
@@ -304,7 +337,7 @@ namespace HappyHerd
         {
             if (!Waiting) return;
             var action = Visitor.quest.action;
-            if (action == QuestAction.EatNear && Vector2.Distance(food.position, Visitor.position) < 160f) Succeed();
+            if (action == QuestAction.EatNear && Vector2.Distance(food.position, Visitor.position) < Reach(QuestAction.EatNear)) Succeed();
             if (action == QuestAction.EatGolden && food.type == FoodType.Golden) Succeed();
         }
 

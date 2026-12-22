@@ -16,6 +16,9 @@ namespace HappyHerd.Tests
         {
             config = ScriptableObject.CreateInstance<GameConfig>();
             config.hungerDrain = 0f;
+            // These tests time the tasks themselves; the arrival moment and the first-time time have their own tests.
+            config.questIntroSeconds = 0f;
+            config.firstTimeBonus = 0f;
             book = ScriptableObject.CreateInstance<QuestBook>();
             sim = New(new Progress());
         }
@@ -39,6 +42,87 @@ namespace HappyHerd.Tests
         Visitor Visit(string id, float distance) =>
             sim.Visit(Quest(id), sim.PlayerPosition + new Vector2(distance, 0));
         bool Done(string id) => sim.Progress.completedQuests.Contains(id);
+
+        [Test]
+        public void AVisitorsWaitStartsAfterTheirArrivalMomentWhileTheWorldSlows()
+        {
+            config.questIntroSeconds = 1.5f;
+            var v = Visit("child-bond", 300);
+            Assert.IsTrue(sim.Introducing, "they have just arrived");
+            float age = sim.Age;
+            Run(1f);
+            Assert.AreEqual(v.duration, v.timer, 0.001f, "the wait has not begun while their task is shown");
+            Assert.AreEqual(config.questIntroTimeScale, (sim.Age - age) / (1f / (config.daysPerYear * config.dayLength)), 0.05f, "the world runs slowly");
+            Run(1f);
+            Assert.IsFalse(sim.Introducing);
+            Assert.Less(v.timer, v.duration, "then the wait counts down");
+        }
+
+        [Test]
+        public void TheFirstMeetingOfEachKindOfTaskWaitsLonger()
+        {
+            config.firstTimeBonus = 10f;
+            var first = Visit("child-bond", 300);
+            Assert.IsTrue(first.firstTime);
+            Assert.AreEqual(25f, first.duration, 0.001f, "time to learn it");
+            var again = Visit("kind-vet", 300);   // another stay-close task
+            Assert.IsFalse(again.firstTime);
+            Assert.AreEqual(15f, again.duration, 0.001f, "the usual wait once it is known");
+            Assert.IsTrue(Visit("journalist", 300).firstTime, "a new kind of task is new again");
+            Assert.Contains("Approach", sim.Progress.seenActions, "it is remembered between lives");
+        }
+
+        [Test]
+        public void TheGroundCircleIsHowCloseTheTaskNeedsHer()
+        {
+            Assert.AreEqual(65f, HerdSim.Reach(QuestAction.Approach));
+            Assert.AreEqual(170f, HerdSim.Reach(QuestAction.Blast));
+            Assert.AreEqual(160f, HerdSim.Reach(QuestAction.EatNear));
+            Assert.AreEqual(90f, HerdSim.Reach(QuestAction.Spin));
+            Assert.AreEqual(0f, HerdSim.Reach(QuestAction.Survive), "dodging needs no circle");
+            Visit("journalist", 150);
+            Assert.IsTrue(sim.InReach, "inside the Oink circle");
+            Visit("journalist", 200);
+            Assert.IsFalse(sim.InReach);
+        }
+
+        [Test]
+        public void EveryVisitorShowsAShortCueAnIconAndSaysALine()
+        {
+            foreach (var quest in book.quests)
+            {
+                var verb = QuestCues.Verb(quest);
+                Assert.IsFalse(string.IsNullOrEmpty(verb), quest.id);
+                Assert.LessOrEqual(verb.Split(' ').Count(w => w != "-"), 5, quest.id + ": " + verb);
+                Assert.IsFalse(string.IsNullOrEmpty(quest.thanks), quest.id + " says something when it is done");
+                Assert.IsNotNull(QuestCues.Icon(quest.action), quest.id + " has an icon");
+            }
+        }
+
+        [Test]
+        public void TheFreedomMomentPlaysItsDeedReleaseAndMeaning()
+        {
+            Assert.AreEqual(2f, config.momentDeedSeconds);
+            Assert.AreEqual(2f, config.momentReleaseSeconds);
+            Assert.AreEqual(4f, config.momentMeaningSeconds);
+            Assert.AreEqual(FreedomMoment.Part.Deed, FreedomMoment.PartAt(0.5f, 2, 2, 4).part);
+            Assert.AreEqual(FreedomMoment.Part.Release, FreedomMoment.PartAt(2.5f, 2, 2, 4).part);
+            var meaning = FreedomMoment.PartAt(5f, 2, 2, 4);
+            Assert.AreEqual(FreedomMoment.Part.Meaning, meaning.part);
+            Assert.AreEqual(0.25f, meaning.through, 0.001f);
+            Assert.AreEqual(FreedomMoment.Part.None, FreedomMoment.PartAt(8.1f, 2, 2, 4).part, "then play goes on");
+        }
+
+        [Test]
+        public void AfterTheMomentTheHuntersHoldBack()
+        {
+            sim.Calm(3f);
+            Assert.AreEqual(3f, sim.CalmLeft, 0.001f);
+            Run(2f);
+            Assert.Greater(sim.CalmLeft, 0f);
+            Run(1.1f);
+            Assert.AreEqual(0f, sim.CalmLeft, "then the chase goes on");
+        }
 
         [Test]
         public void BookHasTwentyDifferentPigs()
@@ -196,6 +280,18 @@ namespace HappyHerd.Tests
             Run(0.1f);
             Assert.Less(visitor.surviveTime, 0.2f);
             Assert.IsFalse(Done("whistleblower"));
+        }
+
+        [Test]
+        public void EveryDodgeFitsInsideItsVisitorsWait()
+        {
+            foreach (var quest in book.quests.Where(q => q.action == QuestAction.Survive))
+            {
+                Visit(quest.id, 150);
+                Run(quest.seconds + 0.3f);
+                Assert.IsTrue(Done(quest.id), $"{quest.id}: {quest.seconds}s unhurt is enough");
+                Run(1.5f);
+            }
         }
 
         [Test]

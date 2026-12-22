@@ -20,6 +20,18 @@ namespace HappyHerd
         readonly Text[] orbLabels = new Text[3];
         float messageUntil, freedUntil;
         Text place;
+        Text cue;
+        int lastCaptive = -1;
+        float captivePunch;
+
+        /// <summary>The field's area of the interface, for things laid over the field.</summary>
+        public RectTransform Field => field;
+
+        /// <summary>Hides the messages while a Freedom Moment has the screen.</summary>
+        public bool Hush { get; set; }
+
+        /// <summary>Seconds the arrival banner stays after the arrival moment.</summary>
+        public const float CueLinger = 2.5f;
 
         public void Init(Action<Difficulty> chooseDifficulty, Action useBlast, Action togglePause,
             Action cycleSound)
@@ -120,6 +132,10 @@ namespace HappyHerd
 
         void BuildOverField()
         {
+            // The task, big, beside a visitor who has just arrived.
+            cue = UiKit.Label(field, 0, 0, 300, 52, "", 24, Color.white, TextAnchor.MiddleCenter, true);
+            cue.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
+            cue.gameObject.GetComponent<Outline>().effectDistance = new Vector2(2f, -2f);
             visitorName = UiKit.Label(field, 0, 0, 220, 20, "", 14, Color.white, TextAnchor.MiddleCenter, true);
             visitorName.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
             for (int i = 0; i < orbLabels.Length; i++)
@@ -209,14 +225,39 @@ namespace HappyHerd
             }
 
             farm.text = captive > 0 ? $"{captive} in captivity" : "The farm is a sanctuary!";
+            // One fewer in captivity: the count bumps.
+            if (lastCaptive >= 0 && captive != lastCaptive) captivePunch = 1f;
+            lastCaptive = captive;
+            captivePunch = Mathf.Max(0f, captivePunch - Time.deltaTime * 1.6f);
+            farm.rectTransform.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(captivePunch * Mathf.PI));
+            farm.color = Color.Lerp(UiKit.Accent, Painter.Hex("#2F9E44"), captivePunch);
             lives.text = $"Lives lived: {sim.Progress.livesLived}";
 
             var visitor = sim.Visitor;
             bool waiting = visitor != null && !visitor.leaving;
             cardStripe.color = waiting ? visitor.quest.cardColor : UiKit.Dim;
             cardName.text = waiting ? visitor.quest.label.ToUpperInvariant() : "NO VISITOR YET";
-            cardHint.text = waiting ? visitor.quest.hint : "Stay fed and stay safe. Someone may come to see you.";
+            cardHint.text = waiting ? $"<b>{QuestCues.Verb(visitor.quest)}</b>\n<size=12>{visitor.quest.hint}</size>"
+                : "Stay fed and stay safe. Someone may come to see you.";
             cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
+            cardTime.color = waiting && visitor.timer <= sim.QuestWarnSeconds ? Painter.Hex("#DC2626") : UiKit.Accent;
+
+            // The task, big, beside a visitor who has just arrived; on the first meeting, a word about the extra time.
+            float since = waiting && visitor.Arrived ? visitor.intro + (visitor.intro >= sim.QuestIntroSeconds ? visitor.duration - visitor.timer : 0f) : -1f;
+            cue.enabled = !Hush && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
+            if (cue.enabled)
+            {
+                cue.text = QuestCues.Verb(visitor.quest) + (visitor.firstTime ? $"\n<size=13>First time: +{Mathf.RoundToInt(sim.FirstTimeBonus)}s to learn it</size>" : "");
+                float pop = since < 0.25f ? 0.7f + 0.3f * Mathf.Sin(since / 0.25f * Mathf.PI * 0.5f) + 0.12f * Mathf.Sin(since / 0.25f * Mathf.PI) : 1f;
+                float fade = Mathf.Clamp01((sim.QuestIntroSeconds + CueLinger - since) / 0.4f);
+                cue.rectTransform.localScale = Vector3.one * pop;
+                cue.color = new Color(1f, 1f, 1f, fade);
+                // Above their bubble, or under their feet when there is no room; kept inside the field.
+                var at = visitor.position - new Vector2(0, QuestViews.LabelHeight(visitor.quest.id) + 76f);
+                if (at.y < 28f) at.y = visitor.position.y + 62f;
+                at.x = Mathf.Clamp(at.x, 150f * fieldSize / Mathf.Max(1f, field.sizeDelta.x), fieldSize - 150f * fieldSize / Mathf.Max(1f, field.sizeDelta.x));
+                PlaceOverField(cue, at, fieldSize);
+            }
 
             bool ready = sim.BlastCooldown <= 0f;
             if (sim.CrateStage == CrateStage.Nursing)
@@ -246,6 +287,9 @@ namespace HappyHerd
                 blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
                 blast.interactable = ready;
             }
+            // An Oink task and she is close enough: the Oink button calls for a press.
+            bool callOink = waiting && visitor.quest.action == QuestAction.Blast && sim.InReach && blast.interactable;
+            blast.transform.localScale = Vector3.one * (callOink ? 1f + 0.09f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f);
 
             // Each taken baby's stage on the way to market, under its timer.
             while (babyLabels.Count < sim.TakenBabies.Count)
@@ -271,7 +315,7 @@ namespace HappyHerd
             }
             for (int i = 0; i < friendLabels.Count; i++)
             {
-                friendLabels[i].enabled = i < sim.Friends.Count;
+                friendLabels[i].enabled = !Hush && i < sim.Friends.Count;
                 if (!friendLabels[i].enabled) continue;
                 friendLabels[i].text = sim.Friends[i].name;
                 PlaceOverField(friendLabels[i], sim.Friends[i].position + new Vector2(0, 30), fieldSize);
@@ -285,8 +329,8 @@ namespace HappyHerd
             mood.text = Mathf.RoundToInt(sim.Happy).ToString();
             taken.text = sim.BabiesTaken.ToString();
 
-            messageBox.gameObject.SetActive(Time.time < messageUntil);
-            freedBox.gameObject.SetActive(Time.time < freedUntil);
+            messageBox.gameObject.SetActive(!Hush && Time.time < messageUntil);
+            freedBox.gameObject.SetActive(!Hush && Time.time < freedUntil);
             paused.enabled = isPaused;
 
             visitorName.text = waiting ? visitor.quest.label : "";
@@ -300,6 +344,9 @@ namespace HappyHerd
 
         static string WithMaximum(float value, float max) =>
             max < 100f ? $"{Mathf.RoundToInt(value)}/{Mathf.RoundToInt(max)}" : Mathf.RoundToInt(value).ToString();
+
+        /// <summary>A point on the field (px, y down) in the field area's own units.</summary>
+        public Vector2 FieldToUi(Vector2 position, float fieldSize) => position * (field.sizeDelta.x / fieldSize);
 
         void PlaceOverField(Text label, Vector2 position, float fieldSize)
         {

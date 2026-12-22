@@ -67,6 +67,7 @@ namespace HappyHerd
         bool lifeOver, pressOnUi;
         QuestViews questViews;
         CrateSowViews crateSows;
+        FreedomMoment moment;
         Sprite golden, goldenGlow;
         /// <summary>The light outline behind her, one per picture of her, made once.</summary>
         SpriteRenderer rim;
@@ -86,6 +87,7 @@ namespace HappyHerd
             if (config == null) config = ScriptableObject.CreateInstance<GameConfig>();
             if (questBook == null) questBook = ScriptableObject.CreateInstance<QuestBook>();
             questBook.ApplyDefaultBreeds();
+            questBook.ApplyDefaultLines();
             PigCoats.Use(questBook);
             view = Camera.main;
             view.orthographic = true;
@@ -150,9 +152,15 @@ namespace HappyHerd
             golden = FoodArt.Drawn("golden", config.foodRadius, ppu);
             if (golden != null) goldenGlow = FoodArt.Glow(config.foodRadius, ppu);
             else golden = PlaceholderArt.Golden(config.foodRadius, ppu);
+            // Things on the ground that may reach past the field (a visitor's circle, the spotlight) are cut to it.
+            var square = Texture2D.whiteTexture;
+            var mask = new GameObject("Field Mask").AddComponent<SpriteMask>();
+            mask.transform.SetParent(transform, false);
+            mask.transform.localScale = Vector3.one * (config.fieldSize / ppu);
+            mask.sprite = Sprite.Create(square, new Rect(0, 0, square.width, square.height), new Vector2(0.5f, 0.5f), square.width);
             questViews = new GameObject("Quests").AddComponent<QuestViews>();
             questViews.transform.SetParent(transform, false);
-            questViews.Init(config.fieldSize);
+            questViews.Init(config.fieldSize, config);
             crateSows = new GameObject("Crated Sows").AddComponent<CrateSowViews>();
             crateSows.transform.SetParent(transform, false);
             crateSows.Init(config.fieldSize);
@@ -167,6 +175,11 @@ namespace HappyHerd
             voice.transform.SetParent(transform, false);
             progress = ProgressStore.Load();
             BuildInterface();
+            moment = new GameObject("Freedom Moment").AddComponent<FreedomMoment>();
+            moment.transform.SetParent(transform, false);
+            moment.Init(config, hud, transform);
+            moment.PartStarted += OnMomentPart;
+            moment.Ended += () => sim.Calm(config.momentCalmSeconds);
 
             night = MakeOverlay("Night", 50);
             seasonView = new GameObject("Seasons").AddComponent<SeasonView>();
@@ -194,6 +207,8 @@ namespace HappyHerd
         public void StartLife()
         {
             ClearFoodViews();
+            moment.Stop();
+            crateSows.Holding = null;
             veilTime = -1f;
             paused = lifeOver = false;
             hop = 0f;
@@ -218,11 +233,28 @@ namespace HappyHerd
             sim.PigFreed += pig =>
             {
                 var quest = questBook.quests.Find(q => q.pigName == pig.name);
-                hud.ShowFreed(pig, quest != null && quest.perk != PerkKind.None
-                    ? "Helps you next life: " + PerkTotals.Describe(quest) : "");
-                voice.Play(Call.Reunion);
+                string gift = quest != null && quest.perk != PerkKind.None ? "From your next life: " + PerkTotals.Describe(quest) : "";
                 ProgressStore.Save(progress);
-                if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), 3.5f);
+                float trueEnd = 3.5f;
+                if (quest != null && sim.Getaway == null && sim.Visitor != null)
+                {
+                    // The Freedom Moment: the world stands still while it plays.
+                    var crate = sim.CrateOf(quest);
+                    var herd = new List<Color>();
+                    foreach (var q in questBook.quests)
+                        herd.Add(progress.freedPigs.Exists(p => p.name == q.pigName) ? q.coat : Color.clear);
+                    crateSows.Holding = crate != null ? quest : null;
+                    moment.Begin(pig, quest, sim.Visitor.position, crate != null ? crate.gate : sim.Visitor.position,
+                        progress.freedPigs.Count, herd, questBook.quests.IndexOf(quest), gift);
+                    trueEnd = config.momentDeedSeconds + config.momentReleaseSeconds + config.momentMeaningSeconds + 0.5f;
+                }
+                else
+                {
+                    // On the road there is no stopping: a card at the side.
+                    hud.ShowFreed(pig, gift);
+                    voice.Play(Call.Reunion);
+                }
+                if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), trueEnd);
             };
             sim.QuestCompleted += visitor =>
             {
@@ -346,10 +378,47 @@ namespace HappyHerd
             lastPosition = sim.PlayerPosition;
             int friends = progress.freedPigs.Count;
             string born = $"Born in the {sim.Place.name}. ";
+            string gifts = GiftsFromLastLife();
             hud.Say(born + (friends > 0
                 ? $"Live {config.lifespanYears} years to reach the {Journey.End}! {friends} freed friend{(friends > 1 ? "s are" : " is")} helping you."
-                : $"Live {config.lifespanYears} years to reach the {Journey.End}! Help every visitor you meet."), 5f);
+                : $"Live {config.lifespanYears} years to reach the {Journey.End}! Help every visitor you meet.")
+                + (gifts.Length > 0 ? "\n<size=13><color=#2F7D32>" + gifts + "</color></size>" : ""), gifts.Length > 0 ? 7f : 5f);
             Sync();
+        }
+
+        /// <summary>The gifts of the pigs freed in the life just ended, named, so what she did links to what she gets.</summary>
+        string GiftsFromLastLife()
+        {
+            var parts = new List<string>();
+            foreach (var pig in progress.freedPigs)
+            {
+                if (pig.life != progress.livesLived) continue;
+                var quest = questBook.quests.Find(q => q.pigName == pig.name);
+                if (quest != null && quest.perk != PerkKind.None) parts.Add($"{pig.name}'s gift: {PerkTotals.Describe(quest)}");
+            }
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>Each part of a Freedom Moment brings its own sparkle and sound.</summary>
+        void OnMomentPart(FreedomMoment.Part part)
+        {
+            if (part == FreedomMoment.Part.Deed)
+            {
+                // The visitor's deed flashes out from them.
+                effects.Wave(moment.VisitorAt, true);
+                effects.Burst(moment.VisitorAt, Painter.Hex("#FFD166"), 14, Shape.Sparkle);
+            }
+            else if (part == FreedomMoment.Part.Release)
+            {
+                // Her gate swings open and she steps out.
+                crateSows.Holding = null;
+                voice.Play(Call.Reunion);
+                effects.Burst(moment.FreedAt, moment.Quest.cardColor, 10, Shape.Heart);
+                effects.Burst(moment.FreedAt, Painter.Hex("#FFD166"), 14, Shape.Sparkle);
+                effects.Burst(moment.FreedAt, Color.white, 8);
+            }
+            else if (part == FreedomMoment.Part.Meaning)
+                effects.Burst(moment.FreedAt, Painter.Hex("#FFD166"), 6, Shape.Sparkle);
         }
 
         static string FoodColour(FoodType type) =>
@@ -360,7 +429,17 @@ namespace HappyHerd
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             var keys = Keyboard.current;
-            if (sim.Phase == Phase.Playing)
+            if (moment.Active)
+            {
+                // The world stands still; only a newly freed pig steps out. A tap, click or Space skips on.
+                var pointer = Pointer.current;
+                bool skip = (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame))
+                    || (pointer != null && pointer.press.wasPressedThisFrame);
+                moment.Tick(dt, skip);
+                if (moment.Current >= FreedomMoment.Part.Release) sim.Celebrate(dt);
+                effects.Tick(dt);
+            }
+            else if (sim.Phase == Phase.Playing)
             {
                 if (keys != null && keys.pKey.wasPressedThisFrame) TogglePause();
                 if (!paused)
@@ -390,6 +469,7 @@ namespace HappyHerd
             questViews.Sync(sim);
             getawayView.Sync(sim, paused ? 0f : dt);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
+            hud.Hush = moment.Active;
             hud.Refresh(sim, difficulty, questBook.quests.Count - progress.freedPigs.Count, paused, config.fieldSize);
         }
 
@@ -412,7 +492,7 @@ namespace HappyHerd
             {
                 difficulty = level;
                 sim.Difficulty = level;
-            }, () => { if (!paused) sim.Blast(); }, TogglePause, () =>
+            }, () => { if (!paused && !moment.Active) sim.Blast(); }, TogglePause, () =>
             {
                 voice.Cycle();
                 hud.SetSound(voice.Mode);
@@ -424,12 +504,13 @@ namespace HappyHerd
 
         void TogglePause()
         {
-            if (sim.Phase == Phase.Playing) paused = !paused;
+            if (sim.Phase == Phase.Playing && !moment.Active) paused = !paused;
         }
 
         void EndOfLife()
         {
             lifeOver = true;
+            moment.Stop();
             ProgressStore.Save(progress);
             if (sim.Phase == Phase.Nirvana) screens.ShowSanctuary(sim, config, OpenJournal);
             else screens.ShowLifeEnded(sim, config, questBook.quests, OpenJournal);

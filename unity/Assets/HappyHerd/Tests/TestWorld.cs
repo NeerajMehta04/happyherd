@@ -12,6 +12,9 @@ namespace HappyHerd.Tests
         {
             var config = ScriptableObject.CreateInstance<GameConfig>();
             config.places = new[] { new PlaceSettings("Farm", 0f) };
+            // No arrival moment or first-meeting time: those have their own tests in QuestTests.
+            config.questIntroSeconds = 0f;
+            config.firstTimeBonus = 0f;
             return config;
         }
     }

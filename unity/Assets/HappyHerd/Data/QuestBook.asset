@@ -26,6 +26,7 @@ MonoBehaviour:
     pigStory: A child's bond began a lifetime of advocacy
     perk: 6
     perkAmount: 0.08
+    thanks: You're my friend now! I'll tell everyone.
     breed: Red Wattle
     breedNote: Red Wattles have a little tassel of skin, a wattle, on each side of the neck.
     coat: {r: 0.70980394, g: 0.33333334, b: 0.24705882, a: 1}
@@ -45,6 +46,7 @@ MonoBehaviour:
     pigStory: A viral photo reached millions of hearts
     perk: 5
     perkAmount: 0.05
+    thanks: Got the shot! Everyone will see how clever you are.
     breed: Berkshire
     breedNote: 'One of the oldest English breeds: black, with white feet, snout and tail tip.'
     coat: {r: 0.22745098, g: 0.22745098, b: 0.25882354, a: 1}
@@ -64,6 +66,7 @@ MonoBehaviour:
     pigStory: Undercover footage from a farrowing crate changed everything
     perk: 2
     perkAmount: 0.05
+    thanks: I filmed it all. The world will see these crates.
     breed: Gloucestershire Old Spots
     breedNote: 'Once called the orchard pig: they grazed under apple trees and ate the windfalls.'
     coat: {r: 0.9529412, g: 0.9137255, b: 0.8627451, a: 1}
@@ -83,6 +86,7 @@ MonoBehaviour:
     pigStory: A cognition paper changed how science saw pigs
     perk: 3
     perkAmount: 0.04
+    thanks: 'The data is clear: pigs think, feel and remember.'
     breed: Vietnamese Pot-bellied
     breedNote: Small and round, with a dipped back and a big belly.
     coat: {r: 0.43137255, g: 0.44705883, b: 0.5019608, a: 1}
@@ -102,6 +106,7 @@ MonoBehaviour:
     pigStory: Hidden-camera footage exposed factory conditions
     perk: 1
     perkAmount: 0.05
+    thanks: Front page tomorrow! Now people will know.
     breed: British Saddleback
     breedNote: Black with a white band over the shoulders and front legs. A rare breed.
     coat: {r: 0.22745098, g: 0.22745098, b: 0.25882354, a: 1}
@@ -121,6 +126,7 @@ MonoBehaviour:
     pigStory: A vet's refusal to dock tails sparked an industry debate
     perk: 7
     perkAmount: 0.04
+    thanks: No more cutting tails. I'll speak up for you.
     breed: Tamworth
     breedNote: 'The ginger pig: one of the oldest breeds, and good at finding food in woods.'
     coat: {r: 0.8509804, g: 0.50980395, b: 0.24705882, a: 1}
@@ -140,6 +146,7 @@ MonoBehaviour:
     pigStory: A chef's plant-based menu changed 10,000 meals
     perk: 5
     perkAmount: 0.05
+    thanks: My whole menu changes today!
     breed: Mangalica
     breedNote: Grows a thick curly coat, like a sheep's.
     coat: {r: 0.9137255, g: 0.827451, b: 0.627451, a: 1}
@@ -159,6 +166,7 @@ MonoBehaviour:
     pigStory: A documentary seen by 50 million revealed pigs feel grief
     perk: 6
     perkAmount: 0.08
+    thanks: That's the shot that will change minds!
     breed: Hereford
     breedNote: Red with a white face, like Hereford cattle.
     coat: {r: 0.65882355, g: 0.28627452, b: 0.18431373, a: 1}
@@ -178,6 +186,7 @@ MonoBehaviour:
     pigStory: Lab-grown meat startup launched after witnessing survival
     perk: 4
     perkAmount: 0.03
+    thanks: I'll fund sanctuaries with everything I have.
     breed: "G\xF6ttingen Minipig"
     breedNote: A small breed, about the size of a big dog.
     coat: {r: 0.9490196, g: 0.7882353, b: 0.65882355, a: 1}
@@ -197,6 +206,7 @@ MonoBehaviour:
     pigStory: A whistleblower's testimony led to the first criminal farm case
     perk: 9
     perkAmount: 0.05
+    thanks: That's the evidence. I'm taking it to court.
     breed: Duroc
     breedNote: Deep red, with ears that tip forward. Known for being calm and gentle.
     coat: {r: 0.5568628, g: 0.23137255, b: 0.14901961, a: 1}
@@ -216,6 +226,7 @@ MonoBehaviour:
     pigStory: A generation grew up learning pigs score higher than dogs in IQ tests
     perk: 8
     perkAmount: 0.06
+    thanks: My class will learn all about pigs like you.
     breed: Kunekune
     breedNote: 'From New Zealand: its name means fat and round. Loves to graze grass.'
     coat: {r: 0.9372549, g: 0.8666667, b: 0.74509805, a: 1}
@@ -235,6 +246,7 @@ MonoBehaviour:
     pigStory: Animal personhood lawsuit filed and won
     perk: 7
     perkAmount: 0.04
+    thanks: Case closed. The law is on your side now.
     breed: Ossabaw Island Hog
     breedNote: Lived wild on an island off Georgia, in America, for hundreds of years.
     coat: {r: 0.29411766, g: 0.27058825, b: 0.25490198, a: 1}
@@ -254,6 +266,7 @@ MonoBehaviour:
     pigStory: The ballot measure passed - gestation crates banned statewide
     perk: 8
     perkAmount: 0.06
+    thanks: We have the votes. Crates are on the ballot!
     breed: Large White
     breedNote: A big white pig with ears that stand up.
     coat: {r: 0.96862745, g: 0.9529412, b: 0.9254902, a: 1}
@@ -273,6 +286,7 @@ MonoBehaviour:
     pigStory: A sanctuary opened after one pig's story moved a nation
     perk: 3
     perkAmount: 0.04
+    thanks: There's a field waiting for you. I promise.
     breed: British Landrace
     breedNote: White and long, with ears that flop over its eyes.
     coat: {r: 0.9411765, g: 0.9098039, b: 0.8627451, a: 1}
@@ -292,6 +306,7 @@ MonoBehaviour:
     pigStory: An environmental lawsuit shut down the state's largest hog farm
     perk: 2
     perkAmount: 0.05
+    thanks: The river is protected. The farm must change.
     breed: Meishan
     breedNote: From China, with deep wrinkles and huge floppy ears.
     coat: {r: 0.3529412, g: 0.3529412, b: 0.38431373, a: 1}
@@ -311,6 +326,7 @@ MonoBehaviour:
     pigStory: Millions of children grew up knowing pigs have feelings
     perk: 6
     perkAmount: 0.08
+    thanks: I'll write a book about you, for every child.
     breed: Hampshire
     breedNote: Black with a white belt round its shoulders and front legs.
     coat: {r: 0.22745098, g: 0.22745098, b: 0.25882354, a: 1}
@@ -330,6 +346,7 @@ MonoBehaviour:
     pigStory: A retailer pledge to go crate-free shifted 10 million purchases
     perk: 5
     perkAmount: 0.05
+    thanks: Our company goes crate-free, starting now.
     breed: Poland China
     breedNote: Black with white markings on the face, feet and tail.
     coat: {r: 0.22745098, g: 0.22745098, b: 0.25882354, a: 1}
@@ -349,6 +366,7 @@ MonoBehaviour:
     pigStory: A national welfare law passed - first of its kind
     perk: 1
     perkAmount: 0.05
+    thanks: I'll vote for the new law. You have my word.
     breed: Guinea Hog
     breedNote: A small black pig once kept on farms in the American South.
     coat: {r: 0.18431373, g: 0.18431373, b: 0.20784314, a: 1}
@@ -368,6 +386,7 @@ MonoBehaviour:
     pigStory: A butcher who'd seen thousands - this one had a story
     perk: 7
     perkAmount: 0.04
+    thanks: I'm putting the cleaver down. For good.
     breed: Large Black
     breedNote: Britain's only all-black pig, with long ears over its eyes. A rare breed.
     coat: {r: 0.22745098, g: 0.22745098, b: 0.25882354, a: 1}
@@ -387,6 +406,7 @@ MonoBehaviour:
     pigStory: An international treaty signed as the world watched
     perk: 4
     perkAmount: 0.03
+    thanks: Your story is going around the world!
     breed: Chester White
     breedNote: A white breed from Chester County, Pennsylvania.
     coat: {r: 0.9607843, g: 0.9411765, b: 0.9019608, a: 1}

@@ -90,7 +90,10 @@ namespace HappyHerd
             if (Phase != Phase.Playing) return;
             if (Getaway != null) { StepGetaway(dt, direction); return; }   // on the road, the field waits
             float real = dt;
+            // A visitor has just arrived: the world slows while their task is shown.
+            if (Introducing) { Visitor.intro += real; dt *= config.questIntroTimeScale; }
             dt *= TimeScale;   // the world crawls while she nurses; the crate and the baby keep real time
+            CalmLeft = Mathf.Max(0f, CalmLeft - real);
             elapsed += dt;
             if (CrateStage == CrateStage.None) Move(dt, direction);
             else PlayerPosition = CratePosition;
@@ -107,13 +110,25 @@ namespace HappyHerd
             EatFood();
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
             UpdateQuests(dt, direction);
-            UpdateFarmers(dt);
+            if (CalmLeft <= 0f) UpdateFarmers(dt);   // after a rescue the hunters hold back a moment
             UpdateTakenBabies(real);
             UpdateCrate(real);
             UpdateFriends(dt);
             if (Life <= 0f) EndLife(Phase.GameOver, LifeEnd.Grief);   // only a lost piglet costs life here
             if (Phase != Phase.Playing) return;
-            UpdateButchers(dt);
+            if (CalmLeft <= 0f) UpdateButchers(dt);
+        }
+
+        /// <summary>Seconds the hunters still hold back after a Freedom Moment.</summary>
+        public float CalmLeft { get; private set; }
+
+        /// <summary>The hunters hold back for so many seconds: they don't move, grab, strike or shoot.</summary>
+        public void Calm(float seconds) => CalmLeft = Mathf.Max(CalmLeft, seconds);
+
+        /// <summary>While the world stands still for a Freedom Moment, a newly freed pig still steps out of her crate.</summary>
+        public void Celebrate(float dt)
+        {
+            foreach (var friend in friends) friend.age += dt;
         }
 
         public static string AgeLabel(float age)
