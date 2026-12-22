@@ -43,6 +43,11 @@ namespace HappyHerd
                     if (map.SolidAt(x, y)) solid.Add((new Vector2Int(x, y), map.At(x, y)));
 
             var wall = WallPicture.Load(place, c);
+            // The town's outer ring is drawn from town-wall when there is one, one strip of brick across its whole
+            // depth; its houses keep their roofs.
+            int ringDepth = blocks != null ? RingDepth(blocks) : 0;
+            var ringWall = wall != null && ringDepth > 0 ? WallPicture.Load(place, c * ringDepth) : null;
+            bool DrawnRing(Vector2Int s) => ringWall != null && blocks[s.x, s.y] == OuterRing;
             // Crates and the door with a drawn picture are left out here: they are drawn on top, as pieces.
             bool drawnCrate = Picture(place, "crate") != null, drawnDoor = Picture(place, "door") != null;
             solid.RemoveAll(s => (s.kind == MapGrid.Crate && drawnCrate) || (s.kind == MapGrid.Door && drawnDoor));
@@ -52,6 +57,18 @@ namespace HappyHerd
                 foreach (var (s, kind) in solid)
                 {
                     var square = new Rect(s.x * c, s.y * c, c, c);
+                    if (DrawnRing(s))
+                    {
+                        // Along the nearest edge of the field, from that edge inwards.
+                        int last = MapGrid.Squares - 1;
+                        int nearest = Mathf.Min(Mathf.Min(s.y, last - s.y), Mathf.Min(s.x, last - s.x));
+                        float depth = ringDepth * c;
+                        if (s.y == nearest) p.Picture(square, point => ringWall.At(point.x, point.y / depth));
+                        else if (last - s.y == nearest) p.Picture(square, point => ringWall.At(point.x, (fieldSize - point.y) / depth));
+                        else if (s.x == nearest) p.Picture(square, point => ringWall.At(point.y, point.x / depth));
+                        else p.Picture(square, point => ringWall.At(point.y, (fieldSize - point.x) / depth));
+                        continue;
+                    }
                     if (blocks != null && kind == MapGrid.Wall) { p.Rectangle(square.x, square.y, c, c, Roof(blocks, s)); continue; }
                     if (kind != MapGrid.Wall || wall == null) { p.Rectangle(square.x, square.y, c, c, Fill(kind, place.indoor)); continue; }
                     // Planks follow the wall: across for walls that run sideways, up and down for the others.
@@ -62,7 +79,7 @@ namespace HappyHerd
                 }
             });
             foreach (var (s, kind) in solid)
-                if (blocks != null && kind == MapGrid.Wall) House(p, map, s, c, blocks, drawnShops);
+                if (blocks != null && kind == MapGrid.Wall) { if (!DrawnRing(s)) House(p, map, s, c, blocks, drawnShops); }
                 else if (kind != MapGrid.Wall || wall == null) Detail(p, map, s, kind, c, place.indoor);
             if (Picture(place, "trough") == null)
                 foreach (var s in map.SquaresOf(MapGrid.Trough)) Trough(p, s.x * c, s.y * c, c);
@@ -118,6 +135,14 @@ namespace HappyHerd
         }
 
         const int OuterRing = 1000;
+
+        /// <summary>How many squares deep the town's outer ring is, from the middle of its top edge.</summary>
+        static int RingDepth(int[,] blocks)
+        {
+            int depth = 0, x = MapGrid.Squares / 2;
+            while (depth < MapGrid.Squares / 2 && blocks[x, depth] == OuterRing) depth++;
+            return depth;
+        }
         static readonly string[] Roofs = { "#C8553D", "#4F7CAC", "#D9A441", "#5E9E6E", "#9B6BB0", "#D9784A" };
 
         static Color Roof(int[,] blocks, Vector2Int s) =>

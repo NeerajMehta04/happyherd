@@ -11,7 +11,7 @@ namespace HappyHerd.EditorTools
         void OnPreprocessTexture()
         {
             bool character = assetPath.Contains("/Resources/Characters/"), place = assetPath.Contains("/Resources/Places/"),
-                effect = assetPath.Contains("/Resources/Effects/");
+                effect = assetPath.Contains("/Resources/Effects/") || assetPath.Contains("/Resources/Icons/");
             if (!character && !place && !effect) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;

@@ -59,3 +59,7 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 
 ## Effects
 27. Done: **effect-oink-wave** and **effect-swoosh** (on black), **effect-sparkle**, **effect-heart** and **effect-puff** (on green), all white so the game tints them.
+
+## The Town wall, the panel icons and the logo
+28. Done: **town-wall**, **icons-seasons** (blossom, sun, leaf, snowflake) and **icons-panel** (daisy, hourglass, ear tag), cut apart into `Resources/Icons`.
+29. Done: **logo** on one line, in the panel (the first came out on two lines and is kept as `logo-stacked`, for a title screen).

@@ -304,6 +304,29 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void ThePanelsHaveDrawnIcons()
+        {
+            foreach (var name in PanelIcons.Seasons) Assert.IsNotNull(PanelIcons.Load(name), name);
+            foreach (var name in new[] { "happy", "age", "tag" }) Assert.IsNotNull(PanelIcons.Load(name), name);
+            Assert.IsNotNull(PanelIcons.Apple(), "Hunger and Fed use the drawn apple");
+            Assert.IsNotNull(PanelIcons.Heart(), "Life uses the effect heart");
+            var logo = PanelIcons.Load("logo");
+            Assert.IsNotNull(logo, "logo");
+            Assert.LessOrEqual(36f * logo.rect.width / logo.rect.height, ScreenLayout.PanelWidth - 124f + 4f, "the logo fits beside the sound button");
+        }
+
+        [Test]
+        public void TheTownRingIsDrawnBrick()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            var town = config.Place(2);
+            Assert.IsNotNull(PlaceArt.Picture(town, "wall"), "town-wall");
+            Assert.IsTrue(PlaceArt.Picture(town, "wall").isReadable, "the wall piece can be read, to cut the bricks from");
+            var map = new MapGrid(town.map, config.fieldSize);
+            Assert.IsNotNull(PlaceArt.Map(map, town, config.fieldSize, HappyHerdGame.PixelsPerUnit, false));
+        }
+
+        [Test]
         public void BusyFloorsAreDimmedALittle()
         {
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();

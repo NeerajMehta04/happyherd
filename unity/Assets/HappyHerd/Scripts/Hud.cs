@@ -34,16 +34,19 @@ namespace HappyHerd
         {
             const float w = ScreenLayout.PanelWidth;
             first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.PanelHeight);
-            UiKit.Label(first, 0, 0, w, 32, "<color=#C2410C>Happy</color>Herd", 26, UiKit.Ink, bold: true);
+            // The drawn logo fills the space left of the sound button; without it, the title in words.
+            var logo = PanelIcons.Load("logo");
+            if (logo != null) PanelIcons.Place(first, logo, 0, -1, w - 124, 36, Color.white);
+            else UiKit.Label(first, 0, 0, w, 32, "<color=#C2410C>Happy</color>Herd", 26, UiKit.Ink, bold: true);
             var sound = UiKit.Button(first, w - 112, 2, 112, 28, "", UiKit.Panel, UiKit.Ink, cycleSound, 13);
             soundLabel = sound.GetComponentInChildren<Text>();
             UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
 
-            ageBar = NeedRow(41, "Age", "#2BA77A", out age);
+            ageBar = NeedRow(41, "Age", "#2BA77A", out age, PanelIcons.Load("age"));
             place = UiKit.Label(first, 14, 76, w - 28, 16, "", 11, UiKit.Dim, bold: true);   // where she is on the road
-            lifeBar = NeedRow(93, "Life", "#3F9B4B", out lifeValue);
-            hungerBar = NeedRow(127, "Hunger", "#F08A24", out _);
-            happyBar = NeedRow(161, "Happy", "#F2B632", out happyValue);
+            lifeBar = NeedRow(93, "Life", "#3F9B4B", out lifeValue, PanelIcons.Heart(), PanelIcons.HeartTint);
+            hungerBar = NeedRow(127, "Hunger", "#F08A24", out _, PanelIcons.Apple());
+            happyBar = NeedRow(161, "Happy", "#F2B632", out happyValue, PanelIcons.Load("happy"));
 
             float x = 0, width = (w - 12) / 3f;
             foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
@@ -56,11 +59,12 @@ namespace HappyHerd
             }
         }
 
-        /// <summary>A name and value above a bar.</summary>
-        Image NeedRow(float y, string name, string color, out Text value)
+        /// <summary>A name and value above a bar, with its icon before the name when there is one.</summary>
+        Image NeedRow(float y, string name, string color, out Text value, Sprite icon = null, Color? tint = null)
         {
             const float w = ScreenLayout.PanelWidth;
-            UiKit.Label(first, 14, y, 100, 18, name, 13, UiKit.Ink, bold: true);
+            if (icon != null) PanelIcons.Place(first, icon, 12, y, 18, tint ?? Color.white);
+            UiKit.Label(first, icon != null ? 34 : 14, y, 100, 18, name, 13, UiKit.Ink, bold: true);
             value = UiKit.Label(first, w - 114, y, 100, 18, "", 13, UiKit.Ink, TextAnchor.MiddleRight, true);
             return UiKit.Bar(first, 12, y + 20, w - 24, 14, Painter.Hex(color));
         }
@@ -85,11 +89,13 @@ namespace HappyHerd
             blast = UiKit.Button(second, 158, 134, 62, 32, "Oink!", UiKit.Accent, UiKit.OnAccent, useBlast, 14);
             UiKit.Button(second, 226, 134, 36, 32, "II", UiKit.Panel, UiKit.Ink, togglePause, 14);
 
-            fed = Stat(0, "Fed");
-            days = Stat(1, "Spring");
+            fed = Stat(0, "Fed", PanelIcons.Apple());
+            for (int i = 0; i < seasonIcons.Length; i++) seasonIcons[i] = PanelIcons.Load(PanelIcons.Seasons[i]);
+            days = Stat(1, "Spring", seasonIcons[0]);
             seasonLabel = statLabel;
-            mood = Stat(2, "Mood");
-            taken = Stat(3, "Taken");
+            seasonIcon = statIcon;
+            mood = Stat(2, "Mood", PanelIcons.Load("happy"));
+            taken = Stat(3, "Taken", PanelIcons.Load("tag"));
         }
 
         static readonly Color[] SeasonColours =
@@ -98,13 +104,18 @@ namespace HappyHerd
         };
 
         Text statLabel;
+        Image statIcon, seasonIcon;
+        readonly Sprite[] seasonIcons = new Sprite[4];
 
-        Text Stat(int column, string name)
+        /// <summary>A tile with a number over its name; its icon sits before the number when there is one.</summary>
+        Text Stat(int column, string name, Sprite icon = null)
         {
             float width = (ScreenLayout.PanelWidth - 18) / 4f, x = column * (width + 6);
             UiKit.Box(second, x, 182, width, 50, UiKit.Panel);
             statLabel = UiKit.Label(second, x, 212, width, 16, name, 12, UiKit.Dim, TextAnchor.MiddleCenter, true);
-            return UiKit.Label(second, x, 186, width, 26, "0", 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
+            statIcon = icon != null ? PanelIcons.Place(second, icon, x + 5, 189, 20, Color.white) : null;
+            float shift = icon != null ? 18 : 0;
+            return UiKit.Label(second, x + shift, 186, width - shift, 26, "0", 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
         }
 
         void BuildOverField()
@@ -270,6 +281,7 @@ namespace HappyHerd
             days.text = sim.Day.ToString();
             seasonLabel.text = HerdSim.SeasonName(sim.Season);
             seasonLabel.color = SeasonColours[(int)sim.Season];
+            if (seasonIcon != null && seasonIcons[(int)sim.Season] != null) seasonIcon.sprite = seasonIcons[(int)sim.Season];
             mood.text = Mathf.RoundToInt(sim.Happy).ToString();
             taken.text = sim.BabiesTaken.ToString();
 
