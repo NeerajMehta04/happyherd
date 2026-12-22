@@ -74,14 +74,14 @@ namespace HappyHerd
                 p.RoundRect(-15, -15, 30, 28, 9, Color.white);
                 p.Triangle(new Vector2(-5, 12), new Vector2(5, 12), new Vector2(0, 20), Color.white);
             });
-            p.RoundRect(-13, 11, 26, 3, 1, Color.white);   // hides the outline where the tail joins
+            p.RoundRect(-3.5f, 10, 7, 5, 1, Color.white);   // hides the outline where the tail joins
             return bubble = p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
 
         /// <summary>A picture of the task, about 20 px across, for the bubble.</summary>
         public static Sprite Icon(QuestAction action)
         {
-            if (icons.TryGetValue(action, out var icon)) return icon;
+            if (icons.TryGetValue(action, out var icon) && icon != null) return icon;
             return icons[action] = Drawn(action) ?? Painted(action);
         }
 

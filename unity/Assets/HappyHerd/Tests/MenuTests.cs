@@ -1,0 +1,162 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HappyHerd.Tests
+{
+    public class MenuTests
+    {
+        const string Key = "hh_difficulty_test";
+
+        QuestBook book;
+        Progress progress;
+        GameObject root;
+        Screens screens;
+        SoundMode sound;
+        Difficulty difficulty;
+        readonly List<string> done = new();
+
+        [SetUp]
+        public void SetUp()
+        {
+            book = ScriptableObject.CreateInstance<QuestBook>();
+            PigCoats.Use(book);
+            progress = new Progress();
+            done.Clear();
+            sound = SoundMode.Full;
+            difficulty = Difficulty.Medium;
+            root = new GameObject("Screens", typeof(RectTransform));
+            screens = root.AddComponent<Screens>();
+            screens.Init(() => done.Add("reincarnate"), () => done.Add("new journey"));
+            screens.SetMenu(new MenuActions
+            {
+                play = () => done.Add("play"), toTitle = () => done.Add("title"), newJourney = () => done.Add("new journey"),
+                sound = () => sound, setSound = m => sound = m,
+                difficulty = () => difficulty, setDifficulty = d => difficulty = d,
+                progress = () => progress, quests = () => book.quests,
+            });
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            PlayerPrefs.DeleteKey(Key);
+            PigCoats.Use(null);
+            UnityEngine.Object.DestroyImmediate(root);
+            UnityEngine.Object.DestroyImmediate(book);
+        }
+
+        Button Find(string text) => root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.GetComponentInChildren<Text>().text == text);
+        void Click(string text)
+        {
+            var button = Find(text);
+            Assert.IsNotNull(button, text);
+            button.onClick.Invoke();
+        }
+
+        /// <summary>Every button of the open page is on the page, and none covers another.</summary>
+        void ButtonsFit()
+        {
+            var page = (RectTransform)root.GetComponentsInChildren<RectTransform>().First(t => t.name == "Page");
+            var rects = root.GetComponentsInChildren<Button>().Select(b =>
+            {
+                var r = (RectTransform)b.transform;
+                return new Rect(r.anchoredPosition.x, -r.anchoredPosition.y, r.sizeDelta.x, r.sizeDelta.y);
+            }).ToList();
+            foreach (var r in rects)
+                Assert.IsTrue(r.xMin >= 0 && r.yMin >= 0 && r.xMax <= page.sizeDelta.x && r.yMax <= page.sizeDelta.y, r.ToString());
+            for (int i = 0; i < rects.Count; i++)
+                for (int j = i + 1; j < rects.Count; j++) Assert.IsFalse(rects[i].Overlaps(rects[j]), $"{rects[i]} {rects[j]}");
+        }
+
+        [Test]
+        public void TheTitleOffersPlayAndTheOtherPages()
+        {
+            screens.ShowTitle();
+            Assert.IsTrue(screens.OnTitle && screens.InMenu);
+            foreach (var name in new[] { "Play", "How to Play", "The Movement", "Settings", "Credits" }) Assert.IsNotNull(Find(name), name);
+            ButtonsFit();
+            screens.Back();
+            Assert.IsEmpty(done, "there is nothing behind the title");
+            Click("Play");
+            CollectionAssert.AreEqual(new[] { "play" }, done);
+        }
+
+        [Test]
+        public void AReturningPlayerContinuesTheirJourney()
+        {
+            Assert.AreEqual("Play", Screens.PlayLabel(progress));
+            progress.livesLived = 4;
+            progress.freedPigs.Add(new FreedPig { name = "Maya" });
+            Assert.AreEqual("Continue", Screens.PlayLabel(progress));
+            Assert.AreEqual("Life 5 · 1 of 20 pigs free", Screens.JourneyLine(progress, 20));
+            screens.ShowTitle();
+            Assert.IsNotNull(Find("Continue"));
+        }
+
+        [Test]
+        public void EscapeCarriesOnFromThePauseMenu()
+        {
+            screens.ShowPause();
+            Assert.IsTrue(screens.InMenu);
+            foreach (var name in new[] { "Resume", "How to Play", "The Movement", "Settings", "Back to Title" }) Assert.IsNotNull(Find(name), name);
+            ButtonsFit();
+            screens.Back();
+            CollectionAssert.AreEqual(new[] { "play" }, done);
+        }
+
+        [Test]
+        public void SettingsChangeSoundAndDifficultyAndEraseOnlyOnASecondClick()
+        {
+            screens.ShowSettings(() => done.Add("back"));
+            ButtonsFit();
+            Click("Gentle");
+            Assert.AreEqual(SoundMode.Gentle, sound);
+            Click("Hard");
+            Assert.AreEqual(Difficulty.Hard, difficulty);
+            Click("New Journey");
+            Assert.IsEmpty(done, "the first click only asks");
+            Click("Click again to erase");
+            CollectionAssert.AreEqual(new[] { "new journey" }, done);
+        }
+
+        [Test]
+        public void HowToPlayAndCreditsFitAndGoBack()
+        {
+            screens.ShowHowToPlay(() => done.Add("back"));
+            ButtonsFit();
+            Click("Back");
+            CollectionAssert.AreEqual(new[] { "back" }, done);
+        }
+
+        [Test]
+        public void TheJournalFromAMenuGoesBackAndCannotEraseOrEndTheLife()
+        {
+            screens.ShowJournal(progress, book.quests, () => done.Add("back"));
+            Assert.IsTrue(screens.InMenu);
+            Assert.IsNull(Find("New Journey"));
+            Assert.IsNull(Find("Reincarnate (R)"));
+            Click("Back");
+            CollectionAssert.AreEqual(new[] { "back" }, done);
+        }
+
+        [Test]
+        public void TheCreditsNameThePigCalls()
+        {
+            screens.ShowCredits(() => { });
+            Assert.IsTrue(root.GetComponentsInChildren<Text>().Any(t => t.text.Contains("Soundwel") && t.text.Contains("CC BY 4.0")));
+        }
+
+        [Test]
+        public void TheChosenDifficultyIsRemembered()
+        {
+            Assert.AreEqual(Difficulty.Medium, HappyHerdGame.LoadDifficulty(Difficulty.Medium, Key));
+            PlayerPrefs.SetInt(Key, (int)Difficulty.Easy);
+            Assert.AreEqual(Difficulty.Easy, HappyHerdGame.LoadDifficulty(Difficulty.Medium, Key));
+            PlayerPrefs.SetInt(Key, 99);
+            Assert.AreEqual(Difficulty.Hard, HappyHerdGame.LoadDifficulty(Difficulty.Medium, Key));
+        }
+    }
+}

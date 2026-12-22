@@ -148,7 +148,7 @@ namespace HappyHerd
             forestViews = new GameObject("Forest").AddComponent<ForestViews>();
             forestViews.transform.SetParent(transform, false);
             forestViews.Init(config);
-            difficulty = config.difficulty;
+            difficulty = LoadDifficulty(config.difficulty);
             golden = FoodArt.Drawn("golden", config.foodRadius, ppu);
             if (golden != null) goldenGlow = FoodArt.Glow(config.foodRadius, ppu);
             else golden = PlaceholderArt.Golden(config.foodRadius, ppu);
@@ -192,6 +192,31 @@ namespace HappyHerd
             tint = 0f;
 
             StartLife();
+            // The game opens on its title; the life behind it waits. (The first tap also lets a browser play sound.)
+            freshLife = paused = true;
+            screens.ShowTitle();
+        }
+
+        const string DifficultyKey = "hh_difficulty", HowToKey = "hh_howto_seen";
+        /// <summary>The life behind the title has not been played yet, so Play begins it from its first moment.</summary>
+        bool freshLife;
+
+        public static Difficulty LoadDifficulty(Difficulty usual, string key = DifficultyKey) =>
+            (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(key, (int)usual), 0, System.Enum.GetValues(typeof(Difficulty)).Length - 1);
+
+        /// <summary>Play, Continue or Resume. A new player is shown How to Play first, once.</summary>
+        void Play()
+        {
+            if (freshLife && progress.livesLived == 0 && PlayerPrefs.GetInt(HowToKey, 0) == 0)
+            {
+                PlayerPrefs.SetInt(HowToKey, 1);
+                PlayerPrefs.Save();
+                screens.ShowHowToPlay(Play, "Let's go!");
+                return;
+            }
+            if (freshLife) { StartLife(); return; }
+            paused = false;
+            screens.Hide();
         }
 
         void ClearFoodViews()
@@ -210,7 +235,7 @@ namespace HappyHerd
             moment.Stop();
             crateSows.Holding = null;
             veilTime = -1f;
-            paused = lifeOver = false;
+            paused = lifeOver = freshLife = false;
             hop = 0f;
             screens.Hide();
             hud.ClearPopups();
@@ -429,7 +454,13 @@ namespace HappyHerd
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             var keys = Keyboard.current;
-            if (moment.Active)
+            if (screens.InMenu)
+            {
+                // The world waits behind a menu. Escape or P goes back a page; Enter plays from the title.
+                if (keys != null && (keys.escapeKey.wasPressedThisFrame || keys.pKey.wasPressedThisFrame)) screens.Back();
+                else if (keys != null && screens.OnTitle && keys.enterKey.wasPressedThisFrame) Play();
+            }
+            else if (moment.Active)
             {
                 // The world stands still; only a newly freed pig steps out. A tap, click or Space skips on.
                 var pointer = Pointer.current;
@@ -441,7 +472,7 @@ namespace HappyHerd
             }
             else if (sim.Phase == Phase.Playing)
             {
-                if (keys != null && keys.pKey.wasPressedThisFrame) TogglePause();
+                if (keys != null && (keys.pKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame)) OpenPause();
                 if (!paused)
                 {
                     if (keys != null && keys.spaceKey.wasPressedThisFrame) sim.Blast();
@@ -470,7 +501,7 @@ namespace HappyHerd
             getawayView.Sync(sim, paused ? 0f : dt);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Hush = moment.Active;
-            hud.Refresh(sim, difficulty, questBook.quests.Count - progress.freedPigs.Count, paused, config.fieldSize);
+            hud.Refresh(sim, questBook.quests.Count - progress.freedPigs.Count, config.fieldSize);
         }
 
         void BuildInterface()
@@ -488,23 +519,33 @@ namespace HappyHerd
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
             hud = UiKit.Node("HUD", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Hud>();
-            hud.Init(level =>
-            {
-                difficulty = level;
-                sim.Difficulty = level;
-            }, () => { if (!paused && !moment.Active) sim.Blast(); }, TogglePause, () =>
-            {
-                voice.Cycle();
-                hud.SetSound(voice.Mode);
-            });
-            hud.SetSound(voice.Mode);
+            hud.Init(() => { if (!paused && !moment.Active) sim.Blast(); }, OpenPause);
             screens = UiKit.Node("Screens", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Screens>();
             screens.Init(StartLife, NewJourney);
+            screens.SetMenu(new MenuActions
+            {
+                play = Play,
+                toTitle = screens.ShowTitle,
+                newJourney = NewJourney,
+                sound = () => voice.Mode,
+                setSound = mode => voice.SetMode(mode),
+                difficulty = () => difficulty,
+                setDifficulty = level =>
+                {
+                    difficulty = sim.Difficulty = level;
+                    PlayerPrefs.SetInt(DifficultyKey, (int)level);
+                    PlayerPrefs.Save();
+                },
+                progress = () => progress,
+                quests = () => questBook.quests,
+            });
         }
 
-        void TogglePause()
+        void OpenPause()
         {
-            if (sim.Phase == Phase.Playing && !moment.Active) paused = !paused;
+            if (sim.Phase != Phase.Playing || moment.Active || screens.Open) return;
+            paused = true;
+            screens.ShowPause();
         }
 
         void EndOfLife()

@@ -5,7 +5,8 @@ namespace HappyHerd
     /// <summary>Where the field and the two panels go for a given window shape.</summary>
     public struct ScreenLayout
     {
-        public const float PanelWidth = 270f, PanelHeight = 240f, Gap = 10f;
+        /// <summary>The needs panel is shorter than the quest panel: its buttons moved into the menu.</summary>
+        public const float PanelWidth = 270f, NeedsHeight = 198f, PanelHeight = 240f, Gap = 10f;
 
         public bool portrait;
         /// <summary>Screen pixels per interface unit.</summary>
@@ -24,9 +25,9 @@ namespace HappyHerd
 
             if (layout.portrait)
             {
-                float side = Mathf.Min(size.x - Gap * 2, size.y - PanelHeight * 2 - Gap * 4);
-                float top = (size.y - side - PanelHeight * 2 - Gap * 2) / 2f;
-                layout.first = new Rect((size.x - PanelWidth) / 2f, top, PanelWidth, PanelHeight);
+                float side = Mathf.Min(size.x - Gap * 2, size.y - NeedsHeight - PanelHeight - Gap * 4);
+                float top = (size.y - side - NeedsHeight - PanelHeight - Gap * 2) / 2f;
+                layout.first = new Rect((size.x - PanelWidth) / 2f, top, PanelWidth, NeedsHeight);
                 layout.field = new Rect((size.x - side) / 2f, layout.first.yMax + Gap, side, side);
                 layout.second = new Rect(layout.first.x, layout.field.yMax + Gap, PanelWidth, PanelHeight);
             }

@@ -53,9 +53,7 @@ namespace HappyHerd
             }
         }
 
-        public static SoundMode Next(SoundMode mode) => (SoundMode)(((int)mode + 1) % 3);
 
-        public static string Label(SoundMode mode) => "Sound: " + mode;
 
         public static SoundMode LoadMode(string key = ModeKey) =>
             (SoundMode)Mathf.Clamp(PlayerPrefs.GetInt(key, (int)SoundMode.Full), 0, 2);
@@ -74,9 +72,9 @@ namespace HappyHerd
 
         public int ClipCount(Call call) => clips[call].Length;
 
-        public void Cycle(string key = ModeKey)
+        public void SetMode(SoundMode mode, string key = ModeKey)
         {
-            Mode = Next(Mode);
+            Mode = mode;
             PlayerPrefs.SetInt(key, (int)Mode);
             PlayerPrefs.Save();
             if (Mode == SoundMode.Off) Stop();

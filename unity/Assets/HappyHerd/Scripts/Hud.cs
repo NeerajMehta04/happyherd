@@ -10,13 +10,12 @@ namespace HappyHerd
     {
         RectTransform first, second, field, card;
         Text age, lifeValue, happyValue, farm, lives, cardName, cardHint, cardTime, blastHint;
-        Text fed, days, mood, taken, message, freedText, paused, visitorName;
+        Text fed, days, mood, taken, message, freedText, visitorName;
         Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
         Button blast;
-        Text soundLabel, seasonLabel;
+        Text seasonLabel;
         readonly List<Text> babyLabels = new();
         readonly List<Text> friendLabels = new();
-        readonly List<(Difficulty level, Image image, Text text)> difficulties = new();
         readonly Text[] orbLabels = new Text[3];
         float messageUntil, freedUntil;
         Text place;
@@ -33,25 +32,23 @@ namespace HappyHerd
         /// <summary>Seconds the arrival banner stays after the arrival moment.</summary>
         public const float CueLinger = 2.5f;
 
-        public void Init(Action<Difficulty> chooseDifficulty, Action useBlast, Action togglePause,
-            Action cycleSound)
+        /// <summary>Sound and difficulty are in the Settings menu, reached with the pause button.</summary>
+        public void Init(Action useBlast, Action openMenu)
         {
             field = UiKit.Node("Field Area", transform, 0, 0, 480, 480);
-            BuildNeeds(chooseDifficulty, cycleSound);
-            BuildQuest(useBlast, togglePause);
+            BuildNeeds();
+            BuildQuest(useBlast, openMenu);
             BuildOverField();
         }
 
-        void BuildNeeds(Action<Difficulty> chooseDifficulty, Action cycleSound)
+        void BuildNeeds()
         {
             const float w = ScreenLayout.PanelWidth;
-            first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.PanelHeight);
-            // The drawn logo fills the space left of the sound button; without it, the title in words.
+            first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.NeedsHeight);
+            // The drawn logo; without it, the title in words.
             var logo = PanelIcons.Load("logo");
             if (logo != null) PanelIcons.Place(first, logo, 0, -1, w - 124, 36, Color.white);
             else UiKit.Label(first, 0, 0, w, 32, "<color=#C2410C>Happy</color>Herd", 26, UiKit.Ink, bold: true);
-            var sound = UiKit.Button(first, w - 112, 2, 112, 28, "", UiKit.Panel, UiKit.Ink, cycleSound, 13);
-            soundLabel = sound.GetComponentInChildren<Text>();
             UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
 
             ageBar = NeedRow(41, "Age", "#2BA77A", out age, PanelIcons.Load("age"));
@@ -59,16 +56,6 @@ namespace HappyHerd
             lifeBar = NeedRow(93, "Life", "#3F9B4B", out lifeValue, PanelIcons.Heart(), PanelIcons.HeartTint);
             hungerBar = NeedRow(127, "Hunger", "#F08A24", out _, PanelIcons.Apple());
             happyBar = NeedRow(161, "Happy", "#F2B632", out happyValue, PanelIcons.Load("happy"));
-
-            float x = 0, width = (w - 12) / 3f;
-            foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
-            {
-                var chosen = level;
-                var button = UiKit.Button(first, x, 204, width, 34, level.ToString(), UiKit.Panel, UiKit.Dim,
-                    () => chooseDifficulty(chosen), 14);
-                difficulties.Add((level, (Image)button.targetGraphic, button.GetComponentInChildren<Text>()));
-                x += width + 6;
-            }
         }
 
         /// <summary>A name and value above a bar, with its icon before the name when there is one.</summary>
@@ -81,7 +68,7 @@ namespace HappyHerd
             return UiKit.Bar(first, 12, y + 20, w - 24, 14, Painter.Hex(color));
         }
 
-        void BuildQuest(Action useBlast, Action togglePause)
+        void BuildQuest(Action useBlast, Action openMenu)
         {
             const float w = ScreenLayout.PanelWidth;
             second = UiKit.Node("Quest", transform, 0, 0, w, ScreenLayout.PanelHeight);
@@ -99,7 +86,7 @@ namespace HappyHerd
             blastHint = UiKit.Label(second, 12, 131, 140, 20, "", 11, UiKit.Dim, bold: true);
             blastBar = UiKit.Bar(second, 12, 153, 138, 14, Painter.Hex("#8B5CF6"));
             blast = UiKit.Button(second, 158, 134, 62, 32, "Oink!", UiKit.Accent, UiKit.OnAccent, useBlast, 14);
-            UiKit.Button(second, 226, 134, 36, 32, "II", UiKit.Panel, UiKit.Ink, togglePause, 14);
+            UiKit.Button(second, 226, 134, 36, 32, "II", UiKit.Panel, UiKit.Ink, openMenu, 14);
 
             fed = Stat(0, "Fed", PanelIcons.Apple());
             for (int i = 0; i < seasonIcons.Length; i++) seasonIcons[i] = PanelIcons.Load(PanelIcons.Seasons[i]);
@@ -145,9 +132,6 @@ namespace HappyHerd
             freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 76, "", 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
             messageBox = UiKit.Box(field, 0, 0, 400, 44, UiKit.Panel);
             message = UiKit.Label(messageBox.transform, 10, 2, 380, 40, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
-            paused = UiKit.Label(field, 0, 0, 300, 60, "PAUSED\n<size=14>Press P to resume</size>", 34,
-                Color.white, TextAnchor.MiddleCenter, true);
-            paused.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
         }
 
         public void Apply(ScreenLayout layout)
@@ -159,19 +143,12 @@ namespace HappyHerd
             fieldSide = side;
             FitMessage();
             freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side - 148));
-            paused.rectTransform.anchoredPosition = new Vector2((side - 300) / 2f, -(side / 2f - 30));
         }
 
         static void Place(RectTransform node, Rect rect)
         {
             node.anchoredPosition = new Vector2(rect.x, -rect.y);
             node.sizeDelta = rect.size;
-        }
-
-        public void SetSound(SoundMode mode)
-        {
-            soundLabel.text = PigVoice.Label(mode);
-            soundLabel.color = mode == SoundMode.Off ? UiKit.Dim : UiKit.Ink;
         }
 
         public void Say(string text, float seconds)
@@ -203,7 +180,7 @@ namespace HappyHerd
 
         public void ClearPopups() => messageUntil = freedUntil = 0f;
 
-        public void Refresh(HerdSim sim, Difficulty difficulty, int captive, bool isPaused, float fieldSize)
+        public void Refresh(HerdSim sim, int captive, float fieldSize)
         {
             age.text = sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0";
             place.text = sim.WhereLine;
@@ -216,13 +193,6 @@ namespace HappyHerd
             hungerBar.color = Painter.Hex(sim.Hunger > 55 ? "#F08A24" : sim.Hunger > 25 ? "#E5A01F" : "#D33A2C");
             float life = sim.Life / sim.MaxLife;
             lifeBar.color = Painter.Hex(life > 0.6f ? "#3F9B4B" : life > 0.3f ? "#E5A01F" : "#D33A2C");
-
-            foreach (var entry in difficulties)
-            {
-                bool active = entry.level == difficulty;
-                entry.image.color = active ? UiKit.Accent : UiKit.Panel;
-                entry.text.color = active ? UiKit.OnAccent : UiKit.Dim;
-            }
 
             farm.text = captive > 0 ? $"{captive} in captivity" : "The farm is a sanctuary!";
             // One fewer in captivity: the count bumps.
@@ -331,7 +301,6 @@ namespace HappyHerd
 
             messageBox.gameObject.SetActive(!Hush && Time.time < messageUntil);
             freedBox.gameObject.SetActive(!Hush && Time.time < freedUntil);
-            paused.enabled = isPaused;
 
             visitorName.text = waiting ? visitor.quest.label : "";
             if (waiting) PlaceOverField(visitorName, visitor.position - new Vector2(0, QuestViews.LabelHeight(visitor.quest.id)), fieldSize);

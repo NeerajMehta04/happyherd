@@ -6,8 +6,8 @@ using UnityEngine.UI;
 
 namespace HappyHerd
 {
-    /// <summary>The Life Ended, Nirvana, journal and true ending screens.</summary>
-    public class Screens : MonoBehaviour
+    /// <summary>The Life Ended, Nirvana, journal and true ending screens (the menus are in MenuScreens.cs).</summary>
+    public partial class Screens : MonoBehaviour
     {
         static readonly string[] JournalLines =
         {
@@ -21,7 +21,7 @@ namespace HappyHerd
             "All 20 pigs are free — the story must be told.",
         };
 
-        enum Screen_ { None, LifeEnded, Nirvana, Journal, TrueEnd }
+        enum Screen_ { None, LifeEnded, Nirvana, Journal, TrueEnd, Title, Menu }
 
         Action reincarnate, newJourney;
         CanvasGroup group;
@@ -52,22 +52,24 @@ namespace HappyHerd
         {
             current = Screen_.None;
             content = null;
+            back = null;
             if (group != null) Destroy(group.gameObject);
             group = null;
         }
 
         void Update()
         {
-            if (group != null) group.alpha = Mathf.MoveTowards(group.alpha, 1f, Time.deltaTime / 0.6f);
+            if (group != null) group.alpha = Mathf.MoveTowards(group.alpha, 1f, Time.deltaTime / (InMenu ? 0.15f : 0.6f));
         }
 
-        void Show(Screen_ screen, Action<RectTransform> build)
+        void Show(Screen_ screen, Action<RectTransform> build, Action goBack = null)
         {
             Hide();
             current = screen;
+            back = goBack;
             content = build;
             Build();
-            group.alpha = 0f;
+            group.alpha = screen == Screen_.Title ? 1f : 0f;   // the title is there at once: no glimpse of the game first
         }
 
         void Build()
@@ -81,7 +83,7 @@ namespace HappyHerd
             var shade = Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
                 : current == Screen_.Nirvana ? "#E4F1D6"
                 : current == Screen_.TrueEnd ? "#DDF0CE"
-                : "#F4E6CC", 0.97f);
+                : "#F4E6CC", current == Screen_.Title ? 1f : 0.97f);
             var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, UiKit.Shape.Plain);
             back.raycastTarget = true;
             group = back.gameObject.AddComponent<CanvasGroup>();
@@ -216,7 +218,8 @@ namespace HappyHerd
             UiKit.Button(page, 150, 360, 200, 46, "Begin Again", green, UiKit.OnAccent, newJourney, 18);
         });
 
-        public void ShowJournal(Progress progress, IReadOnlyList<Quest> quests)
+        /// <param name="leave">From a menu: a Back button that goes here, in place of Reincarnate and New Journey.</param>
+        public void ShowJournal(Progress progress, IReadOnlyList<Quest> quests, Action leave = null)
         {
             bool confirming = false;
             Show(Screen_.Journal, page =>
@@ -266,20 +269,24 @@ namespace HappyHerd
 
                 float buttons = 132 + rows * (cardHeight + 6) + 8;
                 UiKit.Label(page, 0, buttons + 48, width, 30,
-                    "Pig calls: Soundwel Database (Briefer et al. 2022), CC BY 4.0, zenodo.org/records/8252482. Volume adjusted.",
-                    10, UiKit.Dim, TextAnchor.UpperCenter);
+                    SoundCredit, 10, UiKit.Dim, TextAnchor.UpperCenter);
+                if (leave != null)
+                {
+                    UiKit.Button(page, width / 2f - 90, buttons, 180, 40, "Back", UiKit.Accent, UiKit.OnAccent, leave);
+                    return;
+                }
                 UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Accent, UiKit.OnAccent, reincarnate);
                 Text label = null;
                 var erase = UiKit.Button(page, width / 2f + 10, buttons, 180, 40,
-                    confirming ? "Click again to erase" : "New Journey", UiKit.Panel, UiKit.Dim, () =>
+                    confirming ? EraseAgain : "New Journey", UiKit.Panel, UiKit.Dim, () =>
                     {
                         // Erasing every freed pig can't be undone, so ask for a second click.
                         if (confirming) { newJourney(); return; }
                         confirming = true;
-                        label.text = "Click again to erase";
+                        label.text = EraseAgain;
                     });
                 label = erase.GetComponentInChildren<Text>();
-            });
+            }, leave);
         }
     }
 }

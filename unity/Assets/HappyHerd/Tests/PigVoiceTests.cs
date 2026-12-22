@@ -11,11 +11,16 @@ namespace HappyHerd.Tests
         public void TearDown() => PlayerPrefs.DeleteKey(Key);
 
         [Test]
-        public void ModeCyclesFullGentleOffAndBack()
+        public void TheChosenModeIsSaved()
         {
-            Assert.AreEqual(SoundMode.Gentle, PigVoice.Next(SoundMode.Full));
-            Assert.AreEqual(SoundMode.Off, PigVoice.Next(SoundMode.Gentle));
-            Assert.AreEqual(SoundMode.Full, PigVoice.Next(SoundMode.Off));
+            var voice = new GameObject("Voice").AddComponent<PigVoice>();
+            try
+            {
+                voice.SetMode(SoundMode.Gentle, Key);
+                Assert.AreEqual(SoundMode.Gentle, voice.Mode);
+                Assert.AreEqual(SoundMode.Gentle, PigVoice.LoadMode(Key));
+            }
+            finally { Object.DestroyImmediate(voice.gameObject); }
         }
 
         [Test]
