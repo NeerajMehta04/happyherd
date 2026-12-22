@@ -53,6 +53,8 @@ namespace HappyHerd
         float distance, lastSowX, pleased, scared;
         bool facingRight;
         Transform root, far, near, dashes, truck, farmerTruck, farmer, filmCar, rec, barFill;
+        /// <summary>How far each band slides before it looks the same again.</summary>
+        float farPeriod, nearPeriod, dashPeriod;
         SpriteRenderer sow;
         readonly List<Transform> wheels = new List<Transform>(), farmerWheels = new List<Transform>();
         readonly List<SpriteRenderer> bales = new List<SpriteRenderer>(), roadBales = new List<SpriteRenderer>();
@@ -80,11 +82,21 @@ namespace HappyHerd
                 t.position = HappyHerdGame.ToWorld(field, fieldSize);
                 return t;
             }
-            At("Sky", GetawayArt.Sky(fieldSize, ppu), 60, Vector2.zero);
-            far = At("Far Hills", GetawayArt.Hills(fieldSize, 250f, 90f, Painter.Hex("#9FCF86"), 1, ppu), 61, Vector2.zero);
-            near = At("Near Hills", GetawayArt.Hills(fieldSize, 300f, 70f, Painter.Hex("#79B161"), 4, ppu), 62, Vector2.zero);
-            At("Road", GetawayArt.Road(fieldSize, ppu), 63, Vector2.zero);
-            dashes = At("Dashes", GetawayArt.Dashes(fieldSize, ppu), 64, Vector2.zero);
+            At("Sky", GetawayArt.DrawnSky(fieldSize, ppu) ?? GetawayArt.Sky(fieldSize, ppu), 60, Vector2.zero);
+            farPeriod = nearPeriod = fieldSize;
+            dashPeriod = 80f;
+            // The drawn scenery is in tiles, each the mirror of the one before so the joins always meet.
+            far = Band("Far Hills", GetawayArt.DrawnHills(true, ppu), GetawayArt.FarHillsWidth, 61, ref farPeriod)
+                ?? At("Far Hills", GetawayArt.Hills(fieldSize, 250f, 90f, Painter.Hex("#9FCF86"), 1, ppu), 61, Vector2.zero);
+            near = Band("Near Hills", GetawayArt.DrawnHills(false, ppu), GetawayArt.NearHillsWidth, 62, ref nearPeriod)
+                ?? At("Near Hills", GetawayArt.Hills(fieldSize, 300f, 70f, Painter.Hex("#79B161"), 4, ppu), 62, Vector2.zero);
+            // The drawn road has its dashes in it, so the whole road slides.
+            dashes = Band("Road", GetawayArt.DrawnRoad(ppu, out float roadWidth), roadWidth, 63, ref dashPeriod);
+            if (dashes == null)
+            {
+                At("Road", GetawayArt.Road(fieldSize, ppu), 63, Vector2.zero);
+                dashes = At("Dashes", GetawayArt.Dashes(fieldSize, ppu), 64, Vector2.zero);
+            }
 
             // The drawn vehicles have their wheels and drivers in the picture; the painted ones get them added.
             var drawnTruck = GetawayArt.Drawn("pickup", 118f, 420f, 370f, ppu);
@@ -191,9 +203,9 @@ namespace HappyHerd
             pleased = Mathf.Max(0f, pleased - dt);
             scared = Mathf.Max(0f, scared - dt);
             oinking = Mathf.Max(0f, oinking - dt);
-            Slide(far, -(distance * 0.08f % fieldSize));
-            Slide(near, -(distance * 0.2f % fieldSize));
-            Slide(dashes, -(distance % 80f));
+            Slide(far, -(distance * 0.08f % farPeriod));
+            Slide(near, -(distance * 0.2f % nearPeriod));
+            Slide(dashes, -(distance % dashPeriod));
 
             // The truck bounces on the road; its wheels spin.
             float bounce = -Mathf.Abs(Mathf.Sin(distance * 0.045f)) * 2.2f;
@@ -241,6 +253,28 @@ namespace HappyHerd
 
         /// <summary>Where the front of the farmer's pickup is, for a gap of 1 (far behind) to 0 (caught up).</summary>
         float FarmerFront(float gap) => Mathf.Lerp(layout.farmerClose, layout.farmerFar, Mathf.Clamp01(gap));
+
+        /// <summary>
+        /// A band of drawn tiles from x = 0, every other one mirrored, enough to cover the field as it slides by
+        /// one period (two tiles, which <paramref name="period"/> is set to). Null when there is no picture.
+        /// </summary>
+        Transform Band(string name, Sprite tile, float width, int order, ref float period)
+        {
+            if (tile == null) return null;
+            var band = new GameObject(name).transform;
+            band.SetParent(root, false);
+            band.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+            for (int i = 0, count = GetawayArt.BandTiles(width, fieldSize); i < count; i++)
+            {
+                var piece = HappyHerdGame.Make(name + " " + i, tile, order, band);
+                bool mirrored = i % 2 == 1;
+                piece.GetComponent<SpriteRenderer>().flipX = mirrored;
+                // A mirrored tile turns about the field's left edge, so it is moved one tile further along.
+                piece.localPosition = new Vector3((mirrored ? i + 1 : i) * width / ppu, 0f, 0f);
+            }
+            period = width * 2f;
+            return band;
+        }
 
         void Slide(Transform band, float x) => band.position = HappyHerdGame.ToWorld(new Vector2(x, 0f), fieldSize);
     }

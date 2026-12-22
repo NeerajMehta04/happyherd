@@ -53,3 +53,6 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 
 ## Walking
 25. Done: **sow-walk-1/2** (only her legs are used, under whichever face she has), **farmer-walk-1/2**, **butcher-walk-1/2** and **deer-run-1/2** (made with ChatGPT, as Gemini refused the second frame).
+
+## The Getaway backdrop
+26. Done: **getaway-sky**, **getaway-hills-far**, **getaway-hills-near** (both on magenta) and **getaway-road**.

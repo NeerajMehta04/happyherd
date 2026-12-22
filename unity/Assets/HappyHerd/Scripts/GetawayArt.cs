@@ -38,6 +38,45 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
+        /// <summary>
+        /// The drawn sky, Resources/Places/getaway-sky: as tall as the painted one (down to the road) and centred,
+        /// its sides past the field hidden by the curtains. Null when there is none.
+        /// </summary>
+        public static Sprite DrawnSky(float size, float ppu)
+        {
+            var texture = Resources.Load<Texture2D>("Places/getaway-sky");
+            if (texture == null) return null;
+            float height = RoadTop + 4f, width = Mathf.Max(size, height * texture.width / texture.height);
+            return Drawn("sky", (size - width) / 2f, height, width, ppu);
+        }
+
+        /// <summary>How wide one drawn tile of the far and near hills is, and the line they stand on (behind the road).</summary>
+        public const float FarHillsWidth = 640f, NearHillsWidth = 720f, HillsBottom = RoadTop + 6f;
+
+        /// <summary>Where the asphalt lies in getaway-road, as shares of the picture's height from the top.</summary>
+        public const float RoadPictureTop = 0.078f, RoadPictureBottom = 0.722f;
+
+        /// <summary>One tile of the drawn far or near hills (getaway-hills-far, -near) from x = 0; null when missing.</summary>
+        public static Sprite DrawnHills(bool far, float ppu) =>
+            Drawn(far ? "hills-far" : "hills-near", 0f, HillsBottom, far ? FarHillsWidth : NearHillsWidth, ppu);
+
+        /// <summary>
+        /// One tile of the drawn road (getaway-road) from x = 0, sized so its asphalt lies between RoadTop and
+        /// RoadBottom (its grass edge above, the verge below), and how wide it is; null when missing.
+        /// </summary>
+        public static Sprite DrawnRoad(float ppu, out float width)
+        {
+            width = 0f;
+            var texture = Resources.Load<Texture2D>("Places/getaway-road");
+            if (texture == null) return null;
+            float height = (RoadBottom - RoadTop) / (RoadPictureBottom - RoadPictureTop);
+            width = height * texture.width / texture.height;
+            return Drawn("road", 0f, RoadTop - RoadPictureTop * height + height, width, ppu);
+        }
+
+        /// <summary>How many tiles a band needs so it still covers the field after sliding one period (two tiles).</summary>
+        public static int BandTiles(float tileWidth, float fieldSize) => 2 + Mathf.CeilToInt(fieldSize / tileWidth);
+
         /// <summary>A band of hills twice the field wide that repeats, so it can scroll by forever.</summary>
         public static Sprite Hills(float size, float baseY, float height, Color colour, int seed, float ppu)
         {

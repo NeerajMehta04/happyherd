@@ -134,6 +134,24 @@ namespace HappyHerd.Tests
             var bale = GetawayArt.Drawn("bale", 40f, ppu);
             Assert.IsNotNull(bale);
             Assert.AreEqual(40f / ppu, bale.bounds.size.x, 0.01f);
+            var sky = GetawayArt.DrawnSky(config.fieldSize, ppu);
+            Assert.IsNotNull(sky, "getaway-sky");
+            Assert.AreEqual((GetawayArt.RoadTop + 4f) / ppu, sky.bounds.size.y, 0.01f, "the sky reaches down to the road");
+            Assert.GreaterOrEqual(sky.bounds.size.x, config.fieldSize / ppu - 0.01f, "and covers the field's width");
+            Assert.AreEqual(config.fieldSize / 2f / ppu, sky.bounds.center.x, 0.01f, "centred");
+            foreach (bool far in new[] { true, false })
+            {
+                var hills = GetawayArt.DrawnHills(far, ppu);
+                Assert.IsNotNull(hills, far ? "getaway-hills-far" : "getaway-hills-near");
+                Assert.AreEqual(-GetawayArt.HillsBottom / ppu, hills.bounds.min.y, 0.01f, "the hills stand behind the road");
+                Assert.IsTrue(hills.texture.isReadable == false || hills.texture.GetPixel(4, hills.texture.height - 4).a < 0.1f, "the sky above them is cut away");
+            }
+            var road = GetawayArt.DrawnRoad(ppu, out float roadWidth);
+            Assert.IsNotNull(road, "getaway-road");
+            float asphaltTop = -road.bounds.max.y * ppu + GetawayArt.RoadPictureTop * road.bounds.size.y * ppu;
+            Assert.AreEqual(GetawayArt.RoadTop, asphaltTop, 0.5f, "the asphalt starts where the painted road did");
+            Assert.AreEqual(roadWidth / ppu, road.bounds.size.x, 0.01f);
+            Assert.GreaterOrEqual(GetawayArt.BandTiles(roadWidth, config.fieldSize) * roadWidth, 2f * roadWidth + config.fieldSize, "enough road to slide a whole period");
             var meadow = SanctuaryArt.Backdrop();
             Assert.AreEqual(SanctuaryArt.Width / ppu, meadow.bounds.size.x, 0.01f);
             Assert.AreEqual(SanctuaryArt.Height / ppu, meadow.bounds.size.y, 0.05f, "the meadow is cut to the Sanctuary's shape");
