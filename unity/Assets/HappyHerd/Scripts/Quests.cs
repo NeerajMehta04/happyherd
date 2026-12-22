@@ -34,6 +34,9 @@ namespace HappyHerd
     {
         public Quest quest;
         public Vector2 position;
+        /// <summary>Where they wait: away from the door when they come in by one, else where they appear.</summary>
+        public Vector2 target;
+        public bool Arrived => (target - position).sqrMagnitude < 1f;
         public float timer;
         public float duration = 15f;
         public float holdTime, surviveTime, age, leavingTime;
@@ -108,11 +111,21 @@ namespace HappyHerd
                     var quest = planned.quest;
                     if (planned.done || planned.triggered || Age < quest.age || Age >= quest.age + 0.5f) continue;
                     planned.triggered = true;
-                    Visit(quest, Entrance ?? Map.NearestOpen(RandomVisitorPoint(), Body));
+                    if (Entrance is Vector2 door) Visit(quest, door, VisitorSpot(door));
+                    else Visit(quest, Map.NearestOpen(RandomVisitorPoint(), Body));
                     break;
                 }
             UpdateVisitor(dt);
             CollectOrbs();
+        }
+
+        /// <summary>A spot <c>visitorWalkIn</c> from the door, towards the middle of the room.</summary>
+        Vector2 VisitorSpot(Vector2 door)
+        {
+            var middle = Vector2.one * (config.fieldSize / 2f);
+            var inward = middle - door;
+            inward = inward.sqrMagnitude > 0f ? inward.normalized : Vector2.up;
+            return Map.NearestOpen(door + inward * config.visitorWalkIn, Body);
         }
 
         Vector2 RandomVisitorPoint()
@@ -134,10 +147,13 @@ namespace HappyHerd
             return Map.NearestOpen(new Vector2(Mathf.Clamp(p.x, min, max), Mathf.Clamp(p.y, min, max)), Body);
         }
 
-        public Visitor Visit(Quest quest, Vector2 position)
+        /// <param name="waitAt">Where they walk to and wait; where they appear when left out.</param>
+        public Visitor Visit(Quest quest, Vector2 position, Vector2? waitAt = null)
         {
             float wait = 15f * (1f + Perks[PerkKind.Patience]);
-            Visitor = new Visitor { quest = quest, position = position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
+            Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
+            // The orbs and the golden food lie round where they will wait.
+            position = Visitor.target;
             orbs.Clear();
             if (quest.action == QuestAction.Sequence)
                 for (int i = 0; i < 3; i++)
@@ -184,7 +200,15 @@ namespace HappyHerd
             v.age += dt;
             if (v.quest.action == QuestAction.Alive && v.age >= 0.5f) { Succeed(); return; }
 
-            v.timer -= dt;
+            if (!v.Arrived)
+            {
+                // Walking in from the door, round any walls; the wait starts once they stop.
+                float step = config.visitorWalkSpeed * dt;
+                v.position = (v.target - v.position).magnitude <= step
+                    ? v.target
+                    : Map.Slide(v.position, v.position + Map.Toward(v.position, v.target) * step, Body);
+            }
+            else v.timer -= dt;
             if (v.timer <= 0f)
             {
                 foreach (var planned in lifeQuests)

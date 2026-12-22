@@ -30,6 +30,10 @@ namespace HappyHerd
         float flutter;
         float pleased, oinking;
         bool walking, facingRight;
+        /// <summary>Her lean into the way she walks (degrees) and the seconds since she last turned round.</summary>
+        float lean, sinceTurn = 1f;
+        /// <summary>How far she leans into her walk, in degrees.</summary>
+        const float WalkLean = 3f;
         float hop;
         Vector2 lastPosition;
         bool paused;
@@ -518,13 +522,21 @@ namespace HappyHerd
             {
                 walking = sim.Phase == Phase.Playing && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f;
                 if (walking && Mathf.Abs(sim.PlayerPosition.x - lastPosition.x) > 0.05f)
-                    facingRight = sim.PlayerPosition.x > lastPosition.x;
+                {
+                    bool right = sim.PlayerPosition.x > lastPosition.x;
+                    if (right != facingRight) sinceTurn = 0f;
+                    facingRight = right;
+                }
                 lastPosition = sim.PlayerPosition;
                 hop = walking ? hop + Time.deltaTime * 14f : 0f;
+                sinceTurn += Time.deltaTime;
+                // She stays upright and leans a little into her walk, easing in and out.
+                lean = Mathf.MoveTowards(lean, walking ? (facingRight ? -WalkLean : WalkLean) : 0f, Time.deltaTime * 30f);
             }
-            float bounce = Mathf.Abs(Mathf.Sin(hop));
-            float squash = hop > 0f ? 0.06f - bounce * 0.12f : 0f;
-            pig.localScale = new Vector3(1f + squash, 1f - squash, 1f);
+            // A body, not a card: a small rise and landing squash with each step, a breath when still.
+            var pose = CharacterArt.Gait(hop, Time.time);
+            float bounce = pose.lift / 3f;
+            pig.localScale = new Vector3(pose.scaleX * CharacterArt.Turn(sinceTurn), pose.scaleY, 1f);
             if (sim.CrateStage != CrateStage.None)
             {
                 hop = 0f;
@@ -551,7 +563,8 @@ namespace HappyHerd
             // Muddy in the wallow, faded while hidden in the hay.
             mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, Time.deltaTime * 2.5f);
             hideFade = Mathf.MoveTowards(hideFade, sim.Hidden ? 1f : 0f, Time.deltaTime * 4f);
-            var muddy = Color.Lerp(Color.white, new Color(0.78f, 0.6f, 0.45f), mudTint);
+            // Shaded to the place's light, so she stands in the scene rather than on it.
+            var muddy = Color.Lerp(sim.Place.sowTint, new Color(0.78f, 0.6f, 0.45f), mudTint);
             pigRenderer.color = new Color(muddy.r, muddy.g, muddy.b, 1f - 0.3f * hideFade);
             splashTimer -= Time.deltaTime;
             if (sim.InMud && !paused && walking && splashTimer <= 0f)
@@ -678,8 +691,7 @@ namespace HappyHerd
                 if (!paused && Random.value < dt * 30f)
                     effects.Burst(sim.PlayerPosition, Random.value < 0.5f ? Painter.Hex("#FFD166") : Color.white, 2, Shape.Sparkle);
             }
-            float waddle = moods != null && hop > 0f ? Mathf.Sin(hop) * 5f : 0f;
-            pig.rotation = Quaternion.Euler(0f, 0f, spin + waddle);
+            pig.rotation = Quaternion.Euler(0f, 0f, spin + (sim.CrateStage == CrateStage.None ? lean : 0f));
             pig.localScale *= 1f + 0.14f * superFade + swell;
             bool fading = sim.SuperLeft < 3f && Mathf.Sin(Time.time * 16f) < 0f;   // blinks when about to run out
             bool drawnCape = moods != null && capeFrames != null;

@@ -327,6 +327,30 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void SheMovesLikeABodyNotACard()
+        {
+            var landing = CharacterArt.Gait(Mathf.PI, 0f);          // a foot comes down
+            var midStride = CharacterArt.Gait(Mathf.PI * 1.5f, 0f);
+            Assert.Less(landing.scaleY, 1f, "a small squash as each foot lands");
+            Assert.Greater(landing.scaleX, 1f, "and she fills out sideways, keeping her size");
+            Assert.Greater(midStride.lift, landing.lift, "she rises mid-stride");
+            Assert.LessOrEqual(midStride.lift, 2f, "only a little");
+            for (float t = 0f; t < 3f; t += 0.1f)
+            {
+                var still = CharacterArt.Gait(0f, t);
+                Assert.AreEqual(0f, still.lift, "standing, she stays on the ground");
+                Assert.AreEqual(1f, still.scaleY, 0.02f, "and only breathes");
+            }
+            Assert.AreNotEqual(CharacterArt.Gait(0f, 0.3f).scaleY, CharacterArt.Gait(0f, 1.6f).scaleY, "the breath moves");
+            Assert.Less(CharacterArt.Turn(0f), 1f, "turning round, she narrows for a moment");
+            Assert.AreEqual(1f, CharacterArt.Turn(CharacterArt.TurnSeconds), "then fills out again");
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            Assert.AreEqual(0f, config.sowRimWidth, "no paper-sticker outline");
+            Assert.AreEqual(Color.white, config.Place(1).sowTint, "the Farm leaves her as drawn");
+            Assert.Less(config.Place(0).sowTint.b, config.Place(0).sowTint.r, "the Shed's lantern light is warm");
+        }
+
+        [Test]
         public void BusyFloorsAreDimmedALittle()
         {
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();

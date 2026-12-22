@@ -51,8 +51,8 @@ namespace HappyHerd
 
         [Header("Food")]
         public float foodRadius = 9f;
-        [Tooltip("The light outline round the sow, in field pixels, so she stands out on a busy floor. 0: none.")]
-        public float sowRimWidth = 1.6f;
+        [Tooltip("A light outline round the sow, in field pixels. 0: none (it made her look like a paper sticker).")]
+        public float sowRimWidth = 0f;
         public float foodSpawnMargin = 52f;
         public int minFood = 4;
 
@@ -77,6 +77,10 @@ namespace HappyHerd
         public int questsPerPlace = 2;
         [Tooltip("Seconds after she arrives somewhere before any hunter can turn up.")]
         public float arrivalCalmSeconds = 4f;
+        [Tooltip("In a place with a door, how far into the room a visitor walks before waiting (px), so she isn't met where the farmers come in.")]
+        public float visitorWalkIn = 170f;
+        [Tooltip("How fast a visitor walks in from the door (px/s). Their waiting time starts once they stop.")]
+        public float visitorWalkSpeed = 70f;
 
         public static PlaceSettings[] DefaultPlaces() => new[]
         {
@@ -84,14 +88,16 @@ namespace HappyHerd
             {
                 map = ShedMap, butchers = false, hay = false, mud = false,
                 indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
+                sowTint = new Color(0.97f, 0.9f, 0.8f),
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
             new PlaceSettings("Farm", 4f) { getaway = true, floorShade = 0.94f },
-            new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true, floorShade = 0.86f },
+            new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true, floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
             new PlaceSettings("Forest", 14f)
             {
                 map = ForestMap, look = PlaceLook.Forest, farmers = false, butchers = false, hay = false, mud = false,
                 regrowSeconds = 30f, nightShare = 0.4f, nightDarkness = 0.62f, treeStands = true, deer = 3, floorShade = 0.84f,
+                sowTint = new Color(0.94f, 0.97f, 0.92f),
             },
         };
 

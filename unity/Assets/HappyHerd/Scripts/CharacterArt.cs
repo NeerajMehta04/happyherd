@@ -101,6 +101,35 @@ namespace HappyHerd
             return Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(top.pivot.x / w, top.pivot.y / h), top.pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
+        /// <summary>How a drawn body is stretched (x, y) and lifted (field pixels) at one moment.</summary>
+        public struct Pose { public float scaleX, scaleY, lift; }
+
+        /// <summary>
+        /// A drawn character's body: upright while walking, rising a little mid-stride and settling with a small
+        /// squash as each foot comes down (when the walk frames swap); breathing slowly while standing.
+        /// </summary>
+        /// <param name="step">The walk's phase; 0 when standing.</param>
+        /// <param name="time">Seconds, for the breath.</param>
+        public static Pose Gait(float step, float time)
+        {
+            if (step > 0f)
+            {
+                float stride = Mathf.Abs(Mathf.Sin(step));          // 0 as a foot comes down, 1 mid-stride
+                float land = Mathf.Pow(1f - stride, 4f);
+                float y = 1f + 0.015f * stride - 0.035f * land;
+                return new Pose { scaleX = 1f / Mathf.Sqrt(y), scaleY = y, lift = 1.5f * stride };
+            }
+            float breath = Mathf.Sin(time * 2.4f);
+            return new Pose { scaleX = 1f - 0.006f * breath, scaleY = 1f + 0.012f * breath, lift = 0f };
+        }
+
+        /// <summary>Seconds a turn round takes: the body narrows and fills out again instead of flipping at once.</summary>
+        public const float TurnSeconds = 0.14f;
+
+        /// <summary>How wide the body is, <paramref name="since"/> seconds after turning round.</summary>
+        public static float Turn(float since) =>
+            since >= TurnSeconds ? 1f : 0.8f + 0.2f * Mathf.SmoothStep(0f, 1f, since / TurnSeconds);
+
         /// <summary>Which of two walk frames shows at this point of a step: they swap each time a foot comes down.</summary>
         public static int WalkFrame(float step) => Mathf.Sin(step) >= 0f ? 0 : 1;
 

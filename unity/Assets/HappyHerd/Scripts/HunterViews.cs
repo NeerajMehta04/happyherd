@@ -170,6 +170,19 @@ namespace HappyHerd
             return hunters[hunter] = view;
         }
 
+        /// <summary>
+        /// He stays upright as he walks, rising and settling with each step (no rocking from side to side), and
+        /// breathes while he stands; <paramref name="tilt"/> is only for grabbing and running off.
+        /// </summary>
+        void Pose(View view, Vector2 at, float step, float tilt)
+        {
+            // Where he stands shifts his breath, so two hunters standing still don't breathe together.
+            var pose = CharacterArt.Gait(step, Time.time + at.x * 0.05f);
+            view.body.position = At(at - new Vector2(0, pose.lift));
+            view.body.localScale = new Vector3(pose.scaleX, pose.scaleY, 1f);
+            view.body.rotation = Quaternion.Euler(0, 0, tilt);
+        }
+
         static Sprite[] Steps(string who, float height)
         {
             var steps = new[] { CharacterArt.Load(who + "-walk-1", height, 21f), CharacterArt.Load(who + "-walk-2", height, 21f) };
@@ -232,8 +245,7 @@ namespace HappyHerd
                 if (drawn != null && drawn == spottedFarmer) view.bodyRenderer.flipX = sow.x > f.position.x;
             }
             view.shadow.position = At(f.position + new Vector2(2, 16));
-            view.body.position = At(f.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
-            view.body.rotation = Quaternion.Euler(0, 0, -tilt * Mathf.Rad2Deg + Mathf.Sin(step) * 8f);
+            Pose(view, f.position, step, -tilt * Mathf.Rad2Deg);
             view.bubble.enabled = !fleeing && !grabbing && f.state != HunterState.Patrolling;
             for (int i = 0; i < view.stars.Length; i++)
             {
@@ -257,8 +269,7 @@ namespace HappyHerd
             float step = butcherPicture ? Walk(view, b) : 0f;
             view.bodyRenderer.sprite = fleeing ? fleeingButcher : raised ? butcherRaised : Stepping(butcher, butcherSteps, step);
             view.shadow.position = At(b.position + new Vector2(2, 16));
-            view.body.position = At(b.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
-            view.body.rotation = Quaternion.Euler(0, 0, (fleeing ? -0.3f * Mathf.Rad2Deg : 0f) + Mathf.Sin(step) * 8f);
+            Pose(view, b.position, step, fleeing ? -0.3f * Mathf.Rad2Deg : 0f);
 
             // The picture already holds a cleaver.
             view.weaponRenderer.enabled = !fleeing && !butcherPicture;

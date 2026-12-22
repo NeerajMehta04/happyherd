@@ -49,6 +49,23 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void InTheShedAVisitorWalksInFromTheDoor()
+        {
+            var door = sim.Door.Value;
+            sim.Start();
+            for (int i = 0; i < 4000 && sim.Visitor == null; i++) sim.Step(0.1f, Vector2.zero);
+            var v = sim.Visitor;
+            Assert.IsNotNull(v, "a visitor comes while she is in the Shed");
+            Assert.Less(Vector2.Distance(v.position, door), 40f, "they come in at the door");
+            float timer = v.timer;
+            Run(0.5f);
+            if (sim.Visitor == v && !v.leaving)
+                Assert.AreEqual(timer, v.timer, 0.001f, "the wait has not started while they walk in");
+            for (int i = 0; i < 200 && !v.Arrived && !v.leaving; i++) sim.Step(0.1f, Vector2.zero);
+            Assert.Greater(Vector2.Distance(v.target, door), config.visitorWalkIn * 0.6f, "they wait away from the door");
+        }
+
+        [Test]
         public void StayingCloseFreesThePig()
         {
             Visit("child-bond", 40);

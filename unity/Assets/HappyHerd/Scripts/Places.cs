@@ -64,6 +64,8 @@ namespace HappyHerd
         [Tooltip("How bright the drawn floor is, 0.5 to 1: a little dimmer on a busy floor lets her, the food and the hunters stand out.")]
         [Range(0.5f, 1f)]
         public float floorShade = 1f;
+        [Tooltip("The light the sow stands in: her picture is tinted by it, so she sits in the scene (white: as drawn).")]
+        public Color sowTint = Color.white;
 
         public PlaceSettings() { }
 
@@ -231,7 +233,11 @@ namespace HappyHerd
                 friends[i].position = friends[i].target = Map.NearestOpen(beside, Body);
                 friends[i].pause = 1f;
             }
-            if (Visitor != null) Visitor.position = Entrance ?? Map.NearestOpen(Visitor.position, Body);
+            if (Visitor != null)
+            {
+                if (Entrance is Vector2 door) { Visitor.position = door; Visitor.target = VisitorSpot(door); }
+                else Visitor.position = Visitor.target = Map.NearestOpen(Visitor.position, Body);
+            }
             foreach (var orb in orbs) orb.position = Inside(orb.position, 12f);
             // A moment to look around before anyone new turns up.
             farmerTimer = Mathf.Max(farmerTimer, config.arrivalCalmSeconds);
