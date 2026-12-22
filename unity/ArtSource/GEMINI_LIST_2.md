@@ -47,3 +47,6 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 
 ## Food
 23. Done: **apple**, **carrot** and **golden** (the golden glow is added in code).
+
+## The Farm
+24. Done: **farm-floor**, **farm-tree** (apple tree), **farm-fence** (one stretch, turned for the sides) and **farm-mud**.

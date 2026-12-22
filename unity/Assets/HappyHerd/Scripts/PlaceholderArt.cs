@@ -6,7 +6,8 @@ namespace HappyHerd
     /// <summary>The field, food and pig in a storybook cartoon style: chunky outlines, bright colours.</summary>
     public static class PlaceholderArt
     {
-        static readonly Vector2[] Trees =
+        /// <summary>Where the Farm's trees stand round the fence (the drawn ones too).</summary>
+        public static readonly Vector2[] Trees =
         {
             new(28, 28), new(452, 28), new(28, 452), new(452, 452),
             new(240, 24), new(24, 240), new(456, 240), new(240, 456),
@@ -20,7 +21,9 @@ namespace HappyHerd
         internal static readonly Color Ink = Painter.Hex("#4A2A20");
 
         /// <summary>Pivot is the field's top-left corner.</summary>
-        public static Sprite Field(float size, float ppu, bool winter = false)
+        /// <param name="trees">False when the drawn trees stand on top.</param>
+        /// <param name="fence">False when the drawn fence stands on top.</param>
+        public static Sprite Field(float size, float ppu, bool winter = false, bool trees = true, bool fence = true)
         {
             var p = new Painter(new Rect(0, 0, size, size));
             float w = size, h = size;
@@ -61,7 +64,7 @@ namespace HappyHerd
             }
 
             var rail = C("#A96F3D");
-            foreach (var r in new[]
+            if (fence) foreach (var r in new[]
             {
                 new Rect(31.5f, 31.5f, w - 63, 5), new Rect(31.5f, h - 36.5f, w - 63, 5),
                 new Rect(31.5f, 31.5f, 5, h - 63), new Rect(w - 36.5f, 31.5f, 5, h - 63),
@@ -72,7 +75,7 @@ namespace HappyHerd
             }
 
             var post = C("#C48A52");
-            for (int i = 0; i <= 7; i++)
+            for (int i = 0; i <= 7 && fence; i++)
             {
                 float at = 34 + i / 7f * (w - 68) - 4;
                 foreach (var corner in new[] { V(at, 27), V(at, h - 42), V(27, at), V(w - 36, at) })
@@ -82,7 +85,7 @@ namespace HappyHerd
                 }
             }
 
-            foreach (var tree in Trees) Tree(p, tree, winter);
+            if (trees) foreach (var tree in Trees) Tree(p, tree, winter);
             return p.ToSprite(ppu);
         }
 

@@ -129,7 +129,8 @@ namespace HappyHerd
             Place(second, layout.second);
             Place(field, layout.field);
             float side = layout.field.width;
-            messageBox.rectTransform.anchoredPosition = new Vector2((side - 400) / 2f, -(side - 56));
+            fieldSide = side;
+            FitMessage();
             freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side - 148));
             paused.rectTransform.anchoredPosition = new Vector2((side - 300) / 2f, -(side / 2f - 30));
         }
@@ -150,6 +151,20 @@ namespace HappyHerd
         {
             message.text = text;
             messageUntil = Time.time + seconds;
+            FitMessage();
+        }
+
+        float fieldSide;
+
+        /// <summary>The message box grows upwards to fit a long message, its bottom staying put near the field's foot.</summary>
+        void FitMessage()
+        {
+            var settings = message.GetGenerationSettings(new Vector2(380f, 0f));
+            float lines = message.cachedTextGeneratorForLayout.GetPreferredHeight(message.text, settings) / message.pixelsPerUnit;
+            float height = Mathf.Max(44f, lines + 10f);
+            messageBox.rectTransform.sizeDelta = new Vector2(400f, height);
+            message.rectTransform.sizeDelta = new Vector2(380f, height - 4f);
+            messageBox.rectTransform.anchoredPosition = new Vector2((fieldSide - 400f) / 2f, -(fieldSide - 12f - height));
         }
 
         public void ShowFreed(FreedPig pig, string perk)

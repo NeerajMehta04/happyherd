@@ -128,7 +128,7 @@ namespace HappyHerd.Tests
             Assert.IsNotNull(PlaceArt.HidePicture(forest, 24f, ppu), "forest-fern");
             Assert.IsNotNull(PlaceArt.Poster(town, ppu));
             Assert.IsNotNull(PlaceArt.FloorPicture(forest, config.fieldSize, ppu), "forest-floor");
-            Assert.IsNull(PlaceArt.FloorPicture(config.Place(1), config.fieldSize, ppu), "the Farm keeps its painted grass");
+            Assert.IsNotNull(PlaceArt.FloorPicture(config.Place(1), config.fieldSize, ppu), "farm-floor");
             foreach (var name in new[] { "pickup", "farmer-pickup", "film-car" })
                 Assert.IsNotNull(GetawayArt.Drawn(name, 0f, 400f, 200f, ppu), name);
             var bale = GetawayArt.Drawn("bale", 40f, ppu);
@@ -188,6 +188,29 @@ namespace HappyHerd.Tests
                 Assert.IsTrue(streets.SolidAt(top.x, top.y), "with roof above it");
             }
             Assert.IsNotNull(PlaceArt.FloorPicture(town, config.fieldSize, ppu), "town-floor");
+        }
+
+        [Test]
+        public void TheFarmHasADrawnFenceAndTrees()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            var farm = config.Place(1);
+            Assert.AreEqual(PlaceLook.Field, farm.look);
+            var pieces = PlaceArt.Pieces(new MapGrid(farm.map, config.fieldSize), farm, ppu);
+            var fence = pieces.FindAll(p => p.kind == PlaceArt.FencePiece);
+            Assert.AreEqual(16, fence.Count, "four stretches on each side");
+            // Each stretch reaches from post to post: next to each other they leave no gap.
+            float length = fence[0].frames[0].bounds.size.x * ppu;
+            Assert.AreEqual((config.fieldSize - 68f) / 4f, length * (1f - 0.105f), 0.5f);
+            Assert.AreEqual(PlaceholderArt.Trees.Length, pieces.FindAll(p => p.kind == MapGrid.Wall).Count, "a tree on every spot");
+            foreach (var piece in pieces)
+            {
+                var half = piece.frames[0].bounds.size * ppu / 2f;
+                if (piece.kind == MapGrid.Wall)
+                    Assert.IsTrue(piece.centre.x - half.x >= -0.01f && piece.centre.y - half.y >= -0.01f
+                        && piece.centre.x + half.x <= config.fieldSize + 0.01f && piece.centre.y + half.y <= config.fieldSize + 0.01f, "trees stay inside the field");
+            }
         }
 
         [Test]

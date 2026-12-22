@@ -29,7 +29,11 @@ namespace HappyHerd
             fieldSize = config.fieldSize;
             hayRadius = config.hayRadius;
             float ppu = HappyHerdGame.PixelsPerUnit;
-            var mud = NatureArt.Mud(config.mudRadius, ppu);
+            // The drawn wallow if there is one, as wide as the painted one.
+            var mudPicture = Resources.Load<Texture2D>("Places/farm-mud");
+            var mud = mudPicture != null
+                ? Sprite.Create(mudPicture, new Rect(0, 0, mudPicture.width, mudPicture.height), new Vector2(0.5f, 0.5f), mudPicture.width / (config.mudRadius * 2.6f / ppu))
+                : NatureArt.Mud(config.mudRadius, ppu);
             foreach (var spot in config.mudSpots)
             {
                 var view = HappyHerdGame.Make("Mud", mud, 1, transform);
@@ -58,7 +62,7 @@ namespace HappyHerd
                 // On the floor, under the food in the troughs and everyone walking about.
                 string name = piece.kind == MapGrid.Door ? "Door" : piece.kind == MapGrid.Crate ? "Crate" : piece.kind == MapGrid.Wall ? "Tree"
                     : piece.kind == MapGrid.Log ? "Log" : piece.kind == MapGrid.Water ? "River" : piece.kind == MapGrid.Bait ? "Corn Pile"
-                    : piece.kind == PlaceArt.Shop ? "Shop" : piece.kind == PlaceArt.RoofPiece ? "Roof" : sim.Place.look == PlaceLook.Forest ? "Bush" : "Trough";
+                    : piece.kind == PlaceArt.Shop ? "Shop" : piece.kind == PlaceArt.FencePiece ? "Fence" : piece.kind == PlaceArt.RoofPiece ? "Roof" : sim.Place.look == PlaceLook.Forest ? "Bush" : "Trough";
                 var view = HappyHerdGame.Make(name, piece.frames[0], piece.order, set.transform);
                 view.position = HappyHerdGame.ToWorld(piece.centre, fieldSize);
                 view.localRotation = Quaternion.Euler(0, 0, piece.turn);
@@ -162,6 +166,8 @@ namespace HappyHerd
                 if (!wallSprites.TryGetValue(shownPlace, out var sprite))
                     wallSprites[shownPlace] = sprite = PlaceArt.Map(sim.Map, sim.Place, fieldSize, ppu, paintFloor: drawn == null);
                 floor.sprite = drawn;
+                // An open field's drawn grass lies under the winter snow; an indoor or walled place's floor over it.
+                floor.sortingOrder = sim.Place.look == PlaceLook.Field ? -4 : -2;
                 walls.sprite = sprite;
                 foreach (var mud in mudViews) mud.SetActive(sim.Place.mud);
                 foreach (var set in pieceSets.Values) set.SetActive(false);

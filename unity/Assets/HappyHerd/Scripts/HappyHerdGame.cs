@@ -90,8 +90,11 @@ namespace HappyHerd
             foodShadow = PlaceholderArt.Shadow(config.foodRadius * 0.8f, 3f, ppu);
 
             // Grass at the bottom, winter grass over it, then a place's own floor and walls (TerrainViews).
-            var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), -4, transform);
-            var snowField = Make("Winter Field", PlaceholderArt.Field(config.fieldSize, ppu, winter: true), -3, transform);
+            // The Farm's drawn grass (TerrainViews) lies between the two, so winter still snows over it; its drawn
+            // trees and fence stand on top, so the snowy field leaves out its painted ones.
+            var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), -5, transform);
+            bool drawnTrees = Resources.Load<Texture2D>("Places/farm-tree") != null, drawnFence = Resources.Load<Texture2D>("Places/farm-fence") != null;
+            var snowField = Make("Winter Field", PlaceholderArt.Field(config.fieldSize, ppu, winter: true, trees: !drawnTrees, fence: !drawnFence), -3, transform);
             snowField.position = ToWorld(Vector2.zero, config.fieldSize);
             snowField.GetComponent<SpriteRenderer>().color = Color.clear;
             field.position = ToWorld(Vector2.zero, config.fieldSize);

@@ -374,6 +374,10 @@ namespace HappyHerd
         public const char Shop = 's';
         /// <summary>The kind of a drawn roof, one over each house, tinted the house's colour.</summary>
         public const char RoofPiece = 'r';
+        /// <summary>The kind of a stretch of the Farm's drawn fence.</summary>
+        public const char FencePiece = 'f';
+        /// <summary>A fence post's width, as a share of the fence picture's (one stands at each end).</summary>
+        const float FencePost = 0.105f;
 
         /// <summary>
         /// The pieces with a drawn picture: one crate over each row of crate squares, one picture on each
@@ -381,6 +385,7 @@ namespace HappyHerd
         /// </summary>
         public static List<Piece> Pieces(MapGrid map, PlaceSettings place, float ppu)
         {
+            if (place.look == PlaceLook.Field) return FarmPieces(place, MapGrid.Squares * map.cell, ppu);
             var pieces = new List<Piece>();
             if (map.empty) return pieces;
             float c = map.cell;
@@ -554,6 +559,48 @@ namespace HappyHerd
                     centre = new Vector2((box.xMin + box.xMax) * c / 2f, box.yMax * c + 1f - height / 2f),
                     frames = new[] { Sprite.Create(shop, new Rect(0, 0, shop.width, shop.height), new Vector2(0.5f, 0.5f), shop.width / (width / ppu)) },
                 });
+            }
+            return pieces;
+        }
+
+        /// <summary>
+        /// The Farm's drawn fence and trees. The fence runs round the field where the painted one did, four
+        /// stretches to a side (turned for the left and right), each sharing its end posts with the next; the
+        /// trees stand where the painted ones did, each turned and mirrored a little.
+        /// </summary>
+        static List<Piece> FarmPieces(PlaceSettings place, float field, float ppu)
+        {
+            var pieces = new List<Piece>();
+            var fence = Picture(place, "fence");
+            if (fence != null)
+            {
+                const float inset = 34f;
+                const int stretches = 4;
+                float stretch = (field - inset * 2f) / stretches, width = stretch / (1f - FencePost);
+                var sprite = Sprite.Create(fence, new Rect(0, 0, fence.width, fence.height), new Vector2(0.5f, 0.5f), fence.width / (width / ppu));
+                for (int i = 0; i < stretches; i++)
+                {
+                    float along = inset + (i + 0.5f) * stretch;
+                    bool flip = i % 2 == 1;
+                    pieces.Add(new Piece { kind = FencePiece, frames = new[] { sprite }, flip = flip, centre = new Vector2(along, inset) });
+                    pieces.Add(new Piece { kind = FencePiece, frames = new[] { sprite }, flip = !flip, centre = new Vector2(along, field - inset) });
+                    pieces.Add(new Piece { kind = FencePiece, frames = new[] { sprite }, flip = flip, turn = 90f, centre = new Vector2(inset, along) });
+                    pieces.Add(new Piece { kind = FencePiece, frames = new[] { sprite }, flip = !flip, turn = 90f, centre = new Vector2(field - inset, along) });
+                }
+            }
+            var tree = Picture(place, "tree");
+            if (tree != null)
+            {
+                const float width = 48f;
+                var sprite = Sprite.Create(tree, new Rect(0, 0, tree.width, tree.height), new Vector2(0.5f, 0.5f), tree.width / (width / ppu));
+                var spots = PlaceholderArt.Trees;
+                for (int i = 0; i < spots.Length; i++)
+                {
+                    var centre = spots[i] - new Vector2(0f, 4f);
+                    centre.x = Mathf.Clamp(centre.x, width / 2f, field - width / 2f);
+                    centre.y = Mathf.Clamp(centre.y, width / 2f, field - width / 2f);
+                    pieces.Add(new Piece { kind = MapGrid.Wall, order = 1, frames = new[] { sprite }, centre = centre, flip = i % 2 == 0, turn = (i * 37 % 5 - 2) * 20f });
+                }
             }
             return pieces;
         }
