@@ -14,7 +14,9 @@ namespace HappyHerd
         SpriteRenderer[] parts;
         SpriteRenderer timer, progress;
         SpriteRenderer picture;   // the visitor's drawn picture, if there is one
-        Vector2 sow;
+        Transform body;
+        Vector2 sow, lastAt;
+        float step;   // walking phase while a visitor walks in from the door
         readonly List<SpriteRenderer> orbs = new();
         Sprite shadow;
         float fieldSize;
@@ -115,18 +117,22 @@ namespace HappyHerd
             }
             if (v == null) return;
 
+            // Follows the visitor as they walk in from the door, stepping like the hunters.
             float ppu = HappyHerdGame.PixelsPerUnit;
+            float moved = (v.position - lastAt).magnitude;
+            lastAt = v.position;
+            step = CharacterArt.Step(step, moved, Time.deltaTime);
+            visitorRoot.transform.position = HappyHerdGame.ToWorld(v.position, fieldSize);
+            var pose = CharacterArt.Gait(step, Time.time);
+            body.localPosition = new Vector3(0f, pose.lift / ppu, 0f);
+            body.localScale = new Vector3(pose.scaleX, pose.scaleY, 1f);
             bool waiting = !v.leaving, alive = v.quest.action == QuestAction.Alive;
             float alpha = waiting ? 1f : Mathf.Clamp01(1f - v.leavingTime / 1.2f);
             foreach (var part in parts) part.color = new Color(1f, 1f, 1f, alpha);
-            if (picture != null)
-            {
-                // Breathes gently and turns to watch her.
-                picture.flipX = sow.x < v.position.x;
-                picture.transform.localScale = new Vector3(1f, 1f + 0.025f * Mathf.Sin(Time.time * 3f), 1f);
-            }
+            // Faces the way they walk, then turns to watch her.
+            if (picture != null) picture.flipX = v.Arrived ? sow.x < v.position.x : v.target.x < v.position.x;
 
-            timer.enabled = waiting && !alive;
+            timer.enabled = waiting && v.Arrived && !alive;
             if (timer.enabled) timer.sprite = HunterArt.Ring(22, v.timer / v.duration, Painter.Hex("#FFD166"), ppu);
 
             float fraction = 0f;
@@ -134,7 +140,7 @@ namespace HappyHerd
             var action = v.quest.action;
             if (action == QuestAction.Approach || action == QuestAction.ApproachButcher) fraction = v.holdTime / v.quest.seconds;
             else if (action == QuestAction.Survive) { fraction = v.surviveTime / v.quest.seconds; color = "#A78BFA"; }
-            progress.enabled = waiting && fraction > 0f;
+            progress.enabled = waiting && v.Arrived && fraction > 0f;
             if (progress.enabled) progress.sprite = HunterArt.Ring(22, fraction, Painter.Hex(color), ppu);
         }
 
@@ -149,8 +155,10 @@ namespace HappyHerd
             var ground = HappyHerdGame.Make("Shadow", shadow, 0, parent);
             ground.position = HappyHerdGame.ToWorld(v.position + new Vector2(2, 16), fieldSize);
             var drawn = Picture(v.quest.id);
-            var body = HappyHerdGame.Make("Body", drawn ?? VisitorSprite(v.quest.bodyColor), 1, parent);
+            body = HappyHerdGame.Make("Body", drawn ?? VisitorSprite(v.quest.bodyColor), 1, parent);
             picture = drawn != null ? body.GetComponent<SpriteRenderer>() : null;
+            lastAt = v.position;
+            step = 0f;
             timer = HappyHerdGame.Make("Timer", null, 2, parent).GetComponent<SpriteRenderer>();
             progress = HappyHerdGame.Make("Progress", null, 3, parent).GetComponent<SpriteRenderer>();
             // The rings go around a taller picture.

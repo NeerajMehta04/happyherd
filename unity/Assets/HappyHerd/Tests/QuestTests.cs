@@ -66,6 +66,27 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void TheDrawnVisitorWalksInWithThem()
+        {
+            var views = new GameObject("Quest Views").AddComponent<QuestViews>();
+            try
+            {
+                views.Init(config.fieldSize);
+                sim.Start();
+                for (int i = 0; i < 4000 && sim.Visitor == null; i++) sim.Step(0.1f, Vector2.zero);
+                var v = sim.Visitor;
+                Assert.IsNotNull(v);
+                views.Sync(sim);
+                for (int i = 0; i < 200 && !v.Arrived && !v.leaving; i++) { sim.Step(0.1f, Vector2.zero); views.Sync(sim); }
+                var root = views.transform.Find(v.quest.label);
+                Assert.IsNotNull(root, "the visitor is drawn");
+                Assert.Less(Vector2.Distance(root.position, HappyHerdGame.ToWorld(v.position, config.fieldSize)), 0.01f,
+                    "the picture stands where the visitor (and their light and name) is, not back at the door");
+            }
+            finally { Object.DestroyImmediate(views.gameObject); }
+        }
+
+        [Test]
         public void StayingCloseFreesThePig()
         {
             Visit("child-bond", 40);
