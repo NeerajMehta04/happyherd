@@ -66,6 +66,7 @@ namespace HappyHerd
         ScreenLayout layout;
         bool lifeOver, pressOnUi;
         QuestViews questViews;
+        CrateSowViews crateSows;
         Sprite golden, goldenGlow;
         /// <summary>The light outline behind her, one per picture of her, made once.</summary>
         SpriteRenderer rim;
@@ -149,6 +150,9 @@ namespace HappyHerd
             questViews = new GameObject("Quests").AddComponent<QuestViews>();
             questViews.transform.SetParent(transform, false);
             questViews.Init(config.fieldSize);
+            crateSows = new GameObject("Crated Sows").AddComponent<CrateSowViews>();
+            crateSows.transform.SetParent(transform, false);
+            crateSows.Init(config.fieldSize);
             crateView = new GameObject("Crate").AddComponent<CrateView>();
             crateView.transform.SetParent(transform, false);
             crateView.Init(config.fieldSize);
@@ -206,6 +210,7 @@ namespace HappyHerd
             hunterViews.Clear();
             forestViews.Clear();
             questViews.Clear();
+            crateSows.Clear();
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
             sim.PigFreed += pig =>
             {
@@ -374,6 +379,7 @@ namespace HappyHerd
             forestViews.Sync(sim);
             crateView.Sync(sim);
             terrainViews.Sync(sim);
+            crateSows.Sync(sim);
             darkView.Sync(sim);
             friendViews.Sync(sim, paused ? 0f : dt);
             seasonView.Sync(sim, paused ? 0f : dt);

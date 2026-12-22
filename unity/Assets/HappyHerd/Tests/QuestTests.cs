@@ -66,6 +66,39 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void TheShedsPigsWaitInItsCratesAndStepOutWhenFreed()
+        {
+            var crates = sim.CratedSows;
+            CollectionAssert.AreEqual(new[] { "Maya", "Hazel", "Rosie", "Cedar" }, crates.Select(c => c.quest?.pigName).ToArray(),
+                "one Shed pig in each crate, youngest quest first");
+            var hazel = crates[1];
+            Assert.IsFalse(sim.IsFree(hazel));
+            Assert.Less(hazel.gate.x, hazel.centre.x - hazel.length / 2f, "her gate is at the crate's left end");
+
+            Vector2? cameOut = null;
+            sim.FriendArrived += friend => { if (friend.name == "Hazel") cameOut = friend.position; };
+            Visit("kind-vet", 40);
+            Run(4.5f);
+            Assert.IsTrue(Done("kind-vet"));
+            Assert.IsTrue(sim.IsFree(hazel), "her crate stands open");
+            Assert.IsNotNull(cameOut);
+            Assert.Less(Vector2.Distance(cameOut.Value, hazel.gate), 1f, "she steps out of her own gate");
+            Assert.IsFalse(sim.IsFree(crates[0]), "the others still wait");
+
+            var next = New(sim.Progress);
+            Assert.IsTrue(next.IsFree(next.CratedSows[1]), "and it stays open in the next life");
+        }
+
+        [Test]
+        public void AllFourShedVisitorsComeInOneLife()
+        {
+            sim.Start();
+            var shed = sim.LifeQuests.Where(q => config.PlaceIndexAt(q.age) == 0).Select(q => q.id).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "investigator", "kind-vet", "journalist", "whistleblower" }, shed);
+            Assert.AreEqual(config.questsPerPlace, sim.LifeQuests.Count(q => config.PlaceIndexAt(q.age) == 1), "the Farm keeps the usual number");
+        }
+
+        [Test]
         public void TheDrawnVisitorWalksInWithThem()
         {
             var views = new GameObject("Quest Views").AddComponent<QuestViews>();
@@ -205,13 +238,14 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void EachLifeGetsTwoQuestsFromEachPlaceInAgeOrder()
+        public void EachLifeGetsItsPlacesVisitorsInAgeOrder()
         {
             sim.Start();
             var quests = sim.LifeQuests.ToList();
-            Assert.AreEqual(8, quests.Count);
+            Assert.AreEqual(10, quests.Count);
+            // The Shed has one visitor for each of its crates; the other places the usual two.
             for (int place = 0; place < 4; place++)
-                Assert.AreEqual(2, quests.Count(q => config.PlaceIndexAt(q.age) == place), $"place {place}");
+                Assert.AreEqual(place == 0 ? 4 : 2, quests.Count(q => config.PlaceIndexAt(q.age) == place), $"place {place}");
             CollectionAssert.AreEqual(quests.OrderBy(q => q.age), quests);
             Assert.IsFalse(quests.Any(q => q.minLives > 0));
         }

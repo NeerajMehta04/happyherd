@@ -69,21 +69,28 @@ namespace HappyHerd
             return p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
 
-        /// <summary>Visitors with a drawn picture; the rest are painted in code.</summary>
-        static Sprite Picture(string quest) =>
-            quest == "child-bond" ? CharacterArt.Load("child", 54f, 19f)
-            : quest == "chef" ? CharacterArt.Load("chef", 66f, 19f)
-            : quest == "investigator" ? CharacterArt.Load("investigator", 60f, 19f)
-            : quest == "kind-vet" ? CharacterArt.Load("vet", 60f, 19f)
-            : quest == "journalist" ? CharacterArt.Load("journalist", 60f, 19f)
-            : quest == "whistleblower" ? CharacterArt.Load("whistleblower", 60f, 19f)
-            : null;
+        /// <summary>
+        /// Each quest's drawn visitor in <c>Resources/Characters</c>, and how tall it stands (px; the chef's hat is
+        /// taller, the child smaller). A quest left out, or a missing picture, is painted in code.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, (string picture, float height)> Pictures =
+            new Dictionary<string, (string, float)>
+            {
+                ["child-bond"] = ("child", 54f), ["chef"] = ("chef", 66f), ["investigator"] = ("investigator", 60f),
+                ["kind-vet"] = ("vet", 60f), ["journalist"] = ("journalist", 60f), ["whistleblower"] = ("whistleblower", 60f),
+                ["filmmaker"] = ("filmmaker", 60f), ["tech-founder"] = ("tech-founder", 60f), ["schoolteacher"] = ("teacher", 60f),
+                ["lawyer"] = ("lawyer", 60f), ["ballot-organizer"] = ("organizer", 60f), ["sanctuary-founder"] = ("sanctuary-founder", 60f),
+                ["env-lawyer"] = ("env-lawyer", 60f), ["author"] = ("author", 60f), ["corp-ethics"] = ("exec", 60f),
+                ["politician"] = ("politician", 60f),
+            };
 
-        /// <summary>How far above a visitor the name goes: the drawn ones are taller, the chef's hat most.</summary>
+        static Sprite Picture(string quest) =>
+            Pictures.TryGetValue(quest, out var drawn) ? CharacterArt.Load(drawn.picture, drawn.height, 19f) : null;
+
+        /// <summary>How far above a visitor the name goes: just over the drawn picture, lower for a painted one.</summary>
         public static float LabelHeight(string quest) =>
-            quest == "chef" ? 64f
-            : quest == "investigator" || quest == "kind-vet" || quest == "journalist" || quest == "whistleblower" ? 58f
-            : quest == "child-bond" ? 52f : 30f;
+            Pictures.TryGetValue(quest, out var drawn) && Resources.Load<Texture2D>("Characters/" + drawn.picture) != null
+                ? drawn.height - 2f : 30f;
 
         public void Clear()
         {

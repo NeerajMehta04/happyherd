@@ -66,6 +66,8 @@ namespace HappyHerd
         public float floorShade = 1f;
         [Tooltip("The light the sow stands in: her picture is tinted by it, so she sits in the scene (white: as drawn).")]
         public Color sowTint = Color.white;
+        [Tooltip("How many visitors come here in one life; 0: questsPerPlace. The Shed has one for each crate.")]
+        public int visitors;
 
         public PlaceSettings() { }
 

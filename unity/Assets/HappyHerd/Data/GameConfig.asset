@@ -102,6 +102,7 @@ MonoBehaviour:
     deer: 0
     floorShade: 1
     sowTint: {r: 0.97, g: 0.9, b: 0.8, a: 1}
+    visitors: 4
   - name: Farm
     startAge: 4
     farmers: 1
@@ -126,6 +127,7 @@ MonoBehaviour:
     deer: 0
     floorShade: 0.94
     sowTint: {r: 1, g: 1, b: 1, a: 1}
+    visitors: 0
   - name: Town
     startAge: 8
     farmers: 1
@@ -188,6 +190,7 @@ MonoBehaviour:
     deer: 0
     floorShade: 0.86
     sowTint: {r: 0.98, g: 0.96, b: 0.94, a: 1}
+    visitors: 0
   - name: Forest
     startAge: 14
     farmers: 0
@@ -250,6 +253,7 @@ MonoBehaviour:
     deer: 3
     floorShade: 0.84
     sowTint: {r: 0.94, g: 0.97, b: 0.92, a: 1}
+    visitors: 0
   questsPerPlace: 2
   arrivalCalmSeconds: 4
   visitorWalkIn: 170

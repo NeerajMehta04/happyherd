@@ -97,6 +97,9 @@ namespace HappyHerd
             beams.Clear();
             Glow(sim.CrateStage == CrateStage.None ? sim.PlayerPosition : sim.CratePosition, config.sowLight, 1f);
             foreach (var trough in sim.Map.SquaresOf(MapGrid.Trough)) Glow(sim.Map.Centre(trough), 50f, 0.8f);
+            // A little light on each pig still shut in a crate, so the player can see who is waiting.
+            foreach (var crate in sim.CratedSows)
+                if (!sim.IsFree(crate)) Glow(crate.centre, crate.length * 0.7f, 0.55f);
             foreach (var farmer in sim.Farmers)
             {
                 Glow(farmer.position, 38f, 0.9f);   // his lantern

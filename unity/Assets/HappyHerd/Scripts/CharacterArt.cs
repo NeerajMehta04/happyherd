@@ -154,7 +154,16 @@ namespace HappyHerd
         /// </summary>
         public static Sprite Coat(Color coat, float height, float feet)
         {
-            var source = Resources.Load<Texture2D>("Characters/sow-calm");
+            var texture = Recoat(Resources.Load<Texture2D>("Characters/sow-calm"), coat);
+            return texture == null ? null : Make(texture, height, feet);
+        }
+
+        /// <summary>
+        /// A copy of a drawn pig picture with her pink skin turned to <paramref name="coat"/>, keeping its light and shade.
+        /// Null when the picture is missing or can't be read.
+        /// </summary>
+        public static Texture2D Recoat(Texture2D source, Color coat, bool readable = false)
+        {
             if (source == null || !source.isReadable) return null;
             const float skinLight = 0.74f;   // brightness of the sow's plain pink
             var pixels = source.GetPixels32();
@@ -168,8 +177,8 @@ namespace HappyHerd
             }
             var texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(pixels);
-            texture.Apply(true, true);
-            return Make(texture, height, feet);
+            texture.Apply(true, !readable);
+            return texture;
         }
     }
 }

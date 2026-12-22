@@ -96,7 +96,9 @@ namespace HappyHerd
                     int j = Mathf.Min(i, (int)(Next() * (i + 1)));
                     (pool[i], pool[j]) = (pool[j], pool[i]);
                 }
-                chosen.AddRange(pool.GetRange(0, Mathf.Min(pool.Count, Mathf.Max(0, config.questsPerPlace))));
+                int place = System.Array.IndexOf(byPlace, pool);
+                int count = config.Place(place).visitors > 0 ? config.Place(place).visitors : config.questsPerPlace;
+                chosen.AddRange(pool.GetRange(0, Mathf.Min(pool.Count, Mathf.Max(0, count))));
             }
             chosen.Sort((a, b) => a.age.CompareTo(b.age));
             foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest });
@@ -267,7 +269,9 @@ namespace HappyHerd
             foreach (var planned in lifeQuests)
                 if (planned.quest == quest) planned.done = true;
             QuestCompleted?.Invoke(visitor);
-            if (Free(quest)) AddFriend(quest.pigName, quest.cardColor, visitor.position);
+            // A pig waiting in one of this place's crates steps out of her own gate.
+            var crate = CrateOf(quest);
+            if (Free(quest)) AddFriend(quest.pigName, quest.cardColor, crate != null ? crate.gate : visitor.position);
         }
 
         /// <summary>Marks a quest done and frees its pig. False if she was already free.</summary>

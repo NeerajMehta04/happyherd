@@ -419,7 +419,8 @@ namespace HappyHerd
                 new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width / (width / ppu));
             float Height(Texture2D texture, float width) => width * texture.height / texture.width;
 
-            var crate = Picture(place, "crate");
+            // Crates with pigs in them are drawn by CrateSowViews instead.
+            var crate = CrateSowViews.Drawn(place) ? null : Picture(place, "crate");
             if (crate != null)
                 for (int y = 0; y < MapGrid.Squares; y++)
                     for (int x = 0; x < MapGrid.Squares; x++)

@@ -63,3 +63,11 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 ## The Town wall, the panel icons and the logo
 28. Done: **town-wall**, **icons-seasons** (blossom, sun, leaf, snowflake) and **icons-panel** (daisy, hourglass, ear tag), cut apart into `Resources/Icons`.
 29. Done: **logo** on one line, in the panel (the first came out on two lines and is kept as `logo-stacked`, for a title screen).
+
+## The sows in the Shed's crates
+30. Done (attach `shed-crate.png` and `sow-calm.png`; she is drawn pink and the game recolours her pink to each pig's coat, so one picture serves Maya, Hazel, Rosie and Cedar):
+    **shed-crate-sow** (a sow lying in the crate with her piglets), **shed-crate-sow-blink** (eyes closed), **shed-crate-sow-up** (the same, her head raised, hopeful) and **shed-crate-open** (the gate swung open, the crate empty).
+    Seen from straight above like the Shed's crate, so they sit on its floor plan; a first try drawn at a three-quarter angle (the crate as a tall box) did not match the Shed.
+
+## The 20 visitors, all redrawn in one go
+31. Partly done (16 of 20 in; still to make: 2 photographer, 4 scientist, 19 butcher having second thoughts, 20 global news crew, and a matching 1 child and 10 whistleblower to replace the older ones): one picture per quest, in a single Gemini chat (attach `journalist.png` as the style, paste the list, then say "next"). Saved as `Resources/Characters/{quest id}`-style names: child, photographer, investigator, scientist, journalist, vet, chef, filmmaker, tech-founder, whistleblower, teacher, lawyer, organizer, sanctuary-founder, env-lawyer, author, exec, politician, butcher-hesitant, news-crew.

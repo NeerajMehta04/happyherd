@@ -65,6 +65,25 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void SixteenVisitorsAreDrawnAndTheirNamesSitAboveThem()
+        {
+            var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                foreach (var pair in QuestViews.Pictures)
+                {
+                    Assert.IsTrue(book.quests.Exists(q => q.id == pair.Key), pair.Key + " is a quest");
+                    Assert.IsNotNull(CharacterArt.Load(pair.Value.picture, pair.Value.height, 19f), pair.Value.picture);
+                    Assert.AreEqual(pair.Value.height - 2f, QuestViews.LabelHeight(pair.Key), 0.01f, pair.Key);
+                }
+                Assert.GreaterOrEqual(QuestViews.Pictures.Count, 16);
+                var painted = book.quests.Find(q => !QuestViews.Pictures.ContainsKey(q.id));
+                if (painted != null) Assert.AreEqual(30f, QuestViews.LabelHeight(painted.id), "a painted visitor's name sits lower");
+            }
+            finally { Object.DestroyImmediate(book); }
+        }
+
+        [Test]
         public void APictureIsDrawnAtTheAskedHeight()
         {
             var sprite = CharacterArt.Load("butcher", 48f, 16f);
@@ -106,7 +125,11 @@ namespace HappyHerd.Tests
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
             var shed = config.Place(0);
             var pieces = PlaceArt.Pieces(new MapGrid(shed.map, config.fieldSize), shed, HappyHerdGame.PixelsPerUnit);
-            Assert.AreEqual(4, pieces.FindAll(p => p.kind == MapGrid.Crate).Count, "one crate per row of crate squares");
+            // Its crates hold the pigs waiting there, so CrateSowViews draws them, one per row of crate squares.
+            Assert.IsTrue(CrateSowViews.Drawn(shed));
+            Assert.AreEqual(0, pieces.FindAll(p => p.kind == MapGrid.Crate).Count, "not drawn twice");
+            var sim = new HerdSim(config, book: UnityEngine.ScriptableObject.CreateInstance<QuestBook>());
+            Assert.AreEqual(4, sim.CratedSows.Count, "one crate per row of crate squares");
             Assert.AreEqual(4, pieces.FindAll(p => p.kind == MapGrid.Trough).Count);
             var door = pieces.Find(p => p.kind == MapGrid.Door);
             Assert.IsNotNull(door);
@@ -313,6 +336,39 @@ namespace HappyHerd.Tests
             var logo = PanelIcons.Load("logo");
             Assert.IsNotNull(logo, "logo");
             Assert.LessOrEqual(36f * logo.rect.width / logo.rect.height, ScreenLayout.PanelWidth - 124f + 4f, "the logo fits beside the sound button");
+        }
+
+        [Test]
+        public void TheShedsCratesHoldDrawnSowsInTheirOwnCoats()
+        {
+            var shed = GameConfig.DefaultPlaces()[0];
+            Assert.IsTrue(CrateSowViews.Drawn(shed), "the Shed's crate pictures are there");
+            var calm = PlaceArt.Picture(shed, "crate-sow");
+            foreach (var piece in new[] { "crate-sow-blink", "crate-sow-up", "crate-open" })
+            {
+                var picture = PlaceArt.Picture(shed, piece);
+                Assert.IsNotNull(picture, piece);
+                Assert.AreEqual(new Vector2(calm.width, calm.height), new Vector2(picture.width, picture.height), piece + " shares one crop, so they swap in place");
+            }
+            Assert.IsTrue(calm.isReadable, "readable, to be recoloured");
+            var coat = SuperArt.CoatColor("Hazel");
+            var coated = CharacterArt.Recoat(calm, coat, readable: true);
+            try
+            {
+                int pink = 0, turned = 0;
+                var before = calm.GetPixels32();
+                var after = coated.GetPixels32();
+                for (int i = 0; i < before.Length; i++)
+                {
+                    Color c = before[i];
+                    if (c.a < 0.5f || !(c.r > 0.55f && c.r - c.g > 0.05f && c.b > c.g * 0.82f)) continue;
+                    pink++;
+                    if (!before[i].Equals(after[i])) turned++;
+                }
+                Assert.Greater(pink, 2000, "she is drawn pink");
+                Assert.Greater(turned, pink * 0.9f, "and the pink turns to her coat");
+            }
+            finally { Object.DestroyImmediate(coated); }
         }
 
         [Test]

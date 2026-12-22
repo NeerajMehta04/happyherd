@@ -75,7 +75,7 @@ namespace HappyHerd
         [Header("The road out")]
         [Tooltip("The places of one life, youngest first. She moves on when she reaches a place's start age.")]
         public PlaceSettings[] places = DefaultPlaces();
-        [Tooltip("How many visitors each place gets in one life.")]
+        [Tooltip("How many visitors each place gets in one life, unless the place sets its own (visitors).")]
         public int questsPerPlace = 2;
         [Tooltip("Seconds after she arrives somewhere before any hunter can turn up.")]
         public float arrivalCalmSeconds = 4f;
@@ -90,7 +90,7 @@ namespace HappyHerd
             {
                 map = ShedMap, butchers = false, hay = false, mud = false,
                 indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
-                sowTint = new Color(0.97f, 0.9f, 0.8f),
+                sowTint = new Color(0.97f, 0.9f, 0.8f), visitors = 4,
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
             new PlaceSettings("Farm", 4f) { getaway = true, floorShade = 0.94f },
