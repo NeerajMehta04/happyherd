@@ -214,6 +214,31 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void HerOutlineLinesUpWithEachPicture()
+        {
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            foreach (var name in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink", "sow-sneak", "sow-charge", "sow-super", "sow-super-up", "sow-super-down" })
+            {
+                var picture = CharacterArt.Load(name, 51f, 16f);
+                var outline = CharacterArt.Rim(picture, 1.6f, Color.white);
+                Assert.IsNotNull(outline, name + " can be read");
+                Assert.AreEqual(picture.bounds.size.x + 3.2f / ppu, outline.bounds.size.x, 0.6f / ppu, name);
+                Assert.AreEqual(picture.bounds.center.x, outline.bounds.center.x, 0.2f / ppu, name + " stays centred");
+                Assert.AreEqual(picture.bounds.min.y - 1.6f / ppu, outline.bounds.min.y, 0.4f / ppu, name + " stays on her feet");
+            }
+            Assert.IsNull(CharacterArt.Rim(CharacterArt.Load("sow-calm", 51f, 16f), 0f, Color.white), "a width of 0 turns it off");
+        }
+
+        [Test]
+        public void BusyFloorsAreDimmedALittle()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            Assert.AreEqual(1f, config.Place(0).floorShade, "the dark Shed is left as it is");
+            for (int i = 1; i < 4; i++) Assert.Less(config.Place(i).floorShade, 1f, config.Place(i).name);
+            Assert.Less(config.Place(3).floorShade, config.Place(1).floorShade, "the Forest's floor is the busiest");
+        }
+
+        [Test]
         public void AllTheFoodIsDrawn()
         {
             float ppu = HappyHerdGame.PixelsPerUnit;

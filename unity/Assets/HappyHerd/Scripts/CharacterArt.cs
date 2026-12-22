@@ -22,6 +22,51 @@ namespace HappyHerd
             Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, feet / height),
                 texture.height * HappyHerdGame.PixelsPerUnit / height, 0, SpriteMeshType.FullRect);
 
+        /// <summary>
+        /// A solid silhouette of <paramref name="sprite"/> grown by <paramref name="width"/> field pixels all
+        /// round, drawn just behind it as a light outline so she stands out on a busy floor. It lines up with
+        /// the picture (same scale and pivot). Null when the picture can't be read.
+        /// </summary>
+        public static Sprite Rim(Sprite sprite, float width, Color color)
+        {
+            var source = sprite == null ? null : sprite.texture;
+            if (source == null || !source.isReadable || width <= 0f) return null;
+            var area = sprite.textureRect;
+            int sx = (int)area.x, sy = (int)area.y, sw = (int)area.width, sh = (int)area.height, stride = source.width;
+            int r = Mathf.Max(1, Mathf.RoundToInt(width * sprite.pixelsPerUnit / HappyHerdGame.PixelsPerUnit));
+            int w = sw + r * 2, h = sh + r * 2;
+            var pixels = source.GetPixels32();
+            var alpha = new byte[w * h];
+            for (int y = 0; y < sh; y++)
+                for (int x = 0; x < sw; x++)
+                    alpha[(y + r) * w + x + r] = pixels[(sy + y) * stride + sx + x].a;
+            // Grown across, then up and down.
+            var across = new byte[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    byte most = 0;
+                    for (int k = Mathf.Max(0, x - r), end = Mathf.Min(w - 1, x + r); k <= end; k++)
+                        if (alpha[y * w + k] > most) most = alpha[y * w + k];
+                    across[y * w + x] = most;
+                }
+            var outline = new Color32[w * h];
+            Color32 ink = color;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    byte most = 0;
+                    for (int k = Mathf.Max(0, y - r), end = Mathf.Min(h - 1, y + r); k <= end; k++)
+                        if (across[k * w + x] > most) most = across[k * w + x];
+                    outline[y * w + x] = new Color32(ink.r, ink.g, ink.b, (byte)(most * ink.a / 255));
+                }
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(outline);
+            texture.Apply(true, true);
+            var pivot = new Vector2((sprite.pivot.x + r) / w, (sprite.pivot.y + r) / h);
+            return Sprite.Create(texture, new Rect(0, 0, w, h), pivot, sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+
         /// <param name="sneaking">Walking in a dark place.</param>
         /// <param name="charging">Walking while the door can be broken.</param>
         public static Mood SowMood(bool oinking, bool threatened, bool pleased, bool tired, bool sneaking = false, bool charging = false) =>

@@ -117,10 +117,10 @@ namespace HappyHerd
             p.Place(0, 0, 1);
         }
 
-        public static Sprite Shadow(float rx, float ry, float ppu)
+        public static Sprite Shadow(float rx, float ry, float ppu, float alpha = 0.18f)
         {
             var p = new Painter(new Rect(-rx - 1, -ry - 1, rx * 2 + 2, ry * 2 + 2));
-            p.Ellipse(0, 0, rx, ry, C("#000000", 0.18f));
+            p.Ellipse(0, 0, rx, ry, C("#000000", alpha));
             return p.ToSprite(ppu);
         }
 

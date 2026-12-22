@@ -168,6 +168,7 @@ namespace HappyHerd
                 floor.sprite = drawn;
                 // An open field's drawn grass lies under the winter snow; an indoor or walled place's floor over it.
                 floor.sortingOrder = sim.Place.look == PlaceLook.Field ? -4 : -2;
+                floor.color = new Color(sim.Place.floorShade, sim.Place.floorShade, sim.Place.floorShade);
                 walls.sprite = sprite;
                 foreach (var mud in mudViews) mud.SetActive(sim.Place.mud);
                 foreach (var set in pieceSets.Values) set.SetActive(false);

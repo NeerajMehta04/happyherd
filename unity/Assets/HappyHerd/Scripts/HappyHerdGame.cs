@@ -61,6 +61,10 @@ namespace HappyHerd
         bool lifeOver, pressOnUi;
         QuestViews questViews;
         Sprite golden, goldenGlow;
+        /// <summary>The light outline behind her, one per picture of her, made once.</summary>
+        SpriteRenderer rim;
+        readonly Dictionary<Sprite, Sprite> rims = new();
+        static readonly Color RimColor = new Color(1f, 0.97f, 0.88f, 0.92f);
         Sprite apple, carrot, berry, mushroom, corn, foodShadow;
         Vector2? touchStart;
 
@@ -104,7 +108,8 @@ namespace HappyHerd
             darkView = new GameObject("Darkness").AddComponent<DarkView>();
             darkView.transform.SetParent(transform, false);
             darkView.Init(config);
-            pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.9f, 4f, ppu), 29, transform);
+            // A firmer shadow than the others', so she sits clearly on the ground.
+            pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.95f, 4.5f, ppu, 0.28f), 29, transform);
             pinkPig = PlaceholderArt.Pig(r, ppu);
             moods = LoadMoods(r + 2f);
             capeFrames = LoadCapeFrames(r + 2f);
@@ -117,6 +122,9 @@ namespace HappyHerd
             friendViews.transform.SetParent(transform, false);
             friendViews.Init(config.fieldSize, r);
             pigRenderer = pig.GetComponent<SpriteRenderer>();
+            rim = Make("Rim", null, 29, pig).GetComponent<SpriteRenderer>();
+            foreach (var set in new[] { moods, capeFrames })
+                if (set != null) foreach (var picture in set) RimFor(picture);
             effects = new GameObject("Effects").AddComponent<Effects>();
             effects.transform.SetParent(transform, false);
             effects.Init(config.fieldSize);
@@ -548,6 +556,7 @@ namespace HappyHerd
             }
             SyncMood();
             SyncSuper(bounce);
+            SyncRim();
 
             foreach (var pair in foodViews)
             {
@@ -555,6 +564,24 @@ namespace HappyHerd
                 pair.Value.root.SetActive(sim.Phase != Phase.GameOver);
                 pair.Value.body.position = ToWorld(pair.Key.position + new Vector2(0, bob), config.fieldSize);
             }
+        }
+
+        Sprite RimFor(Sprite picture)
+        {
+            if (picture == null) return null;
+            if (!rims.TryGetValue(picture, out var outline)) rims[picture] = outline = CharacterArt.Rim(picture, config.sowRimWidth, RimColor);
+            return outline;
+        }
+
+        /// <summary>Her outline follows her picture, way and fading; it goes while she is in the drawn crate or hidden.</summary>
+        void SyncRim()
+        {
+            var outline = pigRenderer.enabled ? RimFor(pigRenderer.sprite) : null;
+            rim.enabled = outline != null;
+            if (outline == null) return;
+            rim.sprite = outline;
+            rim.flipX = pigRenderer.flipX;
+            rim.color = new Color(1f, 1f, 1f, pigRenderer.color.a * (1f - hideFade));
         }
 
         static Sprite[] LoadMoods(float feet)

@@ -61,6 +61,9 @@ namespace HappyHerd
         public bool treeStands;
         [Tooltip("Deer grazing here; they bolt from a hunter in his stand.")]
         public int deer;
+        [Tooltip("How bright the drawn floor is, 0.5 to 1: a little dimmer on a busy floor lets her, the food and the hunters stand out.")]
+        [Range(0.5f, 1f)]
+        public float floorShade = 1f;
 
         public PlaceSettings() { }
 

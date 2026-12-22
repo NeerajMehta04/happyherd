@@ -51,6 +51,8 @@ namespace HappyHerd
 
         [Header("Food")]
         public float foodRadius = 9f;
+        [Tooltip("The light outline round the sow, in field pixels, so she stands out on a busy floor. 0: none.")]
+        public float sowRimWidth = 1.6f;
         public float foodSpawnMargin = 52f;
         public int minFood = 4;
 
@@ -84,12 +86,12 @@ namespace HappyHerd
                 indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
-            new PlaceSettings("Farm", 4f) { getaway = true },
-            new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true },
+            new PlaceSettings("Farm", 4f) { getaway = true, floorShade = 0.94f },
+            new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true, floorShade = 0.86f },
             new PlaceSettings("Forest", 14f)
             {
                 map = ForestMap, look = PlaceLook.Forest, farmers = false, butchers = false, hay = false, mud = false,
-                regrowSeconds = 30f, nightShare = 0.4f, nightDarkness = 0.62f, treeStands = true, deer = 3,
+                regrowSeconds = 30f, nightShare = 0.4f, nightDarkness = 0.62f, treeStands = true, deer = 3, floorShade = 0.84f,
             },
         };
 

@@ -21,8 +21,9 @@ namespace HappyHerd.EditorTools
             // A place's floor is drawn about its own size and its wall piece is only read; the rest are drawn smaller.
             bool floorOrWall = place && (assetPath.EndsWith("-floor.png") || assetPath.EndsWith("-wall.png"));
             importer.mipmapEnabled = !floorOrWall;
-            // The freed friends are repainted from the calm sow, and the walls are cut from the wall piece.
-            importer.isReadable = assetPath.EndsWith("/sow-calm.png") || (place && assetPath.EndsWith("-wall.png"));
+            // The freed friends are repainted from the calm sow, every picture of her gets a light outline made
+            // from it, and the walls are cut from the wall piece.
+            importer.isReadable = assetPath.Contains("/Resources/Characters/sow-") || (place && assetPath.EndsWith("-wall.png"));
         }
     }
 }

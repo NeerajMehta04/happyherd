@@ -9,7 +9,7 @@ namespace HappyHerd
     public static class FoodArt
     {
         /// <summary>The longer side of a picture, in food radii. The golden one is a little bigger for its sparkles.</summary>
-        public const float Size = 2.7f, GoldenSize = 3.1f;
+        public const float Size = 3.2f, GoldenSize = 3.6f;
 
         public static Sprite Drawn(string name, float radius, float ppu)
         {

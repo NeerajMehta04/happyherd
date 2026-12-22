@@ -21,6 +21,7 @@ MonoBehaviour:
   bodyRadius: 10
   touchDeadZone: 12
   foodRadius: 9
+  sowRimWidth: 1.6
   foodSpawnMargin: 52
   minFood: 4
   hungerDrain: 3.5
@@ -98,6 +99,7 @@ MonoBehaviour:
     nightDarkness: 0
     treeStands: 0
     deer: 0
+    floorShade: 1
   - name: Farm
     startAge: 4
     farmers: 1
@@ -120,6 +122,7 @@ MonoBehaviour:
     nightDarkness: 0
     treeStands: 0
     deer: 0
+    floorShade: 0.94
   - name: Town
     startAge: 8
     farmers: 1
@@ -180,6 +183,7 @@ MonoBehaviour:
     nightDarkness: 0
     treeStands: 0
     deer: 0
+    floorShade: 0.86
   - name: Forest
     startAge: 14
     farmers: 0
@@ -240,6 +244,7 @@ MonoBehaviour:
     nightDarkness: 0.62
     treeStands: 1
     deer: 3
+    floorShade: 0.84
   questsPerPlace: 2
   arrivalCalmSeconds: 4
   sightRange: 160
