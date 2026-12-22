@@ -29,9 +29,17 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 14. **forest-bush**: a round berry bush seen from above (bare: the berries are drawn separately).
 15. **forest-fern**: a clump of ferns seen from above, fronds fanning out.
 16. **berries** and **mushroom**: a sprig of blackberries; a red mushroom with white spots (food, small).
-17. **butcher-lantern**: the drawn butcher (big head, tiny body, cleaver) also holding up a glowing lantern.
+17. **hunter-stand** and **hunter-aim**: a hunter in the big-head style sitting on a tree-stand platform, seen
+    a little from above: blaze-orange cap and vest over camouflage, a hunting rifle across his knees; and the
+    same hunter with the rifle raised to his shoulder, pointing right. Friendly cartoon, no blood anywhere.
+18. **tree-stand**: an empty wooden tree-stand platform seen from above: planks, a rail, a short ladder down.
+19. **corn**: a cob of corn in its green husk (food, small); **corn-pile**: kernels scattered on the ground.
+20. **deer-graze** and **deer-alert**: a doe from the side, facing right: head down eating grass; and head up,
+    ears forward, white tail raised like a flag.
+21. **jay** and **jay-scold**: a Eurasian jay (pinkish brown, blue wing patch with black bars, pale crest)
+    perched; and the same jay with its beak open, scolding.
 
 ## The Sanctuary
-18. **sanctuary**: a wide picture, fills the whole picture: a sunny meadow with a wooden fence along the back,
+22. **sanctuary**: a wide picture, fills the whole picture: a sunny meadow with a wooden fence along the back,
     an open-fronted shelter with straw on the left, a pond and a tree on the right, wildflowers. No pigs
     (they are placed on top), no halo, rainbow or heavenly light: a real farm sanctuary on the ground.

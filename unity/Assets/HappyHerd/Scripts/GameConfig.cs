@@ -88,34 +88,35 @@ namespace HappyHerd
             new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true },
             new PlaceSettings("Forest", 14f)
             {
-                map = ForestMap, look = PlaceLook.Forest, farmers = false, hay = false, mud = false,
-                regrowSeconds = 30f, nightShare = 0.5f, nightDarkness = 0.62f, nightButchers = true,
+                map = ForestMap, look = PlaceLook.Forest, farmers = false, butchers = false, hay = false, mud = false,
+                regrowSeconds = 30f, nightShare = 0.4f, nightDarkness = 0.62f, treeStands = true, deer = 3,
             },
         };
 
         /// <summary>
         /// The Forest: trees (#), a river (W) across the middle with a log (L) to cross it, berry and mushroom
-        /// bushes (F) that regrow slowly, and ferns (H) to hide in.
+        /// bushes (F) that regrow slowly, ferns (H) to hide in, and hunters' tree stands (S) each looking over a
+        /// pile of corn (B).
         /// </summary>
         public const string ForestMap =
             "####################\n" +
-            "##..#....F....#..###\n" +
+            "##..#....F...S#..###\n" +
             "#.....##.....H...F.#\n" +
             "#.F..###..#.....#..#\n" +
-            "#....##.......##...#\n" +
+            "#....##.....B.##...#\n" +
             "##.H......F..###.H.#\n" +
             "#...#..........#...#\n" +
             "#WWWWWWWLLWWWWWWWWW#\n" +
             "#WWWWWWWLLWWWWWWWWW#\n" +
             "#.......F...#...H..#\n" +
-            "#.##..H.......##...#\n" +
+            "#.##..H.......##..S#\n" +
             "#.##.......##..F...#\n" +
             "#.....#....##...#..#\n" +
-            "#..F..##..H.....#..#\n" +
-            "#.H....#.......##.F#\n" +
+            "#..F..##..H.....#B.#\n" +
+            "#.H....#.B.....##.F#\n" +
             "##.........##......#\n" +
             "#...##..F..##..H...#\n" +
-            "#..###.........#...#\n" +
+            "#..###...S.....#...#\n" +
             "##..#....H.......###\n" +
             "####################";
 
@@ -253,13 +254,29 @@ namespace HappyHerd
         [Tooltip("Seconds after the posters come down before they can go up again.")]
         public float postersRest = 6f;
 
-        [Header("The Forest: the river and the night")]
+        [Header("The Forest: the river, the tree stands and the deer")]
         [Tooltip("Her speed wading in the river (1 is normal). The log crosses it at full speed.")]
         public float waterSpeed = 0.5f;
         [Tooltip("Hunters' speed in the river (1 is normal).")]
         public float hunterWaterSpeed = 0.45f;
-        [Tooltip("Where butchers come only at night: seconds after nightfall before the lantern butcher comes.")]
-        public float nightButcherDelay = 2f;
+        [Tooltip("How much of the day dawn and dusk each last, when hunters sit in the tree stands (0 to 1).")]
+        public float huntShare = 0.2f;
+        [Tooltip("How many stands have a hunter in them at dawn and at dusk (more in a busy season).")]
+        public int huntersInStands = 2;
+        [Tooltip("How far a hunter in a stand sees, in pixels.")]
+        public float standRange = 175f;
+        [Tooltip("Half the width of his view, in degrees.")]
+        public float standAngle = 32f;
+        [Tooltip("Seconds she must stay in his sight before he shoots: the red line fills meanwhile.")]
+        public float standAimSeconds = 1.6f;
+        [Tooltip("Seconds after a shot before he can aim again.")]
+        public float standReload = 4f;
+        [Tooltip("Seconds for the corn under a stand to be put out again after she eats it.")]
+        public float baitSeconds = 8f;
+        [Tooltip("Deer this close to a hunter in his stand bolt away.")]
+        public float deerAlertRange = 150f;
+        [Tooltip("How fast a bolting deer runs, in pixels a second.")]
+        public float deerRunSpeed = 140f;
         [Tooltip("The usual share of a day that is dusk and night.")]
         public float nightShare = 0.28f;
         [Tooltip("The usual darkness of the night, 0 to 1.")]

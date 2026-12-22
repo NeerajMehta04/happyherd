@@ -144,9 +144,11 @@ Done (not yet committed): `TownMap` in the GameConfig, posters in `Hunters.cs`, 
 - Pictures: a top-down town map, hedges, shop fronts.
 
 ## Milestone 8: the Forest and the Sanctuary ending, ages 14-20 (L)
-Done (not yet committed): `ForestMap` in the GameConfig, `Forest.cs` (bushes, river, nights, the lantern butcher), `SanctuaryArt.cs`, `Screens.ShowSanctuary`, `ForestTests.cs`. The Forest and the Sanctuary are painted in code.
+Done (not yet committed): `ForestMap` in the GameConfig, `Forest.cs` (bushes, river, nights, the tree-stand hunters, jays and deer), `ForestArt.cs`, `ForestViews.cs`, `SanctuaryArt.cs`, `Screens.ShowSanctuary`, `ForestTests.cs`. The Forest and the Sanctuary are painted in code.
 - 8.1 Little food: mushrooms and berries at fixed bushes that regrow slowly. Hunger is the danger.
-- 8.2 More frequent nights (the existing night overlay), a lantern butcher who only comes at night.
+- 8.2 Rebuilt after a design review: no farmers or butchers in the woods. At dawn and dusk hunters sit
+  in tree stands over corn and shoot if she stays in their view; trees and ferns hide her, jays scold and
+  deer bolt near a taken stand, and the long dark nights are safe. (First built as a lantern butcher at night.)
 - 8.3 The river: slow to wade, a log to cross; hunters are slower in the water.
 - 8.4 At 20 the Sanctuary ending replaces today's Nirvana screen: the freed pigs by name, alive and safe.
   No halo or heaven: the Sanctuary is a real place on the ground.

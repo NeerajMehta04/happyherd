@@ -31,14 +31,26 @@ namespace HappyHerd.Tests
 
         List<Vector2Int> Bushes() => new List<Vector2Int>(sim.Map.SquaresOf(MapGrid.Trough));
 
+        List<Vector2Int> Stands() => new List<Vector2Int>(sim.Map.SquaresOf(MapGrid.Stand));
+
         [Test]
-        public void TheForestHasBushesARiverALogAndFerns()
+        public void TheForestHasBushesARiverALogFernsAndTreeStands()
         {
             var forest = GameConfig.DefaultPlaces()[3];
             Assert.AreEqual("Forest", forest.name);
             Assert.AreEqual(PlaceLook.Forest, forest.look);
-            Assert.IsFalse(forest.farmers || forest.hay || forest.mud);
-            Assert.IsTrue(forest.nightButchers && forest.butchers);
+            Assert.IsFalse(forest.farmers || forest.butchers || forest.hay || forest.mud, "no farmers or butchers in the woods");
+            Assert.IsTrue(forest.treeStands);
+            Assert.Greater(forest.deer, 0);
+            Assert.AreEqual(3, Stands().Count);
+            foreach (var stand in Stands())
+            {
+                Assert.IsTrue(sim.Map.SolidAt(stand.x, stand.y), "a stand is up a tree");
+                var hunter = sim.TakeStand(stand);
+                bool watchesCorn = false;
+                foreach (var bait in sim.Map.SquaresOf(MapGrid.Bait)) watchesCorn |= sim.StandCovers(hunter, sim.Map.Centre(bait));
+                Assert.IsTrue(watchesCorn, $"the stand at {stand} looks over its corn");
+            }
             Assert.Greater(Bushes().Count, 5);
             Assert.Greater(new List<Vector2Int>(sim.Map.SquaresOf(MapGrid.Water)).Count, 10);
             Assert.Greater(new List<Vector2Int>(sim.Map.SquaresOf(MapGrid.Log)).Count, 0);
@@ -47,13 +59,15 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void FoodGrowsOnlyOnTheBushes()
+        public void FoodGrowsOnlyOnTheBushesAndTheHuntersCorn()
         {
             sim.Start();
             Assert.Greater(sim.Foods.Count, 0);
             foreach (var food in sim.Foods)
             {
-                Assert.AreEqual(MapGrid.Trough, sim.Map.KindAt(food.position));
+                char kind = sim.Map.KindAt(food.position);
+                if (kind == MapGrid.Bait) { Assert.AreEqual(FoodType.Corn, food.type); continue; }
+                Assert.AreEqual(MapGrid.Trough, kind);
                 Assert.IsTrue(food.type == FoodType.Berry || food.type == FoodType.Mushroom);
             }
         }
@@ -123,25 +137,149 @@ namespace HappyHerd.Tests
         public void NightsAreLongerAndDarkerHere()
         {
             Assert.IsFalse(sim.IsNight);
-            Run(config.dayLength * 0.55f);
-            Assert.IsTrue(sim.IsNight, "half the day is night in the Forest");
-            Run(config.dayLength * 0.44f);
+            Run(config.dayLength * 0.65f);
+            Assert.IsTrue(sim.IsNight, "the night comes earlier in the Forest");
+            Assert.Greater(config.Place(0).nightShare, config.nightShare);
+            Run(config.dayLength * 0.34f);
             Assert.Greater(sim.NightShade, config.nightDarkness, "darker than the usual night");
         }
 
+        /// <summary>Somewhere no stand can see: in a fern.</summary>
+        Vector2 InAFern()
+        {
+            foreach (var fern in sim.Map.SquaresOf(MapGrid.Hide)) return sim.Map.Centre(fern);
+            Assert.Fail("a fern");
+            return default;
+        }
+
         [Test]
-        public void TheLanternButcherComesAtNightAndLeavesAtDawn()
+        public void HuntersSitInTheStandsAtDawnAndDuskAndGoHomeAtNight()
         {
             sim.HuntersEnabled = true;
-            Run(config.dayLength * 0.45f);
-            Assert.AreEqual(0, sim.Butchers.Count, "no butcher by day");
-            Run(config.dayLength * 0.1f + config.nightButcherDelay + 0.5f);
+            sim.PlayerPosition = InAFern();
+            Run(0.1f);
+            Assert.IsTrue(sim.HuntingHours, "dawn");
+            Assert.AreEqual(config.huntersInStands, sim.StandHunters.Count, "hunters up in the stands at dawn");
+            Run(config.dayLength * 0.3f - 0.1f);
+            Assert.IsFalse(sim.HuntingHours);
+            Assert.AreEqual(0, sim.StandHunters.Count, "home by the middle of the day");
+            Run(config.dayLength * 0.15f);
+            Assert.IsTrue(sim.HuntingHours, "dusk");
+            Assert.AreEqual(config.huntersInStands, sim.StandHunters.Count, "back for dusk");
+            Run(config.dayLength * 0.2f);
             Assert.IsTrue(sim.IsNight);
-            Assert.Greater(sim.Butchers.Count, 0, "he comes at night");
-            var butcher = sim.Butchers[0];
-            sim.PlayerPosition = sim.Map.NearestOpen(new Vector2(240f, 300f), config.bodyRadius);
-            while (sim.IsNight) sim.Step(0.05f, Vector2.zero);
-            Assert.AreNotEqual(HunterState.Chasing, butcher.state, "he heads home at dawn");
+            Assert.AreEqual(0, sim.StandHunters.Count, "the night is dark but safe");
+            Assert.AreEqual(0, sim.Butchers.Count);
+        }
+
+        StandHunter HunterOverCorn(out Vector2 corn)
+        {
+            sim.HuntersEnabled = true;
+            var hunter = sim.AddStandHunter(Stands()[0]);
+            corn = default;
+            foreach (var bait in sim.Map.SquaresOf(MapGrid.Bait))
+                if (sim.StandCovers(hunter, sim.Map.Centre(bait))) corn = sim.Map.Centre(bait);
+            return hunter;
+        }
+
+        [Test]
+        public void AHunterWhoKeepsHerInSightShoots()
+        {
+            var hunter = HunterOverCorn(out var corn);
+            sim.PlayerPosition = corn;
+            float life = sim.Life;
+            bool shot = false;
+            sim.Shot += (h, damage) => shot = true;
+            Run(0.3f);
+            Assert.Greater(hunter.aim, 0f, "he takes aim");
+            Assert.AreEqual(life, sim.Life, "not straight away: there is time to move");
+            for (int i = 0; i < 100 && !shot; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.IsTrue(shot);
+            Assert.Less(sim.Life, life);
+            Assert.Greater(hunter.reload, 0f, "then he reloads");
+        }
+
+        [Test]
+        public void MovingOutOfHisSightSpoilsHisAim()
+        {
+            var hunter = HunterOverCorn(out var corn);
+            sim.PlayerPosition = corn;
+            float life = sim.Life;
+            Run(config.standAimSeconds * 0.4f);
+            Assert.Greater(hunter.aim, 0f);
+            sim.PlayerPosition = InAFern();
+            Run(3f);
+            Assert.AreEqual(0f, hunter.aim);
+            Assert.AreEqual(life, sim.Life);
+        }
+
+        [Test]
+        public void TreesAndFernsHideHerFromAStand()
+        {
+            var hunter = sim.TakeStand(Stands()[0]);
+            sim.PlayerPosition = InAFern();
+            sim.Step(0.05f, Vector2.zero);
+            Assert.IsTrue(sim.Hidden);
+            Assert.IsFalse(sim.StandSees(hunter), "not in the ferns");
+
+            int behindTrees = 0;
+            for (int y = 0; y < MapGrid.Squares; y++)
+                for (int x = 0; x < MapGrid.Squares; x++)
+                {
+                    var point = sim.Map.Centre(new Vector2Int(x, y));
+                    var to = point - hunter.position;
+                    if (sim.Map.SolidAt(x, y) || to.magnitude > config.standRange || Vector2.Angle(hunter.facing, to) > config.standAngle) continue;
+                    if (sim.Map.Clear(hunter.position, point, fromInside: true)) continue;
+                    behindTrees++;
+                    Assert.IsFalse(sim.StandCovers(hunter, point), "he can't see through trees");
+                }
+            Assert.Greater(behindTrees, 0, "some of his view is blocked by trees");
+        }
+
+        [Test]
+        public void HerOinkCannotReachAHunterInAStand()
+        {
+            var hunter = HunterOverCorn(out var corn);
+            sim.PlayerPosition = sim.Map.NearestOpen(hunter.position + new Vector2(0f, 30f), config.bodyRadius);
+            Assert.IsTrue(sim.Blast());
+            sim.Step(0.05f, Vector2.zero);
+            CollectionAssert.Contains(new List<StandHunter>(sim.StandHunters), hunter, "he stays up his tree");
+        }
+
+        [Test]
+        public void CornLiesUnderTheStandsAndIsPutOutAgainSoon()
+        {
+            sim.Start();
+            foreach (var bait in sim.Map.SquaresOf(MapGrid.Bait)) Assert.IsTrue(Contains(bait), $"corn at {bait}");
+            Food corn = null;
+            foreach (var food in sim.Foods) if (food.type == FoodType.Corn) corn = food;
+            var square = sim.Map.SquareOf(corn.position);
+            sim.PlayerPosition = corn.position;
+            Run(0.1f);
+            Assert.IsFalse(Contains(square), "eaten");
+            sim.PlayerPosition = InAFern();
+            Run(config.baitSeconds + 0.5f);
+            Assert.IsTrue(Contains(square), "put out again, much sooner than a bush regrows");
+            Assert.Less(config.baitSeconds, config.Place(0).regrowSeconds);
+        }
+
+        [Test]
+        public void DeerBoltFromAHunterInHisStand()
+        {
+            Run(0.1f);
+            Assert.AreEqual(config.Place(0).deer, sim.Herd.Count);
+            foreach (var d in sim.Herd) Assert.AreEqual(DeerState.Grazing, d.state);
+            var stand = sim.Map.Centre(Stands()[0]);
+            var deer = sim.Herd[0];
+            deer.position = deer.target = sim.Map.NearestOpen(stand + new Vector2(0f, 50f), config.bodyRadius);
+            float before = (deer.position - stand).magnitude;
+            sim.HuntersEnabled = true;
+            sim.AddStandHunter(Stands()[0]);
+            sim.Step(0.05f, Vector2.zero);
+            Assert.AreEqual(DeerState.Alert, deer.state, "she stamps and flashes her tail");
+            Run(1.5f);
+            Assert.Greater((deer.position - stand).magnitude, before, "then bounds away from him");
+            Assert.AreEqual(config.Place(0).deer, sim.Herd.Count, "no deer is ever shot");
         }
 
         [Test]

@@ -57,8 +57,10 @@ namespace HappyHerd
         public float nightShare;
         [Tooltip("How dark the night gets, 0 to 1; 0 means the usual.")]
         public float nightDarkness;
-        [Tooltip("Butchers only come at night, with a lantern, and go home at dawn.")]
-        public bool nightButchers;
+        [Tooltip("Hunters sit in the tree stands (S on the map) at dawn and dusk, watching the corn (B), and go home at night.")]
+        public bool treeStands;
+        [Tooltip("Deer grazing here; they bolt from a hunter in his stand.")]
+        public int deer;
 
         public PlaceSettings() { }
 
@@ -216,6 +218,7 @@ namespace HappyHerd
             Hay = null;
             Hidden = false;
             PostersLeft = 0f;
+            ArriveInForest();
             foods.Clear();
             FoodCleared?.Invoke();
             PlayerPosition = Map.NearestOpen(config.playerStart, Body);

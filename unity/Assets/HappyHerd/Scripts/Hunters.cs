@@ -300,12 +300,12 @@ namespace HappyHerd
 
         void UpdateButchers(float dt)
         {
-            if (HuntersEnabled && Place.butchers && Age >= config.butcherMinAge && (!Place.nightButchers || IsNight))
+            if (HuntersEnabled && Place.butchers && Age >= config.butcherMinAge)
             {
                 butcherTimer -= dt * SeasonRules.hunterRate;
                 if (butchers.Count < MaxButchers && butcherTimer <= 0f)
                 {
-                    bool lone = Age >= config.farmerMaxAge || Place.nightButchers;   // the lantern butcher always comes
+                    bool lone = Age >= config.farmerMaxAge;
                     if (lone || Next() < 0.2f)
                     {
                         AddButcher(Entrance ?? RandomEdgePoint());
@@ -431,7 +431,9 @@ namespace HappyHerd
             foreach (var farmer in farmers)
                 if (Scare(farmer)) { farmer.blasted = true; scaredFarmers++; }
 
-            if (scaredButchers + scaredFarmers == 0) Message?.Invoke(BlastName + "! No one in range.", 1.8f);
+            if (scaredButchers + scaredFarmers == 0 && StandWithinOink())
+                Message?.Invoke(BlastName + "! But he's up in his tree stand: hide from him instead!", 2.5f);
+            else if (scaredButchers + scaredFarmers == 0) Message?.Invoke(BlastName + "! No one in range.", 1.8f);
             else if (scaredFarmers > 0 && scaredButchers > 0) Message?.Invoke(BlastName + "! Farmer and butcher ran away!", 3f);
             else if (scaredFarmers > 0) Message?.Invoke(BlastName + "! Farmer got dizzy and ran away!", 3f);
             else Message?.Invoke($"{BlastName}! {scaredButchers} butcher{(scaredButchers > 1 ? "s" : "")} fled!", 3f);

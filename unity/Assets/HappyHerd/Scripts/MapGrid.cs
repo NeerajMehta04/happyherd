@@ -11,7 +11,8 @@ namespace HappyHerd
     public class MapGrid
     {
         public const int Squares = 20;
-        public const char Floor = '.', Wall = '#', Crate = 'C', Door = 'D', Trough = 'F', Hide = 'H', Water = 'W', Log = 'L';
+        public const char Floor = '.', Wall = '#', Crate = 'C', Door = 'D', Trough = 'F', Hide = 'H', Water = 'W', Log = 'L',
+            Stand = 'S', Bait = 'B';
 
         public readonly float cell;
         /// <summary>True when there are no walls at all: every question has the open-field answer.</summary>
@@ -34,7 +35,7 @@ namespace HappyHerd
                 }
         }
 
-        public static bool IsSolid(char c) => c == Wall || c == Crate || c == Door;
+        public static bool IsSolid(char c) => c == Wall || c == Crate || c == Door || c == Stand;
 
         /// <summary>The square at (x, y). Outside the grid is floor: hunters walk in from beyond the fence.</summary>
         public char At(int x, int y) => x < 0 || y < 0 || x >= Squares || y >= Squares ? Floor : cells[x, y];
@@ -117,13 +118,16 @@ namespace HappyHerd
         }
 
         /// <summary>Whether the straight line from <paramref name="a"/> to <paramref name="b"/> crosses no wall.</summary>
-        public bool Clear(Vector2 a, Vector2 b)
+        /// <param name="fromInside">Ignore the square <paramref name="a"/> is on (a hunter up in his tree stand).</param>
+        public bool Clear(Vector2 a, Vector2 b, bool fromInside = false)
         {
             if (empty) return true;
+            var start = SquareOf(a);
             int samples = Mathf.CeilToInt(Vector2.Distance(a, b) / (cell / 3f));
             for (int i = 1; i < samples; i++)
             {
                 var square = SquareOf(Vector2.Lerp(a, b, i / (float)samples));
+                if (fromInside && square == start) continue;
                 if (SolidAt(square.x, square.y)) return false;
             }
             return true;

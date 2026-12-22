@@ -81,6 +81,8 @@ namespace HappyHerd
             bool hidden = inHay || InHedge;
             if (hidden && !Hidden && (butchers.Count > 0 || farmers.Count > 0))
                 Message?.Invoke($"Hidden in the {(inHay ? "hay" : Place.look == PlaceLook.Forest ? "ferns" : "hedge")}! They lose you and slowly walk away.", 2.5f);
+            else if (hidden && !Hidden && standHunters.Count > 0)
+                Message?.Invoke("Hidden in the ferns! The hunters can't see you here.", 2.5f);
             Hidden = hidden;
         }
     }

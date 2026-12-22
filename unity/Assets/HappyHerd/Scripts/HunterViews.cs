@@ -11,7 +11,7 @@ namespace HappyHerd
         {
             public GameObject root;
             public Transform body, shadow, weapon;
-            public SpriteRenderer bodyRenderer, weaponRenderer, bubble, lantern, glow;
+            public SpriteRenderer bodyRenderer, weaponRenderer, bubble;
             public Transform[] stars;
             public Vector2 last;
             public float step;
@@ -137,7 +137,7 @@ namespace HappyHerd
             sow = sim.PlayerPosition;
             var alive = new HashSet<Hunter>();
             foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f, sim.Place.dark); }
-            foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); SyncLantern(b, sim); }
+            foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); }
 
             var gone = new List<Hunter>();
             foreach (var key in hunters.Keys)
@@ -148,37 +148,7 @@ namespace HappyHerd
             SyncMemorials(Time.deltaTime);
         }
 
-        static void Forget(View view)
-        {
-            if (view.glow != null) Destroy(view.glow.gameObject);
-            Destroy(view.root);
-        }
-
-        Sprite lanternSprite, glowSprite;
-
-        /// <summary>Where butchers come at night, he carries a lantern whose light shows through the dark.</summary>
-        void SyncLantern(Butcher b, HerdSim sim)
-        {
-            var view = hunters[b];
-            if (!sim.Place.nightButchers) return;
-            if (view.lantern == null)
-            {
-                float ppu = HappyHerdGame.PixelsPerUnit;
-                lanternSprite ??= HunterArt.Lantern(ppu);
-                glowSprite ??= HunterArt.LanternGlow(ppu);
-                view.lantern = Child(view.root.transform, "Lantern", lanternSprite, 3);
-                // Above the night (order 50), so his light shows where he is.
-                view.glow = Child(transform, "Lantern Glow", glowSprite, 52);
-            }
-            bool lit = b.state != HunterState.Fleeing || sim.IsNight;
-            bool left = view.bodyRenderer.flipX;
-            var hand = b.position + new Vector2(left ? -17f : 17f, -10f);
-            view.lantern.transform.position = At(hand + new Vector2(0f, Mathf.Sin(Time.time * 5f) * 1.5f));
-            view.lantern.transform.rotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 3f) * 10f);
-            view.glow.transform.position = At(hand);
-            float flicker = 0.85f + 0.15f * Mathf.Sin(Time.time * 11f) * Mathf.Sin(Time.time * 7f);
-            view.glow.color = new Color(1f, 1f, 1f, lit ? flicker * (0.35f + 0.65f * sim.NightAmount) : 0f);
-        }
+        static void Forget(View view) => Destroy(view.root);
 
         Vector3 At(Vector2 position) => HappyHerdGame.ToWorld(position, fieldSize);
 

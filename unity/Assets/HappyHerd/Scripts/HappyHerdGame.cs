@@ -42,6 +42,7 @@ namespace HappyHerd
         TerrainViews terrainViews;
         DarkView darkView;
         GetawayView getawayView;
+        ForestViews forestViews;
         FriendViews friendViews;
         Transform aura, cape;
         float superFade, morph = 2f, sparkleTimer;
@@ -60,7 +61,7 @@ namespace HappyHerd
         bool lifeOver, pressOnUi;
         QuestViews questViews;
         Sprite golden;
-        Sprite apple, carrot, berry, mushroom, foodShadow;
+        Sprite apple, carrot, berry, mushroom, corn, foodShadow;
         Vector2? touchStart;
 
         public HerdSim Sim => sim;
@@ -83,6 +84,7 @@ namespace HappyHerd
             carrot = PlaceholderArt.Carrot(config.foodRadius, ppu);
             berry = PlaceholderArt.Berries(config.foodRadius, ppu);
             mushroom = PlaceholderArt.Mushroom(config.foodRadius, ppu);
+            corn = ForestArt.Corn(config.foodRadius, ppu);
             foodShadow = PlaceholderArt.Shadow(config.foodRadius * 0.8f, 3f, ppu);
 
             // Grass at the bottom, winter grass over it, then a place's own floor and walls (TerrainViews).
@@ -116,6 +118,9 @@ namespace HappyHerd
             hunterViews = new GameObject("Hunters").AddComponent<HunterViews>();
             hunterViews.transform.SetParent(transform, false);
             hunterViews.Init(config.fieldSize);
+            forestViews = new GameObject("Forest").AddComponent<ForestViews>();
+            forestViews.transform.SetParent(transform, false);
+            forestViews.Init(config);
             difficulty = config.difficulty;
             golden = PlaceholderArt.Golden(config.foodRadius, ppu);
             questViews = new GameObject("Quests").AddComponent<QuestViews>();
@@ -137,7 +142,7 @@ namespace HappyHerd
             seasonView = new GameObject("Seasons").AddComponent<SeasonView>();
             seasonView.transform.SetParent(transform, false);
             seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 48), snowField.GetComponent<SpriteRenderer>());
-            glow = MakeOverlay("Nirvana Glow", 51);
+            glow = MakeOverlay("Dawn and Dusk", 47);
             crateTint = MakeOverlay("Crate Tint", 49);
             veil = MakeOverlay("Arrival Veil", 46);
             tint = 0f;
@@ -175,6 +180,7 @@ namespace HappyHerd
             voice.Stop();
             effects.Clear();
             hunterViews.Clear();
+            forestViews.Clear();
             questViews.Clear();
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
             sim.PigFreed += pig =>
@@ -202,6 +208,14 @@ namespace HappyHerd
                 effects.Burst(sim.PlayerPosition, Color.white, 6);
                 effects.Slash(sim.PlayerPosition, angle);
                 effects.Hit();
+            };
+            sim.Shot += (hunter, damage) =>
+            {
+                voice.Play(Call.Hit);
+                effects.Hit();
+                effects.Burst(hunter.position + new Vector2(hunter.facing.x < -0.2f ? -24f : 24f, -20f), Painter.Hex("#EDEDED"), 10);   // smoke
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#4E9B44"), 14);   // leaves and bark fly: no blood
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#A8612A"), 8);
             };
             sim.BabyGrabbed += () =>
             {
@@ -307,7 +321,7 @@ namespace HappyHerd
 
         static string FoodColour(FoodType type) =>
             type == FoodType.Golden ? "#FFD166" : type == FoodType.Apple ? "#D92B1E" : type == FoodType.Berry ? "#5B3FA8"
-            : type == FoodType.Mushroom ? "#C8553D" : "#F4821F";
+            : type == FoodType.Mushroom ? "#C8553D" : type == FoodType.Corn ? "#F2C230" : "#F4821F";
 
         void Update()
         {
@@ -332,6 +346,7 @@ namespace HappyHerd
             }
             Sync();
             hunterViews.Sync(sim);
+            forestViews.Sync(sim);
             crateView.Sync(sim);
             terrainViews.Sync(sim);
             darkView.Sync(sim);
@@ -473,9 +488,10 @@ namespace HappyHerd
             var centre = new Vector3(-offset.x, offset.y, 0f) * (layout.scale * unitsPerPixel);
             view.transform.position = centre + new Vector3(0f, 0f, -10f) + effects.Shake;
 
-            // Dusk over the last 28% of each day, as in the web game; longer and darker nights in the Forest.
+            // Dusk over the last 28% of each day, as in the web game; longer and darker nights in the Forest,
+            // and the low gold light of dawn and dusk while the hunters are in their stands.
             night.color = new Color(10 / 255f, 5 / 255f, 42 / 255f, sim.NightShade);
-            glow.color = Color.clear;
+            glow.color = new Color(1f, 0.6f, 0.22f, 0.17f * sim.HuntingLight);
 
             // Hop and squash while walking; settle when still.
             if (!paused)
@@ -651,7 +667,8 @@ namespace HappyHerd
             var shadow = Make("Shadow", foodShadow, 1, root.transform);
             shadow.position = ToWorld(food.position + new Vector2(0, config.foodRadius + 1), config.fieldSize);
             var body = Make("Body", food.type == FoodType.Golden ? golden : food.type == FoodType.Apple ? apple
-                : food.type == FoodType.Berry ? berry : food.type == FoodType.Mushroom ? mushroom : carrot, 2, root.transform);
+                : food.type == FoodType.Berry ? berry : food.type == FoodType.Mushroom ? mushroom : food.type == FoodType.Corn ? corn
+                : carrot, 2, root.transform);
             body.position = ToWorld(food.position, config.fieldSize);
             foodViews[food] = (body, root);
         }

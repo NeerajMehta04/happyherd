@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    public enum FoodType { Apple, Carrot, Golden, Berry, Mushroom }
+    public enum FoodType { Apple, Carrot, Golden, Berry, Mushroom, Corn }
 
     public enum Phase { Playing, GameOver, Nirvana }
 
@@ -220,8 +220,10 @@ namespace HappyHerd
                 Hunger = Mathf.Min(100f, Hunger + FoodValue);
                 FoodEaten?.Invoke(food);
                 var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +"
-                    : food.type == FoodType.Berry ? "Berries! +" : food.type == FoodType.Mushroom ? "Mushroom! +" : "Crunch! +";
+                    : food.type == FoodType.Berry ? "Berries! +" : food.type == FoodType.Mushroom ? "Mushroom! +"
+                    : food.type == FoodType.Corn ? "Corn! +" : "Crunch! +";
                 Message?.Invoke(praise + Mathf.RoundToInt(FoodValue), 2f);
+                if (food.type == FoodType.Corn) AteCorn();
                 QuestAte(food);
                 if (foods.Count < MinFood && !Bushes) SpawnFood(1);
             }

@@ -153,7 +153,7 @@ namespace HappyHerd
             p.Line(x, y + c - 10f, x + c, y + c - 10f, 1.2f, C("#4A2A20", 0.6f));
         }
 
-        /// <summary>The Forest: a mossy floor, the river with its log, berry bushes and round tree tops.</summary>
+        /// <summary>The Forest: a mossy floor, the river with its log, berry bushes, round tree tops, and the tree stands over their corn.</summary>
         static Sprite Forest(MapGrid map, float fieldSize, float ppu)
         {
             float c = map.cell;
@@ -224,6 +224,9 @@ namespace HappyHerd
                 int h = (s.x * 7 + s.y * 13) % 4;
                 p.Circle((s.x + 0.4f) * c, (s.y + 0.35f) * c, c * 0.28f, C("#6FAF52", 0.55f + h * 0.05f));
             }
+            // The hunters' tree stands, and the corn each one looks over.
+            foreach (var s in map.SquaresOf(MapGrid.Bait)) ForestArt.CornPile(p, (s.x + 0.5f) * c, (s.y + 0.5f) * c, c, random);
+            foreach (var s in map.SquaresOf(MapGrid.Stand)) ForestArt.Stand(p, (s.x + 0.5f) * c, (s.y + 0.5f) * c, c);
             return p.ToSprite(ppu);
         }
 

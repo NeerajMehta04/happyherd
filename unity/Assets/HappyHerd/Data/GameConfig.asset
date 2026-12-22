@@ -96,7 +96,8 @@ MonoBehaviour:
     regrowSeconds: 0
     nightShare: 0
     nightDarkness: 0
-    nightButchers: 0
+    treeStands: 0
+    deer: 0
   - name: Farm
     startAge: 4
     farmers: 1
@@ -117,7 +118,8 @@ MonoBehaviour:
     regrowSeconds: 0
     nightShare: 0
     nightDarkness: 0
-    nightButchers: 0
+    treeStands: 0
+    deer: 0
   - name: Town
     startAge: 8
     farmers: 1
@@ -176,22 +178,23 @@ MonoBehaviour:
     regrowSeconds: 0
     nightShare: 0
     nightDarkness: 0
-    nightButchers: 0
+    treeStands: 0
+    deer: 0
   - name: Forest
     startAge: 14
     farmers: 0
-    butchers: 1
+    butchers: 0
     hay: 0
     mud: 0
     map: '####################
 
-      ##..#....F....#..###
+      ##..#....F...S#..###
 
       #.....##.....H...F.#
 
       #.F..###..#.....#..#
 
-      #....##.......##...#
+      #....##.....B.##...#
 
       ##.H......F..###.H.#
 
@@ -203,21 +206,21 @@ MonoBehaviour:
 
       #.......F...#...H..#
 
-      #.##..H.......##...#
+      #.##..H.......##..S#
 
       #.##.......##..F...#
 
       #.....#....##...#..#
 
-      #..F..##..H.....#..#
+      #..F..##..H.....#B.#
 
-      #.H....#.......##.F#
+      #.H....#.B.....##.F#
 
       ##.........##......#
 
       #...##..F..##..H...#
 
-      #..###.........#...#
+      #..###...S.....#...#
 
       ##..#....H.......###
 
@@ -233,9 +236,10 @@ MonoBehaviour:
     maxButchers: 0
     posters: 0
     regrowSeconds: 30
-    nightShare: 0.5
+    nightShare: 0.4
     nightDarkness: 0.62
-    nightButchers: 1
+    treeStands: 1
+    deer: 3
   questsPerPlace: 2
   arrivalCalmSeconds: 4
   sightRange: 160
@@ -268,7 +272,15 @@ MonoBehaviour:
   postersRest: 6
   waterSpeed: 0.5
   hunterWaterSpeed: 0.45
-  nightButcherDelay: 2
+  huntShare: 0.2
+  huntersInStands: 2
+  standRange: 175
+  standAngle: 32
+  standAimSeconds: 1.6
+  standReload: 4
+  baitSeconds: 8
+  deerAlertRange: 150
+  deerRunSpeed: 140
   nightShare: 0.28
   nightDarkness: 0.38
   hunterRadius: 14
