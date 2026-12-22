@@ -71,10 +71,17 @@ namespace HappyHerd
         static Sprite Picture(string quest) =>
             quest == "child-bond" ? CharacterArt.Load("child", 54f, 19f)
             : quest == "chef" ? CharacterArt.Load("chef", 66f, 19f)
+            : quest == "investigator" ? CharacterArt.Load("investigator", 60f, 19f)
+            : quest == "kind-vet" ? CharacterArt.Load("vet", 60f, 19f)
+            : quest == "journalist" ? CharacterArt.Load("journalist", 60f, 19f)
+            : quest == "whistleblower" ? CharacterArt.Load("whistleblower", 60f, 19f)
             : null;
 
         /// <summary>How far above a visitor the name goes: the drawn ones are taller, the chef's hat most.</summary>
-        public static float LabelHeight(string quest) => quest == "chef" ? 64f : quest == "child-bond" ? 52f : 30f;
+        public static float LabelHeight(string quest) =>
+            quest == "chef" ? 64f
+            : quest == "investigator" || quest == "kind-vet" || quest == "journalist" || quest == "whistleblower" ? 58f
+            : quest == "child-bond" ? 52f : 30f;
 
         public void Clear()
         {

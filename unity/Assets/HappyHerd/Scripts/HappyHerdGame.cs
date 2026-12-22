@@ -21,14 +21,14 @@ namespace HappyHerd
         Camera view;
         Transform pig, pigShadow;
         SpriteRenderer night, glow;
-        Sprite pinkPig, goldPig;
+        Sprite pinkPig;
         const float SowHeight = 58f;
         Sprite[] moods;   // by Mood; null when there are no sow pictures
         Sprite[] capeFrames;   // the super pig: cape level, up and down; null without the pictures
         float flutter;
         float pleased, oinking;
         bool walking, facingRight;
-        float nirvanaTime, hop;
+        float hop;
         Vector2 lastPosition;
         bool paused;
         Effects effects;
@@ -40,6 +40,8 @@ namespace HappyHerd
         PigVoice voice;
         CrateView crateView;
         TerrainViews terrainViews;
+        DarkView darkView;
+        GetawayView getawayView;
         FriendViews friendViews;
         Transform aura, cape;
         float superFade, morph = 2f, sparkleTimer;
@@ -48,13 +50,17 @@ namespace HappyHerd
         float mudTint, hideFade, splashTimer;
         SpriteRenderer crateTint;
         float tint;
+        /// <summary>The dark wash that lifts as she arrives in a new place; seconds since it began (-1: none).</summary>
+        SpriteRenderer veil;
+        float veilTime = -1f;
+        public const float VeilSeconds = 1.1f;
         Screens screens;
         Canvas canvas;
         ScreenLayout layout;
         bool lifeOver, pressOnUi;
         QuestViews questViews;
         Sprite golden;
-        Sprite apple, carrot, foodShadow;
+        Sprite apple, carrot, berry, mushroom, foodShadow;
         Vector2? touchStart;
 
         public HerdSim Sim => sim;
@@ -75,19 +81,24 @@ namespace HappyHerd
             float ppu = PixelsPerUnit, r = config.playerRadius;
             apple = PlaceholderArt.Apple(config.foodRadius, ppu);
             carrot = PlaceholderArt.Carrot(config.foodRadius, ppu);
+            berry = PlaceholderArt.Berries(config.foodRadius, ppu);
+            mushroom = PlaceholderArt.Mushroom(config.foodRadius, ppu);
             foodShadow = PlaceholderArt.Shadow(config.foodRadius * 0.8f, 3f, ppu);
 
-            var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), -1, transform);
-            var snowField = Make("Winter Field", PlaceholderArt.Field(config.fieldSize, ppu, winter: true), 0, transform);
+            // Grass at the bottom, winter grass over it, then a place's own floor and walls (TerrainViews).
+            var field = Make("Field", PlaceholderArt.Field(config.fieldSize, ppu), -4, transform);
+            var snowField = Make("Winter Field", PlaceholderArt.Field(config.fieldSize, ppu, winter: true), -3, transform);
             snowField.position = ToWorld(Vector2.zero, config.fieldSize);
             snowField.GetComponent<SpriteRenderer>().color = Color.clear;
             field.position = ToWorld(Vector2.zero, config.fieldSize);
             terrainViews = new GameObject("Terrain").AddComponent<TerrainViews>();
             terrainViews.transform.SetParent(transform, false);
             terrainViews.Init(config);
+            darkView = new GameObject("Darkness").AddComponent<DarkView>();
+            darkView.transform.SetParent(transform, false);
+            darkView.Init(config);
             pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.9f, 4f, ppu), 29, transform);
             pinkPig = PlaceholderArt.Pig(r, ppu);
-            goldPig = PlaceholderArt.Pig(r, ppu, golden: true);
             moods = LoadMoods(r + 2f);
             capeFrames = LoadCapeFrames(r + 2f);
             pig = Make("Pig", pinkPig, 30, transform);
@@ -113,6 +124,9 @@ namespace HappyHerd
             crateView = new GameObject("Crate").AddComponent<CrateView>();
             crateView.transform.SetParent(transform, false);
             crateView.Init(config.fieldSize);
+            getawayView = new GameObject("Getaway View").AddComponent<GetawayView>();
+            getawayView.transform.SetParent(transform, false);
+            getawayView.Init(config.fieldSize);
 
             voice = new GameObject("Pig Voice").AddComponent<PigVoice>();
             voice.transform.SetParent(transform, false);
@@ -125,17 +139,28 @@ namespace HappyHerd
             seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 48), snowField.GetComponent<SpriteRenderer>());
             glow = MakeOverlay("Nirvana Glow", 51);
             crateTint = MakeOverlay("Crate Tint", 49);
+            veil = MakeOverlay("Arrival Veil", 46);
             tint = 0f;
 
             StartLife();
         }
 
-        public void StartLife()
+        void ClearFoodViews()
         {
             foreach (var views in foodViews.Values) Destroy(views.root);
             foodViews.Clear();
+        }
+
+        /// <summary>How dark the arrival veil is, so many seconds after she arrives: dark at once, then it lifts.</summary>
+        public static float VeilAlpha(float seconds) =>
+            seconds < 0f || seconds >= VeilSeconds ? 0f : 0.85f * (1f - Mathf.SmoothStep(0f, 1f, seconds / VeilSeconds));
+
+        public void StartLife()
+        {
+            ClearFoodViews();
+            veilTime = -1f;
             paused = lifeOver = false;
-            nirvanaTime = hop = 0f;
+            hop = 0f;
             screens.Hide();
             hud.ClearPopups();
             pigRenderer.sprite = moods != null ? moods[(int)Mood.Calm] : pinkPig;
@@ -145,6 +170,7 @@ namespace HappyHerd
             pleased = oinking = 0f;
             walking = facingRight = false;
             friendViews.Clear();
+            darkView.Snap();
 
             voice.Stop();
             effects.Clear();
@@ -201,6 +227,7 @@ namespace HappyHerd
             sim.Blasted += () =>
             {
                 oinking = 0.6f;
+                if (sim.Getaway != null) { getawayView.Oink(); return; }
                 effects.Wave(sim.PlayerPosition, sim.IsSuper);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 24);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFFFFF", 0.8f), 12);
@@ -234,11 +261,40 @@ namespace HappyHerd
             sim.FoodEaten += food => voice.Play(Call.Eat);
             sim.FoodEaten += food => pleased = 0.8f;
             sim.FoodEaten += food =>
-                effects.Burst(food.position, Painter.Hex(food.type == FoodType.Golden ? "#FFD166" : food.type == FoodType.Apple ? "#D92B1E" : "#F4821F"), 5);
+                effects.Burst(food.position, Painter.Hex(FoodColour(food.type)), 5);
             sim.FoodSpawned += AddFoodView;
             sim.FoodEaten += RemoveFoodView;
             sim.Message += hud.Say;
-            sim.PlaceChanged += place => hud.Say(Journey.Arrival(config, sim.PlaceIndex), 4f);
+            sim.FoodCleared += ClearFoodViews;
+            sim.GetawayStarted += getaway =>
+            {
+                veilTime = 0f;
+                getaway.Caught += damage =>
+                {
+                    voice.Play(Call.Hit);
+                    effects.Hit();
+                };
+                getaway.BalePushed += filmed => effects.Rattle();
+                getaway.BaleHit += () => voice.Play(Call.Joy);
+            };
+            sim.PlaceChanged += place =>
+            {
+                hud.Say(Journey.Arrival(config, sim.PlaceIndex), 4f);
+                veilTime = 0f;
+                lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
+            };
+            sim.BreakOutStarted += () =>
+            {
+                if (sim.Door is Vector2 door) effects.Burst(door, Painter.Hex("#FFD166"), 16);
+            };
+            sim.DoorBroken += (door, byOink) =>
+            {
+                effects.Rattle();
+                terrainViews.BurstDoor();
+                effects.Burst(door, Painter.Hex("#B23A2E"), 26);   // splinters of the red door
+                effects.Burst(door, Painter.Hex("#F4EBDD"), 14);
+                effects.Burst(door, Painter.Hex("#FFD166"), 20);
+            };
             sim.Start();
             lastPosition = sim.PlayerPosition;
             int friends = progress.freedPigs.Count;
@@ -248,6 +304,10 @@ namespace HappyHerd
                 : $"Live {config.lifespanYears} years to reach the {Journey.End}! Help every visitor you meet."), 5f);
             Sync();
         }
+
+        static string FoodColour(FoodType type) =>
+            type == FoodType.Golden ? "#FFD166" : type == FoodType.Apple ? "#D92B1E" : type == FoodType.Berry ? "#5B3FA8"
+            : type == FoodType.Mushroom ? "#C8553D" : "#F4821F";
 
         void Update()
         {
@@ -266,23 +326,20 @@ namespace HappyHerd
             }
             else
             {
-                if (sim.Phase == Phase.Nirvana)
-                {
-                    nirvanaTime += dt;
-                    if (Random.value < dt * 8f)
-                        effects.Burst(sim.PlayerPosition - new Vector2(0, nirvanaTime * 8f), Painter.Hex("#FFD166"), 2);
-                }
-                effects.Tick(dt, sim.Phase == Phase.Nirvana);
+                // She reached the Sanctuary: a real place on the ground, shown on the screen that follows.
+                effects.Tick(dt);
                 if (keys != null && keys.rKey.wasPressedThisFrame) StartLife();
             }
             Sync();
             hunterViews.Sync(sim);
             crateView.Sync(sim);
             terrainViews.Sync(sim);
+            darkView.Sync(sim);
             friendViews.Sync(sim, paused ? 0f : dt);
             seasonView.Sync(sim, paused ? 0f : dt);
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
+            getawayView.Sync(sim, paused ? 0f : dt);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Refresh(sim, difficulty, questBook.quests.Count - progress.freedPigs.Count, paused, config.fieldSize);
         }
@@ -325,7 +382,7 @@ namespace HappyHerd
         {
             lifeOver = true;
             ProgressStore.Save(progress);
-            if (sim.Phase == Phase.Nirvana) screens.ShowNirvana(sim, OpenJournal);
+            if (sim.Phase == Phase.Nirvana) screens.ShowSanctuary(sim, config, OpenJournal);
             else screens.ShowLifeEnded(sim, config, questBook.quests, OpenJournal);
         }
 
@@ -416,12 +473,9 @@ namespace HappyHerd
             var centre = new Vector3(-offset.x, offset.y, 0f) * (layout.scale * unitsPerPixel);
             view.transform.position = centre + new Vector3(0f, 0f, -10f) + effects.Shake;
 
-            // Dusk over the last 28% of each day, as in the web game.
-            float dusk = Mathf.Max(0f, sim.DayTime / config.dayLength - 0.72f) / 0.28f;
-            night.color = new Color(10 / 255f, 5 / 255f, 42 / 255f, dusk * dusk * 0.38f);
-            bool nirvana = sim.Phase == Phase.Nirvana;
-            glow.color = new Color(1f, 220 / 255f, 80 / 255f, nirvana ? Mathf.Min(0.4f, nirvanaTime * 0.07f) : 0f);
-            if (moods == null && nirvana) pigRenderer.sprite = goldPig;
+            // Dusk over the last 28% of each day, as in the web game; longer and darker nights in the Forest.
+            night.color = new Color(10 / 255f, 5 / 255f, 42 / 255f, sim.NightShade);
+            glow.color = Color.clear;
 
             // Hop and squash while walking; settle when still.
             if (!paused)
@@ -441,11 +495,17 @@ namespace HappyHerd
                 pig.localScale = new Vector3(1.12f, 0.88f, 1f);   // lying down in the crate
                 bounce = 0f;
             }
-            pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, nirvanaTime * 16f + bounce * 3f), config.fieldSize);
+            pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, bounce * 3f), config.fieldSize);
 
             // A cold grey wash while the world runs slow.
             tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? 0.22f : 0f, Time.deltaTime * 0.5f);
             crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
+            if (veilTime >= 0f)
+            {
+                veil.color = new Color(0.16f, 0.1f, 0.07f, VeilAlpha(veilTime));
+                veilTime = veilTime + Time.deltaTime >= VeilSeconds ? -1f : veilTime + Time.deltaTime;
+            }
+            else veil.color = Color.clear;
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
             // The drawn crate has the sow in it.
             bool inPicture = crateView.Drawn && sim.CrateStage != CrateStage.None;
@@ -456,7 +516,6 @@ namespace HappyHerd
             mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, Time.deltaTime * 2.5f);
             hideFade = Mathf.MoveTowards(hideFade, sim.Hidden ? 1f : 0f, Time.deltaTime * 4f);
             var muddy = Color.Lerp(Color.white, new Color(0.78f, 0.6f, 0.45f), mudTint);
-            if (moods != null && nirvana) muddy *= new Color(1f, 0.86f, 0.4f);   // golden
             pigRenderer.color = new Color(muddy.r, muddy.g, muddy.b, 1f - 0.3f * hideFade);
             splashTimer -= Time.deltaTime;
             if (sim.InMud && !paused && walking && splashTimer <= 0f)
@@ -486,6 +545,8 @@ namespace HappyHerd
                 CharacterArt.Load("sow-scared", SowHeight, feet) ?? calm,
                 CharacterArt.Load("sow-sleepy", SowHeight, feet) ?? calm,
                 CharacterArt.Load("sow-oink", SowHeight, feet) ?? happy,
+                CharacterArt.Load("sow-sneak", SowHeight, feet) ?? calm,
+                CharacterArt.Load("sow-charge", SowHeight, feet) ?? calm,
             };
         }
 
@@ -513,7 +574,9 @@ namespace HappyHerd
                 foreach (var hunter in sim.Farmers) threatened |= Near(hunter);
             }
             bool tired = sim.Age >= config.lifespanYears * 0.75f || sim.CrateStage == CrateStage.Nursing;
-            var mood = CharacterArt.SowMood(oinking > 0f, threatened, pleased > 0f || sim.Phase == Phase.Nirvana, tired);
+            bool moving = walking && sim.Phase == Phase.Playing;
+            var mood = CharacterArt.SowMood(oinking > 0f, threatened, pleased > 0f || sim.Phase == Phase.Nirvana, tired,
+                sneaking: moving && sim.Place.dark, charging: moving && sim.BreakingOut);
             pigRenderer.sprite = moods[(int)mood];
             pigRenderer.flipX = facingRight;
         }
@@ -587,7 +650,8 @@ namespace HappyHerd
             root.transform.SetParent(transform, false);
             var shadow = Make("Shadow", foodShadow, 1, root.transform);
             shadow.position = ToWorld(food.position + new Vector2(0, config.foodRadius + 1), config.fieldSize);
-            var body = Make("Body", food.type == FoodType.Golden ? golden : food.type == FoodType.Apple ? apple : carrot, 2, root.transform);
+            var body = Make("Body", food.type == FoodType.Golden ? golden : food.type == FoodType.Apple ? apple
+                : food.type == FoodType.Berry ? berry : food.type == FoodType.Mushroom ? mushroom : carrot, 2, root.transform);
             body.position = ToWorld(food.position, config.fieldSize);
             foodViews[food] = (body, root);
         }

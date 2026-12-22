@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    public enum FoodType { Apple, Carrot, Golden }
+    public enum FoodType { Apple, Carrot, Golden, Berry, Mushroom }
 
     public enum Phase { Playing, GameOver, Nirvana }
 
@@ -88,6 +88,7 @@ namespace HappyHerd
         public void Step(float dt, Vector2 direction)
         {
             if (Phase != Phase.Playing) return;
+            if (Getaway != null) { StepGetaway(dt, direction); return; }   // on the road, the field waits
             float real = dt;
             dt *= TimeScale;   // the world crawls while she nurses; the crate and the baby keep real time
             elapsed += dt;
@@ -95,12 +96,14 @@ namespace HappyHerd
             else PlayerPosition = CratePosition;
             Grow(dt);
             if (Phase != Phase.Playing) return;
-            UpdatePlace();
+            UpdatePlace(dt);
+            if (Getaway != null) return;
             UpdateNeeds(dt);
             if (Phase != Phase.Playing) return;
             UpdateDay(dt);
             UpdateSeason();
             UpdateTerrain(dt);
+            UpdateForest(dt);
             EatFood();
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
             UpdateQuests(dt, direction);
@@ -151,22 +154,42 @@ namespace HappyHerd
             DayTime = 0f;
             Day++;
             float plenty = SeasonRules.foodPlenty;
+            if (Bushes) return;   // the bushes regrow on their own
             if (foods.Count < 4) SpawnFood(Mathf.RoundToInt(2f * plenty));
             else if (foods.Count < 6) SpawnFood(Mathf.RoundToInt(plenty));
         }
 
         public void SpawnFood(int count)
         {
+            if (Bushes) { GrowBushes(count); return; }
             float margin = config.foodSpawnMargin, span = config.fieldSize - margin * 2f;
             for (int i = 0; i < count; i++)
             {
                 AddFood(new Food
                 {
-                    position = Map.RandomPoint(Next, margin, margin + span, Body),
+                    position = FoodSpot(margin, span),
                     type = Next() > 0.5f ? FoodType.Apple : FoodType.Carrot,
                     bobPhase = Next() * Mathf.PI * 2f,
                 });
             }
+        }
+
+        /// <summary>Anywhere open, or at one of the troughs where the place feeds her only there.</summary>
+        Vector2 FoodSpot(float margin, float span)
+        {
+            if (Place.foodAtTroughs)
+            {
+                var troughs = new List<Vector2Int>(Map.SquaresOf(MapGrid.Trough));
+                if (troughs.Count > 0)
+                {
+                    var trough = Map.Centre(troughs[Mathf.Min(troughs.Count - 1, (int)(Next() * troughs.Count))]);
+                    return trough + new Vector2(Next() - 0.5f, Next() - 0.5f) * 14f;
+                }
+            }
+            // Not under a hedge, where she could not see it.
+            var spot = Map.RandomPoint(Next, margin, margin + span, Body);
+            for (int tries = 0; tries < 8 && Map.KindAt(spot) == MapGrid.Hide; tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
+            return spot;
         }
 
         public void AddFood(Food food)
@@ -196,10 +219,11 @@ namespace HappyHerd
                 Fed++;
                 Hunger = Mathf.Min(100f, Hunger + FoodValue);
                 FoodEaten?.Invoke(food);
-                var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +" : "Crunch! +";
+                var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +"
+                    : food.type == FoodType.Berry ? "Berries! +" : food.type == FoodType.Mushroom ? "Mushroom! +" : "Crunch! +";
                 Message?.Invoke(praise + Mathf.RoundToInt(FoodValue), 2f);
                 QuestAte(food);
-                if (foods.Count < MinFood) SpawnFood(1);
+                if (foods.Count < MinFood && !Bushes) SpawnFood(1);
             }
         }
     }

@@ -11,7 +11,7 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();
+            config = TestWorld.OpenField();
             sim = new HerdSim(config, new System.Random(1)) { HuntersEnabled = false };
         }
 

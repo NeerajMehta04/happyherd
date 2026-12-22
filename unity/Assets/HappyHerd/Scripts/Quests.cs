@@ -81,7 +81,8 @@ namespace HappyHerd
             var byPlace = new List<Quest>[config.PlaceCount];
             for (int p = 0; p < byPlace.Length; p++) byPlace[p] = new List<Quest>();
             foreach (var quest in book.quests)
-                if (!Progress.completedQuests.Contains(quest.id) && Progress.livesLived >= quest.minLives)
+                // The filmmaker's quest happens on the road, in the Getaway, not as a visitor.
+                if (!Progress.completedQuests.Contains(quest.id) && Progress.livesLived >= quest.minLives && quest.action != QuestAction.Getaway)
                     byPlace[config.PlaceIndexAt(quest.age)].Add(quest);
 
             var chosen = new List<Quest>();
@@ -107,7 +108,7 @@ namespace HappyHerd
                     var quest = planned.quest;
                     if (planned.done || planned.triggered || Age < quest.age || Age >= quest.age + 0.5f) continue;
                     planned.triggered = true;
-                    Visit(quest, Map.NearestOpen(RandomVisitorPoint(), Body));
+                    Visit(quest, Entrance ?? Map.NearestOpen(RandomVisitorPoint(), Body));
                     break;
                 }
             UpdateVisitor(dt);
@@ -241,14 +242,19 @@ namespace HappyHerd
             orbs.Clear();
             foreach (var planned in lifeQuests)
                 if (planned.quest == quest) planned.done = true;
-            if (!Progress.completedQuests.Contains(quest.id)) Progress.completedQuests.Add(quest.id);
             QuestCompleted?.Invoke(visitor);
+            if (Free(quest)) AddFriend(quest.pigName, quest.cardColor, visitor.position);
+        }
 
-            if (Progress.freedPigs.Exists(p => p.name == quest.pigName)) return;
+        /// <summary>Marks a quest done and frees its pig. False if she was already free.</summary>
+        bool Free(Quest quest)
+        {
+            if (!Progress.completedQuests.Contains(quest.id)) Progress.completedQuests.Add(quest.id);
+            if (Progress.freedPigs.Exists(p => p.name == quest.pigName)) return false;
             var pig = new FreedPig { name = quest.pigName, story = quest.pigStory, life = Progress.livesLived + 1, age = Age };
             Progress.freedPigs.Add(pig);
             PigFreed?.Invoke(pig);
-            AddFriend(pig.name, quest.cardColor, visitor.position);
+            return true;
         }
 
         void Fail()

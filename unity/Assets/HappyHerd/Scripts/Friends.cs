@@ -43,7 +43,7 @@ namespace HappyHerd
                 friend.target = RandomFieldPoint();
             friends.Add(friend);
             FriendArrived?.Invoke(friend);
-            Message?.Invoke($"{name} came to the farm! Walk up to her for a SUPER OINK.", 4f);
+            Message?.Invoke($"{name} came to the {Place.name}! Walk up to her for a SUPER OINK.", 4f);
             return friend;
         }
 

@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace HappyHerd
 {
+    /// <summary>How a place is painted: an open field, a barn inside, town streets or a forest.</summary>
+    public enum PlaceLook { Field, Barn, Town, Forest }
+
     /// <summary>What ended a life, saved so the Life Ended screen can say it.</summary>
     public enum LifeEnd { None, Starved, Struck, Grief, Safe }
 
@@ -28,6 +31,34 @@ namespace HappyHerd
         [Tooltip("20 rows of 20 squares, from the top: . floor, # wall, C crate, D door, F trough, H hiding spot. Empty: an open field.")]
         [TextArea(4, 22)]
         public string map = "";
+        [Tooltip("Floor boards and barn walls instead of grass.")]
+        public bool indoor;
+        [Tooltip("Dim inside: she, the troughs and the farmer's torch give the only light.")]
+        public bool dark;
+        [Tooltip("Food only appears at the troughs (F on the map).")]
+        public bool foodAtTroughs;
+        [Tooltip("Farmers come in through the door and walk a round, chasing her only once they see her.")]
+        public bool patrol;
+        [Tooltip("The farmer's round in field pixels (y down), walked in order and round again.")]
+        public Vector2[] patrolRoute = new Vector2[0];
+        [Tooltip("She leaves by breaking the door (D) with an Oink; it gives way by itself if she can't.")]
+        public bool breakOut;
+        [Tooltip("She leaves in a rescuer's pickup: the Getaway, a short chase on the road.")]
+        public bool getaway;
+        [Tooltip("How the map is painted.")]
+        public PlaceLook look = PlaceLook.Field;
+        [Tooltip("Most butchers at once here; 0 means by difficulty and age.")]
+        public int maxButchers;
+        [Tooltip("When a butcher sees her, posters go up and hunters are faster for a while.")]
+        public bool posters;
+        [Tooltip("Berries and mushrooms grow only on the bushes (F on the map), each regrowing this many seconds after she eats it (longer in a lean season). 0: food appears anywhere as usual.")]
+        public float regrowSeconds;
+        [Tooltip("How much of each day is night, 0 to 1; 0 means the usual dusk.")]
+        public float nightShare;
+        [Tooltip("How dark the night gets, 0 to 1; 0 means the usual.")]
+        public float nightDarkness;
+        [Tooltip("Butchers only come at night, with a lantern, and go home at dawn.")]
+        public bool nightButchers;
 
         public PlaceSettings() { }
 
@@ -78,6 +109,15 @@ namespace HappyHerd
             return "";
         }
 
+        /// <summary>Who lives at the Sanctuary with her: the pigs freed so far.</summary>
+        public static string LivingHere(List<string> names)
+        {
+            if (names.Count == 0) return "She is the first of the herd to arrive. Free the others and they will live here too.";
+            if (names.Count == 1) return $"{names[0]} lives here with her.";
+            if (names.Count <= 4) return $"{string.Join(", ", names.GetRange(0, names.Count - 1))} and {names[names.Count - 1]} live here with her.";
+            return $"{names[0]}, {names[1]}, {names[2]} and {names.Count - 3} more live here with her.";
+        }
+
         /// <summary>"Shed · 2 years to the Farm": the line under her age.</summary>
         public static string Where(GameConfig config, int place, float age)
         {
@@ -102,6 +142,8 @@ namespace HappyHerd
         public int PlaceCount => config.PlaceCount;
         /// <summary>Raised when her age takes her on to the next place (not for the first one).</summary>
         public event Action<PlaceSettings> PlaceChanged;
+        /// <summary>All the food went at once (she moved on); the new place's food follows.</summary>
+        public event Action FoodCleared;
 
         MapGrid[] maps;
 
@@ -118,18 +160,100 @@ namespace HappyHerd
 
         float Body => config.bodyRadius;
 
-        void UpdatePlace()
+        /// <summary>The door glows: an Oink near it breaks her out.</summary>
+        public bool BreakingOut { get; private set; }
+        public float BreakOutLeft { get; private set; }
+        /// <summary>The middle of the place's door, in field pixels; null if it has none.</summary>
+        public Vector2? Door => Map.DoorCentre;
+        public event Action BreakOutStarted;
+        /// <summary>Where the door was, and whether her Oink did it (or it gave way by itself).</summary>
+        public event Action<Vector2, bool> DoorBroken;
+        bool doorOpen;
+
+        /// <summary>Just inside the door, where farmers and visitors come in; null without a door.</summary>
+        Vector2? Entrance => Door is Vector2 door ? Map.NearestOpen(door, Body) : (Vector2?)null;
+
+        void UpdatePlace(float dt)
         {
             int now = config.PlaceIndexAt(Age);
             if (now == PlaceIndex) return;
-            PlaceIndex = now;
-            PlayerPosition = Map.NearestOpen(PlayerPosition, Body);
-            Progress.furthestPlace = Mathf.Max(Progress.furthestPlace, now);
+            // Locked in the crate, she leaves once she is out of it.
+            if (CrateStage != CrateStage.None) return;
+            if (Place.getaway && !tookGetaway)
+            {
+                if (Getaway == null) StartGetaway();
+                return;
+            }
+            if (Place.breakOut && Door is Vector2 door && !doorOpen)
+            {
+                if (!BreakingOut)
+                {
+                    BreakingOut = true;
+                    BreakOutLeft = config.breakOutSeconds;
+                    BreakOutStarted?.Invoke();
+                    Message?.Invoke("She is strong enough now! Oink at the door to break out!", 4.5f);
+                }
+                BreakOutLeft -= dt;
+                if (BreakOutLeft > 0f) return;
+                BurstDoor(door, false);
+            }
+            BreakingOut = false;
+            doorOpen = false;
+            Arrive(now);
+            WelcomeFilmedFriend();
+        }
+
+        /// <summary>
+        /// A fresh start in the next place: the hunters stay behind, the food is the new place's own, and she
+        /// starts in the middle with her friends beside her. Her needs, age and any taken babies carry on.
+        /// </summary>
+        void Arrive(int place)
+        {
+            PlaceIndex = place;
+            Progress.furthestPlace = Mathf.Max(Progress.furthestPlace, place);
+            farmers.Clear();
+            butchers.Clear();
+            Hay = null;
+            Hidden = false;
+            PostersLeft = 0f;
+            foods.Clear();
+            FoodCleared?.Invoke();
+            PlayerPosition = Map.NearestOpen(config.playerStart, Body);
+            for (int i = 0; i < friends.Count; i++)
+            {
+                var beside = PlayerPosition + new Vector2((i % 2 == 0 ? -1f : 1f) * (36f + 14f * (i / 2)), 28f);
+                friends[i].position = friends[i].target = Map.NearestOpen(beside, Body);
+                friends[i].pause = 1f;
+            }
+            if (Visitor != null) Visitor.position = Entrance ?? Map.NearestOpen(Visitor.position, Body);
+            foreach (var orb in orbs) orb.position = Inside(orb.position, 12f);
+            // A moment to look around before anyone new turns up.
+            farmerTimer = Mathf.Max(farmerTimer, config.arrivalCalmSeconds);
+            butcherTimer = Mathf.Max(butcherTimer, config.arrivalCalmSeconds);
+            SpawnFood(Level.foodInit);
             PlaceChanged?.Invoke(Place);
         }
 
+        /// <summary>An Oink near the glowing door breaks it.</summary>
+        void OinkAtDoor()
+        {
+            if (BreakingOut && Door is Vector2 door && (PlayerPosition - door).magnitude <= config.breakOutRange)
+                BurstDoor(door, true);
+        }
+
+        void BurstDoor(Vector2 door, bool byOink)
+        {
+            if (doorOpen) return;
+            doorOpen = true;
+            BreakingOut = false;
+            DoorBroken?.Invoke(door, byOink);
+            Message?.Invoke(byOink ? "CRASH! She burst the door open!" : "The old door gave way!", 3f);
+        }
+
         /// <summary>"Shed · 2 years to the Farm", for the line under her age.</summary>
-        public string WhereLine => Journey.Where(config, PlaceIndex, Age);
+        public string WhereLine => Getaway != null
+            ? $"On the road to the {config.Place(PlaceIndex + 1).name}"
+            : Journey.Where(config, PlaceIndex, Age);
         /// <summary>Years until the next place, or until the end of her life in the last one.</summary>
         public float YearsToNextPlace => config.EndAge(PlaceIndex) - Age;
     }

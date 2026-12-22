@@ -148,7 +148,7 @@ namespace HappyHerd.Tests
         {
             Start(GameConfig.ShedMap);
             Assert.IsFalse(sim.Map.empty, "the Shed has walls");
-            for (int i = 0; i < Mathf.RoundToInt(4.05f * config.dayLength * config.daysPerYear * 10); i++) sim.Step(0.1f, Vector2.zero);
+            for (int i = 0; i < Mathf.RoundToInt((4f + 0.5f) * config.dayLength * config.daysPerYear * 10); i++) sim.Step(0.1f, Vector2.zero);
             Assert.AreEqual("Farm", sim.Place.name);
             Assert.IsTrue(sim.Map.empty, "the Farm is an open field");
         }

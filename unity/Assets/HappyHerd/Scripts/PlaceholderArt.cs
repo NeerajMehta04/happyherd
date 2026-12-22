@@ -270,6 +270,37 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
+        /// <summary>A sprig of blackberries, food in the Forest.</summary>
+        public static Sprite Berries(float r, float ppu)
+        {
+            var p = new Painter(new Rect(-18, -20, 36, 36));
+            p.Place(0, 0, r / 15f);
+            p.Outlined(Ink, 2.2f, () => p.Ellipse(-8, -12, 9, 4.5f, C("#4F9A2C"), -0.5f));
+            p.Outlined(Ink, 2.2f, () => p.Ellipse(8, -13, 8, 4f, C("#5FAE36"), 0.5f));
+            p.Outlined(Ink, 2.2f, () =>
+            {
+                p.Circle(-7, 1, 7f, C("#5B3FA8"));
+                p.Circle(7, 1, 7f, C("#4A2F92"));
+                p.Circle(0, 9, 7f, C("#6A4CBC"));
+                p.Circle(0, -6, 6.5f, C("#5B3FA8"));
+            });
+            foreach (var (x, y) in new[] { (-9f, -1f), (5f, -1f), (-2f, 7f), (-2f, -8f) }) p.Circle(x, y, 2f, C("#FFFFFF", 0.55f));
+            return p.ToSprite(ppu);
+        }
+
+        /// <summary>A red-capped mushroom with white spots, food in the Forest.</summary>
+        public static Sprite Mushroom(float r, float ppu)
+        {
+            var p = new Painter(new Rect(-18, -20, 36, 36));
+            p.Place(0, 0, r / 15f);
+            p.Outlined(Ink, 2.4f, () => p.RoundRect(-6, -2, 12, 16, 4f, C("#F6ECD8")));
+            p.Outlined(Ink, 2.4f, () => p.Polygon(C("#D9443A"), Painter.Curve(V(-17, 0), V(-15, -14), V(0, -19), V(15, -14), V(17, 0), V(0, 2), V(-17, 0))));
+            p.Circle(-8, -8, 3f, C("#FFF8EC"));
+            p.Circle(4, -12, 3.5f, C("#FFF8EC"));
+            p.Circle(10, -4, 2.5f, C("#FFF8EC"));
+            return p.ToSprite(ppu);
+        }
+
         public static Sprite Golden(float r, float ppu)
         {
             var p = new Painter(new Rect(-18, -18, 36, 36));

@@ -33,8 +33,9 @@ namespace HappyHerd
         void CloseCrate()
         {
             float margin = config.crateMargin, size = config.fieldSize;
-            CratePosition = new Vector2(Mathf.Clamp(PlayerPosition.x, margin, size - margin),
-                Mathf.Clamp(PlayerPosition.y, margin, size - margin));
+            // On open floor: in a walled place, a square clear of walls all round.
+            CratePosition = Map.NearestOpen(new Vector2(Mathf.Clamp(PlayerPosition.x, margin, size - margin),
+                Mathf.Clamp(PlayerPosition.y, margin, size - margin)), Map.cell);
             PlayerPosition = CratePosition;
             CrateStage = CrateStage.Nursing;
             NursingLeft = config.farrowSeconds;

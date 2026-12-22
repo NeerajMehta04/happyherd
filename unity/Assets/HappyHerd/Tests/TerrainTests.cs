@@ -10,10 +10,9 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();
+            config = TestWorld.OpenField();
             config.hungerDrain = 0f;
             config.mudSpots = new[] { new Vector2(100f, 100f) };
-            config.places[0].map = "";   // these tests are about mud and hay, so no Shed walls in the way
         }
 
         [TearDown]

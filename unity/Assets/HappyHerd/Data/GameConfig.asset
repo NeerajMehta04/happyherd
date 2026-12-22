@@ -18,6 +18,7 @@ MonoBehaviour:
   playerStart: {x: 240, y: 240}
   playerSpeed: 115
   playerRadius: 15
+  bodyRadius: 10
   touchDeadZone: 12
   foodRadius: 9
   foodSpawnMargin: 52
@@ -32,9 +33,315 @@ MonoBehaviour:
   dayLength: 30
   daysPerYear: 1
   lifespanYears: 20
+  places:
+  - name: Shed
+    startAge: 0
+    farmers: 1
+    butchers: 0
+    hay: 0
+    mud: 0
+    map: '####################
+
+      #######DD###########
+
+      ##F..#....#....#.F##
+
+      ##...#....#....#..##
+
+      ##...#....#....#..##
+
+      ##................##
+
+      ##................##
+
+      ##..CCC....CCC....##
+
+      ##................##
+
+      ##................##
+
+      ##..CCC....CCC....##
+
+      ##................##
+
+      ##................##
+
+      ##...#....#....#..##
+
+      ##...#....#....#..##
+
+      ##F..#....#....#.F##
+
+      ##................##
+
+      ##................##
+
+      ####################
+
+      ####################'
+    indoor: 1
+    dark: 1
+    foodAtTroughs: 1
+    patrol: 1
+    patrolRoute:
+    - {x: 84, y: 144}
+    - {x: 396, y: 144}
+    - {x: 396, y: 288}
+    - {x: 84, y: 288}
+    breakOut: 1
+    getaway: 0
+    look: 1
+    maxButchers: 0
+    posters: 0
+    regrowSeconds: 0
+    nightShare: 0
+    nightDarkness: 0
+    nightButchers: 0
+  - name: Farm
+    startAge: 4
+    farmers: 1
+    butchers: 1
+    hay: 1
+    mud: 1
+    map: 
+    indoor: 0
+    dark: 0
+    foodAtTroughs: 0
+    patrol: 0
+    patrolRoute: []
+    breakOut: 0
+    getaway: 1
+    look: 0
+    maxButchers: 0
+    posters: 0
+    regrowSeconds: 0
+    nightShare: 0
+    nightDarkness: 0
+    nightButchers: 0
+  - name: Town
+    startAge: 8
+    farmers: 1
+    butchers: 1
+    hay: 0
+    mud: 0
+    map: '####################
+
+      ####################
+
+      ##......H.....H...##
+
+      ##.###..###...###.##
+
+      ##.###..###.H.###.##
+
+      ##.###..###...###.##
+
+      ##H...............##
+
+      ##....H......HH...##
+
+      ##.###.........##.##
+
+      ##.###..H......##.##
+
+      ##.......HH.......##
+
+      ##.###.........##.##
+
+      ##.###......H..##.##
+
+      ##................##
+
+      ##H.......H.....H.##
+
+      ##.###..###...###.##
+
+      ##.###..###.H.###.##
+
+      ##......H.........##
+
+      ####################
+
+      ####################'
+    indoor: 0
+    dark: 0
+    foodAtTroughs: 0
+    patrol: 0
+    patrolRoute: []
+    breakOut: 0
+    getaway: 0
+    look: 2
+    maxButchers: 2
+    posters: 1
+    regrowSeconds: 0
+    nightShare: 0
+    nightDarkness: 0
+    nightButchers: 0
+  - name: Forest
+    startAge: 14
+    farmers: 0
+    butchers: 1
+    hay: 0
+    mud: 0
+    map: '####################
+
+      ##..#....F....#..###
+
+      #.....##.....H...F.#
+
+      #.F..###..#.....#..#
+
+      #....##.......##...#
+
+      ##.H......F..###.H.#
+
+      #...#..........#...#
+
+      #WWWWWWWLLWWWWWWWWW#
+
+      #WWWWWWWLLWWWWWWWWW#
+
+      #.......F...#...H..#
+
+      #.##..H.......##...#
+
+      #.##.......##..F...#
+
+      #.....#....##...#..#
+
+      #..F..##..H.....#..#
+
+      #.H....#.......##.F#
+
+      ##.........##......#
+
+      #...##..F..##..H...#
+
+      #..###.........#...#
+
+      ##..#....H.......###
+
+      ####################'
+    indoor: 0
+    dark: 0
+    foodAtTroughs: 0
+    patrol: 0
+    patrolRoute: []
+    breakOut: 0
+    getaway: 0
+    look: 3
+    maxButchers: 0
+    posters: 0
+    regrowSeconds: 30
+    nightShare: 0.5
+    nightDarkness: 0.62
+    nightButchers: 1
+  questsPerPlace: 2
+  arrivalCalmSeconds: 4
+  sightRange: 160
+  sightAngle: 32
+  hearRange: 40
+  loseSightSeconds: 3
+  patrolSpeed: 40
+  spottedSpeedFactor: 1.5
+  breakOutSeconds: 12
+  breakOutRange: 110
+  darkness: 0.8
+  sowLight: 105
+  getawaySeconds: 30
+  getawayBales: 5
+  getawayFarmerStart: 0.7
+  getawayCloseRate: 0.08
+  getawayBaleSpeed: 1.5
+  getawayBaleKnockback: 0.45
+  getawayCatchKnockback: 0.45
+  getawayCatchDamage: 12
+  getawayBlastCooldown: 1.5
+  getawayWalkSpeed: 0.9
+  getawayReach: 0.35
+  getawayFilmStart: 4
+  getawayFilmSeconds: 20
+  getawayFilmBales: 3
+  butcherSightRange: 170
+  postersSeconds: 10
+  postersSpeed: 1.35
+  postersRest: 6
+  waterSpeed: 0.5
+  hunterWaterSpeed: 0.45
+  nightButcherDelay: 2
+  nightShare: 0.28
+  nightDarkness: 0.38
+  hunterRadius: 14
+  butcherMinAge: 0.25
+  firstButcherDelay: 3
+  farmerMinAge: 0.25
+  farmerMaxAge: 5
+  blastRange: 145
+  babySeconds: 90
+  babyLifeLoss: 15
+  babyHappyLoss: 10
+  farrowSeconds: 15
+  crateTimeScale: 0.4
+  crateMargin: 70
+  minMaxLife: 30
+  minMaxHappy: 20
+  mudSpots:
+  - {x: 120, y: 350}
+  - {x: 370, y: 140}
+  mudRadius: 36
+  mudHappyPerSecond: 10
+  mudSpeed: 0.6
+  haySeconds: 5
+  hayRadius: 32
+  hideLeaveSpeed: 24
+  superSeconds: 15
+  superRange: 2
+  superCooldown: 0.6
+  friendSpeed: 26
+  friendMeetRadius: 30
+  friendGraceSeconds: 1.2
+  seasonDays: 2
+  spring:
+    foodPlenty: 1
+    hungerDrain: 1
+    hunterSpeed: 1
+    hunterRate: 1
+  summer:
+    foodPlenty: 1
+    hungerDrain: 1.15
+    hunterSpeed: 1
+    hunterRate: 1.2
+  autumn:
+    foodPlenty: 1.5
+    hungerDrain: 1
+    hunterSpeed: 1
+    hunterRate: 1
+  winter:
+    foodPlenty: 0.5
+    hungerDrain: 1.25
+    hunterSpeed: 0.85
+    hunterRate: 0.75
   easy:
     foodInit: 7
+    speedMultiplier: 0.5
+    blastCooldown: 8
+    respawn: 20
+    damage: 8
+    maxFarmers: 1
+    raidChance: 0.12
   medium:
     foodInit: 5
+    speedMultiplier: 0.5
+    blastCooldown: 15
+    respawn: 12
+    damage: 15
+    maxFarmers: 2
+    raidChance: 0.25
   hard:
     foodInit: 4
+    speedMultiplier: 0.5
+    blastCooldown: 22
+    respawn: 7
+    damage: 22
+    maxFarmers: 3
+    raidChance: 0.45

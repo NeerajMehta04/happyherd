@@ -11,7 +11,7 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();
+            config = TestWorld.OpenField();
             book = ScriptableObject.CreateInstance<QuestBook>();
             config.hungerDrain = 0f;
         }

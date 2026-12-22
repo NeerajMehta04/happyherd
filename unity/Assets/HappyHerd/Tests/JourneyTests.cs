@@ -58,7 +58,7 @@ namespace HappyHerd.Tests
         {
             var arrived = new List<string>();
             sim.PlaceChanged += place => arrived.Add(place.name);
-            Run(Years(15f));
+            Run(Years(15f) + config.getawaySeconds);   // her age waits on the road
             CollectionAssert.AreEqual(new[] { "Farm", "Town", "Forest" }, arrived);
             Assert.AreEqual(3, sim.Progress.furthestPlace);
         }
@@ -66,7 +66,7 @@ namespace HappyHerd.Tests
         [Test]
         public void TheEndOfALifeIsSaved()
         {
-            Run(Years(9f));
+            Run(Years(9f) + config.getawaySeconds);
             config.hungerDrain = 1000f;
             Run(30f);
             var progress = sim.Progress;

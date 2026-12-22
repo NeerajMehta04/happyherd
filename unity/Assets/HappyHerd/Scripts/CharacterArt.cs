@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    public enum Mood { Calm, Happy, Scared, Sleepy, Oink }
+    public enum Mood { Calm, Happy, Scared, Sleepy, Oink, Sneak, Charge }
 
     /// <summary>
     /// The drawn characters (pictures in Resources/Characters): loading, the sow's moods and the waddle.
@@ -22,8 +22,11 @@ namespace HappyHerd
             Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, feet / height),
                 texture.height * HappyHerdGame.PixelsPerUnit / height, 0, SpriteMeshType.FullRect);
 
-        public static Mood SowMood(bool oinking, bool threatened, bool pleased, bool tired) =>
-            oinking ? Mood.Oink : threatened ? Mood.Scared : pleased ? Mood.Happy : tired ? Mood.Sleepy : Mood.Calm;
+        /// <param name="sneaking">Walking in a dark place.</param>
+        /// <param name="charging">Walking while the door can be broken.</param>
+        public static Mood SowMood(bool oinking, bool threatened, bool pleased, bool tired, bool sneaking = false, bool charging = false) =>
+            oinking ? Mood.Oink : charging ? Mood.Charge : threatened ? Mood.Scared : pleased ? Mood.Happy
+            : sneaking ? Mood.Sneak : tired ? Mood.Sleepy : Mood.Calm;
 
         /// <summary>Which super-pig picture to show: middle, up, middle, down, six a second, so the cape flutters.</summary>
         public static int Flutter(float seconds) => FlutterOrder[(int)(seconds * 6f) % FlutterOrder.Length];

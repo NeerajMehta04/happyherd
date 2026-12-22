@@ -13,7 +13,7 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();
+            config = TestWorld.OpenField();
             config.hungerDrain = 0f;
             book = ScriptableObject.CreateInstance<QuestBook>();
             sim = new HerdSim(config, new System.Random(1), book, new Progress()) { HuntersEnabled = false };

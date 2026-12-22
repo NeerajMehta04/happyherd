@@ -11,7 +11,7 @@ namespace HappyHerd
     public class MapGrid
     {
         public const int Squares = 20;
-        public const char Floor = '.', Wall = '#', Crate = 'C', Door = 'D', Trough = 'F', Hide = 'H';
+        public const char Floor = '.', Wall = '#', Crate = 'C', Door = 'D', Trough = 'F', Hide = 'H', Water = 'W', Log = 'L';
 
         public readonly float cell;
         /// <summary>True when there are no walls at all: every question has the open-field answer.</summary>
@@ -41,6 +41,13 @@ namespace HappyHerd
 
         public bool SolidAt(int x, int y) => IsSolid(At(x, y));
 
+        /// <summary>The kind of square a point is on.</summary>
+        public char KindAt(Vector2 point)
+        {
+            var square = SquareOf(point);
+            return At(square.x, square.y);
+        }
+
         public Vector2Int SquareOf(Vector2 point) =>
             new Vector2Int(Mathf.FloorToInt(point.x / cell), Mathf.FloorToInt(point.y / cell));
 
@@ -53,6 +60,24 @@ namespace HappyHerd
                 for (int x = 0; x < Squares; x++)
                     if (cells[x, y] == kind) yield return new Vector2Int(x, y);
         }
+
+        /// <summary>The middle of the door squares, or null when there is no door.</summary>
+        public Vector2? DoorCentre
+        {
+            get
+            {
+                if (doorChecked) return doorCentre;
+                doorChecked = true;
+                var sum = Vector2.zero;
+                int count = 0;
+                foreach (var square in SquaresOf(Door)) { sum += Centre(square); count++; }
+                if (count > 0) doorCentre = sum / count;
+                return doorCentre;
+            }
+        }
+
+        Vector2? doorCentre;
+        bool doorChecked;
 
         /// <summary>Whether a round body of <paramref name="radius"/> at <paramref name="point"/> touches no wall.</summary>
         public bool Fits(Vector2 point, float radius)

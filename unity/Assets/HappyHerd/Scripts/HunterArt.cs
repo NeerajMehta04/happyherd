@@ -144,6 +144,31 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
+        /// <summary>A small hanging lantern, centred on its handle's hook.</summary>
+        public static Sprite Lantern(float ppu)
+        {
+            var p = new Painter(new Rect(-9, -12, 18, 26));
+            p.Stroke(Ink, 1.6f, Painter.Curve(V(-4, -4), V(0, -11), V(4, -4)));
+            p.Outlined(Ink, 1.8f, () =>
+            {
+                p.Rectangle(-6, -4, 12, 3, C("#3A3A3A"));
+                p.RoundRect(-5, -1, 10, 11, 2f, C("#FFD27A"));
+                p.Rectangle(-6, 10, 12, 3, C("#3A3A3A"));
+            });
+            p.Ellipse(0, 4.5f, 2f, 3.2f, C("#FF8A2A"));
+            return p.ToSprite(ppu);
+        }
+
+        /// <summary>The warm pool of lantern light, soft at the edge; it sits above the night.</summary>
+        public static Sprite LanternGlow(float ppu)
+        {
+            const float reach = 70f;
+            var p = new Painter(new Rect(-reach, -reach, reach * 2f, reach * 2f));
+            for (int i = 12; i >= 1; i--)
+                p.Circle(0, 0, reach * i / 12f, C("#FFD27A", 0.05f + (12 - i) * 0.004f));
+            return p.ToSprite(ppu);
+        }
+
         public static Sprite PigletFace(bool worried, float ppu)
         {
             var p = new Painter(new Rect(-12, -13, 24, 25));

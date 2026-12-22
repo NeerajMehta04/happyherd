@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    public enum HunterState { Chasing, Grabbing, Fleeing, Done }
+    public enum HunterState { Chasing, Grabbing, Fleeing, Done, Patrolling }
 
     public class Hunter
     {
@@ -21,6 +21,12 @@ namespace HappyHerd
     {
         public float grabTime;
         public bool blasted;
+        /// <summary>Where he looks, and so where his torch shines (y down).</summary>
+        public Vector2 facing = Vector2.down;
+        /// <summary>The next point of his round.</summary>
+        public int waypoint;
+        /// <summary>How long she has been out of his sight while he chases.</summary>
+        public float lostFor;
     }
 
     public class TakenBaby
@@ -56,6 +62,8 @@ namespace HappyHerd
         public event Action BabyLost;
         public event Action Blasted;
         public event Action<Hunter> ScaredOff;
+        /// <summary>A farmer on his round has seen her and gives chase.</summary>
+        public event Action<Farmer> Spotted;
 
         void ResetHunterTimers()
         {
@@ -98,10 +106,41 @@ namespace HappyHerd
         }
 
         public int MaxButchers =>
+            Place.maxButchers > 0 ? Place.maxButchers :
             Difficulty == Difficulty.Medium && Age >= 15f ? 2 :
             Difficulty == Difficulty.Hard && Age >= 10f ? 2 : 1;
 
-        public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier * SeasonRules.hunterSpeed;
+        public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier * SeasonRules.hunterSpeed * (PostersUp ? config.postersSpeed : 1f);
+
+        /// <summary>Seconds the posters stay up (0 when they are down).</summary>
+        public float PostersLeft { get; private set; }
+        public bool PostersUp => PostersLeft > 0f;
+        public event Action PostersWentUp;
+        float postersRest;
+
+        /// <summary>In a place with posters: a butcher who sees her down a street puts them up for a while.</summary>
+        void UpdatePosters(float dt)
+        {
+            if (PostersUp)
+            {
+                PostersLeft = Mathf.Max(0f, PostersLeft - dt);
+                if (PostersUp) return;
+                postersRest = config.postersRest;
+                Message?.Invoke("The posters came down.", 2f);
+                return;
+            }
+            postersRest -= dt;
+            if (!Place.posters || postersRest > 0f || Hidden) return;
+            foreach (var butcher in butchers)
+            {
+                if (butcher.state != HunterState.Chasing) continue;
+                if ((butcher.position - PlayerPosition).magnitude > config.butcherSightRange || !Map.Clear(butcher.position, PlayerPosition)) continue;
+                PostersLeft = config.postersSeconds;
+                PostersWentUp?.Invoke();
+                Message?.Invoke("Seen! Posters are up: the hunters are faster for a while. Hide in a hedge!", 3.5f);
+                return;
+            }
+        }
 
         void UpdateFarmers(float dt)
         {
@@ -111,10 +150,15 @@ namespace HappyHerd
                 farmerTimer -= dt * SeasonRules.hunterRate;
                 if (farmers.Count < Level.maxFarmers && farmerTimer <= 0f)
                 {
-                    AddFarmer(RandomEdgePoint());
+                    var farmer = AddFarmer(Entrance ?? RandomEdgePoint());
+                    if (Place.patrol && Place.patrolRoute.Length > 0)
+                    {
+                        farmer.state = HunterState.Patrolling;
+                        farmer.waypoint = NearestWaypoint(farmer.position);
+                    }
                     if (Next() < Level.raidChance && Place.butchers)
                     {
-                        AddButcher(RandomEdgePoint());
+                        AddButcher(Entrance ?? RandomEdgePoint());
                         SpawnHay();
                         Message?.Invoke("Raiding party!", 2f);
                     }
@@ -126,7 +170,9 @@ namespace HappyHerd
             {
                 var farmer = farmers[i];
                 farmer.time += dt;
-                if (farmer.state == HunterState.Chasing && Age >= config.farmerMaxAge) GiveUp(farmer);
+                bool hunting = farmer.state == HunterState.Chasing || farmer.state == HunterState.Patrolling;
+                if (hunting && Age >= config.farmerMaxAge) GiveUp(farmer);
+                else if (farmer.state == HunterState.Patrolling) Patrol(farmer, dt);
                 else if (farmer.state == HunterState.Chasing) Chase(farmer, dt);
                 else if (farmer.state == HunterState.Grabbing)
                 {
@@ -160,12 +206,83 @@ namespace HappyHerd
             farmer.fleeVelocity = away * 95f;
         }
 
+        int NearestWaypoint(Vector2 from)
+        {
+            var route = Place.patrolRoute;
+            int best = 0;
+            for (int i = 1; i < route.Length; i++)
+                if ((route[i] - from).sqrMagnitude < (route[best] - from).sqrMagnitude) best = i;
+            return best;
+        }
+
+        /// <summary>
+        /// Whether a farmer sees her: close enough to hear her, or in his torch beam with no wall between.
+        /// Once he is chasing he keeps her in sight a little further, and turns to follow her.
+        /// </summary>
+        public bool Sees(Farmer farmer, bool chasing = false)
+        {
+            if (CrateStage != CrateStage.None || Hidden) return false;
+            var toPig = PlayerPosition - farmer.position;
+            float distance = toPig.magnitude;
+            if (distance <= config.hearRange) return true;
+            if (distance > config.sightRange * (chasing ? 1.4f : 1f)) return false;
+            if (!chasing && Vector2.Angle(farmer.facing, toPig) > config.sightAngle) return false;
+            return Map.Clear(farmer.position, PlayerPosition);
+        }
+
+        /// <summary>He walks his round with his torch until he sees her.</summary>
+        void Patrol(Farmer farmer, float dt)
+        {
+            if (Sees(farmer))
+            {
+                farmer.state = HunterState.Chasing;
+                farmer.lostFor = 0f;
+                Spotted?.Invoke(farmer);
+                Message?.Invoke("The farmer spotted you! Run!", 2f);
+                return;
+            }
+            var route = Place.patrolRoute;
+            if (route.Length == 0) { farmer.state = HunterState.Chasing; return; }
+            var target = route[farmer.waypoint % route.Length];
+            if ((target - farmer.position).magnitude < 6f)
+            {
+                farmer.waypoint = (farmer.waypoint + 1) % route.Length;
+                target = route[farmer.waypoint];
+            }
+            var way = Map.Toward(farmer.position, target);
+            Turn(farmer, way, dt);
+            Walk(farmer, way * (config.patrolSpeed * SeasonRules.hunterSpeed * dt));
+        }
+
+        static void Turn(Farmer farmer, Vector2 way, float dt)
+        {
+            if (way.sqrMagnitude < 0.01f) return;
+            var turned = Vector2.Lerp(farmer.facing, way, Mathf.Clamp01(dt * 6f));
+            farmer.facing = turned.sqrMagnitude > 0.0001f ? turned.normalized : way;
+        }
+
         void Chase(Farmer farmer, float dt)
         {
             if (BackAway(farmer, dt)) return;
             var toPig = PlayerPosition - farmer.position;
             float distance = toPig.magnitude;
-            if (distance > 2f) Walk(farmer, Map.Toward(farmer.position, PlayerPosition) * (HunterSpeed * dt));
+            float speed = HunterSpeed;
+            if (Place.patrol && Place.patrolRoute.Length > 0)
+            {
+                // Out of sight too long, he goes back to his round.
+                farmer.lostFor = Sees(farmer, chasing: true) ? 0f : farmer.lostFor + dt;
+                if (farmer.lostFor >= config.loseSightSeconds)
+                {
+                    farmer.state = HunterState.Patrolling;
+                    farmer.waypoint = NearestWaypoint(farmer.position);
+                    Message?.Invoke("The farmer lost you.", 2f);
+                    return;
+                }
+                speed = Mathf.Max(speed, config.patrolSpeed * config.spottedSpeedFactor * SeasonRules.hunterSpeed);
+            }
+            var way = Map.Toward(farmer.position, PlayerPosition);
+            Turn(farmer, way, dt);
+            if (distance > 2f) Walk(farmer, way * (speed * dt));
             if (distance >= config.hunterRadius + config.playerRadius) return;
             // One crate at a time: a farmer who finds her already locked in gives up.
             if (CrateStage != CrateStage.None) { GiveUp(farmer); return; }
@@ -183,15 +300,15 @@ namespace HappyHerd
 
         void UpdateButchers(float dt)
         {
-            if (HuntersEnabled && Place.butchers && Age >= config.butcherMinAge)
+            if (HuntersEnabled && Place.butchers && Age >= config.butcherMinAge && (!Place.nightButchers || IsNight))
             {
                 butcherTimer -= dt * SeasonRules.hunterRate;
                 if (butchers.Count < MaxButchers && butcherTimer <= 0f)
                 {
-                    bool lone = Age >= config.farmerMaxAge;
+                    bool lone = Age >= config.farmerMaxAge || Place.nightButchers;   // the lantern butcher always comes
                     if (lone || Next() < 0.2f)
                     {
-                        AddButcher(RandomEdgePoint());
+                        AddButcher(Entrance ?? RandomEdgePoint());
                         SpawnHay();
                     }
                     butcherTimer = Level.respawn * (lone ? 1f : 3f);
@@ -207,6 +324,7 @@ namespace HappyHerd
                 else { butchers.RemoveAt(i); continue; }
                 KeepNearField(butcher);
             }
+            UpdatePosters(dt);
         }
 
         void Chase(Butcher butcher, float dt)
@@ -241,12 +359,20 @@ namespace HappyHerd
         float Walk(Hunter hunter, Vector2 move)
         {
             var from = hunter.position;
+            if (Map.KindAt(from) == MapGrid.Water) move *= config.hunterWaterSpeed;   // wading
             hunter.position = Map.Slide(from, from + move, Body);
             return (hunter.position - from).magnitude;
         }
 
         void Flee(Hunter hunter, float dt)
         {
+            if (Entrance is Vector2 exit)
+            {
+                // Indoors he leaves the way he came in.
+                Walk(hunter, Map.Toward(hunter.position, exit) * (hunter.fleeVelocity.magnitude * dt));
+                if ((hunter.position - exit).magnitude < 14f) hunter.state = HunterState.Done;
+                return;
+            }
             var move = hunter.fleeVelocity * dt;
             // Running into a wall, he gives up and slips away rather than standing there.
             if (Walk(hunter, move) < move.magnitude * 0.2f) { hunter.state = HunterState.Done; return; }
@@ -281,6 +407,13 @@ namespace HappyHerd
         /// <summary>Oink Blast: scares off every chasing hunter in range.</summary>
         public bool Blast()
         {
+            if (Getaway != null && Phase == Phase.Playing)
+            {
+                // On the road an Oink pushes a bale off the back of the truck.
+                bool used = Getaway.Blast();
+                if (used) Blasted?.Invoke();
+                return used;
+            }
             if (BlastCooldown > 0f || Phase != Phase.Playing) return false;
             if (CrateStage == CrateStage.Nursing)
             {
@@ -303,13 +436,15 @@ namespace HappyHerd
             else if (scaredFarmers > 0) Message?.Invoke(BlastName + "! Farmer got dizzy and ran away!", 3f);
             else Message?.Invoke($"{BlastName}! {scaredButchers} butcher{(scaredButchers > 1 ? "s" : "")} fled!", 3f);
             if (breaksCrate) BreakCrate();
+            OinkAtDoor();
             return true;
         }
 
         bool Scare(Hunter hunter)
         {
             var away = hunter.position - PlayerPosition;
-            if (hunter.state != HunterState.Chasing || away.magnitude >= BlastReach) return false;
+            bool hunting = hunter.state == HunterState.Chasing || hunter.state == HunterState.Patrolling;
+            if (!hunting || away.magnitude >= BlastReach) return false;
             hunter.state = HunterState.Fleeing;
             away = away.sqrMagnitude > 0f ? away.normalized : Vector2.right;
             hunter.fleeVelocity = away * 185f + new Vector2(Next() - 0.5f, Next() - 0.5f) * 40f;

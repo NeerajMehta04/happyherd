@@ -32,42 +32,6 @@ namespace HappyHerd
             return p.ToSprite(ppu);
         }
 
-        /// <summary>
-        /// A place's walls, painted over the whole field: wooden pen walls with planks, grey crates with bars,
-        /// a dark door. Joined squares share one outline. Null when the place has no walls.
-        /// </summary>
-        public static Sprite Walls(MapGrid map, float fieldSize, float ppu)
-        {
-            if (map.empty) return null;
-            float c = map.cell;
-            var p = new Painter(new Rect(0, 0, fieldSize, fieldSize));
-            var solid = new System.Collections.Generic.List<(Vector2Int square, char kind)>();
-            for (int y = 0; y < MapGrid.Squares; y++)
-                for (int x = 0; x < MapGrid.Squares; x++)
-                    if (map.SolidAt(x, y)) solid.Add((new Vector2Int(x, y), map.At(x, y)));
-
-            foreach (var (s, _) in solid) p.Rectangle(s.x * c + 2f, s.y * c + 5f, c, c, C("#2E4A1E", 0.22f));   // shadow
-            p.Outlined(Ink, 2.5f, () =>
-            {
-                foreach (var (s, kind) in solid)
-                    p.Rectangle(s.x * c, s.y * c, c, c, C(kind == MapGrid.Crate ? "#A7B3BC" : kind == MapGrid.Door ? "#7A4B2A" : "#B98250"));
-            });
-            foreach (var (s, kind) in solid)
-            {
-                float x = s.x * c, y = s.y * c;
-                if (kind == MapGrid.Crate)
-                    for (int i = 1; i < 4; i++) p.Line(x + c * i / 4f, y + 3f, x + c * i / 4f, y + c - 3f, 1.6f, C("#6B7884"));
-                else
-                {
-                    var plank = C(kind == MapGrid.Door ? "#5A3620" : "#8F5F36");
-                    p.Line(x + 2f, y + c / 3f, x + c - 2f, y + c / 3f, 1.3f, plank);
-                    p.Line(x + 2f, y + c * 2f / 3f, x + c - 2f, y + c * 2f / 3f, 1.3f, plank);
-                    p.Line(x + 3f, y + 3f, x + c - 3f, y + 3f, 1.2f, C("#D9A774", 0.8f));   // light along the top
-                }
-            }
-            return p.ToSprite(ppu);
-        }
-
         static void Straw(Painter p, float x, float y, float length, float lean, string hex)
         {
             p.Line(x, y, x + lean, y - length, 1.5f, C(hex));

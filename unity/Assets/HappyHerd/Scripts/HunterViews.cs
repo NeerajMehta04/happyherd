@@ -11,7 +11,7 @@ namespace HappyHerd
         {
             public GameObject root;
             public Transform body, shadow, weapon;
-            public SpriteRenderer bodyRenderer, weaponRenderer, bubble;
+            public SpriteRenderer bodyRenderer, weaponRenderer, bubble, lantern, glow;
             public Transform[] stars;
             public Vector2 last;
             public float step;
@@ -47,7 +47,7 @@ namespace HappyHerd
         /// <summary>Close to her, the butcher raises and drops his cleaver.</summary>
         public static bool Swinging(float distance, float seconds) => distance < 80f && seconds * 2.5f % 1f < 0.55f;
 
-        Sprite butcherRaised;
+        Sprite butcherRaised, lanternFarmer, spottedFarmer;
         readonly List<Memorial> memorials = new();
         Sprite newborn, grown, lost, earTag;
         readonly Dictionary<Hunter, View> hunters = new();
@@ -64,6 +64,8 @@ namespace HappyHerd
             var drawnFarmer = CharacterArt.Load("farmer", 66f, 21f);
             var drawnButcher = CharacterArt.Load("butcher", 70f, 21f);
             butcherRaised = CharacterArt.Load("butcher-raised", 70f, 21f);
+            lanternFarmer = CharacterArt.Load("farmer-lantern", 66f, 21f);
+            spottedFarmer = CharacterArt.Load("farmer-spotted", 66f, 21f);
             farmerPicture = drawnFarmer != null;
             butcherPicture = drawnButcher != null;
             farmer = drawnFarmer ?? HunterArt.Farmer(ppu);
@@ -85,7 +87,7 @@ namespace HappyHerd
 
         public void Clear()
         {
-            foreach (var view in hunters.Values) Destroy(view.root);
+            foreach (var view in hunters.Values) Forget(view);
             hunters.Clear();
             foreach (var view in babies) Destroy(view.root);
             babies.Clear();
@@ -134,16 +136,48 @@ namespace HappyHerd
         {
             sow = sim.PlayerPosition;
             var alive = new HashSet<Hunter>();
-            foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f); }
-            foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); }
+            foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f, sim.Place.dark); }
+            foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); SyncLantern(b, sim); }
 
             var gone = new List<Hunter>();
             foreach (var key in hunters.Keys)
                 if (!alive.Contains(key)) gone.Add(key);
-            foreach (var key in gone) { Destroy(hunters[key].root); hunters.Remove(key); }
+            foreach (var key in gone) { Forget(hunters[key]); hunters.Remove(key); }
 
             SyncBabies(sim);
             SyncMemorials(Time.deltaTime);
+        }
+
+        static void Forget(View view)
+        {
+            if (view.glow != null) Destroy(view.glow.gameObject);
+            Destroy(view.root);
+        }
+
+        Sprite lanternSprite, glowSprite;
+
+        /// <summary>Where butchers come at night, he carries a lantern whose light shows through the dark.</summary>
+        void SyncLantern(Butcher b, HerdSim sim)
+        {
+            var view = hunters[b];
+            if (!sim.Place.nightButchers) return;
+            if (view.lantern == null)
+            {
+                float ppu = HappyHerdGame.PixelsPerUnit;
+                lanternSprite ??= HunterArt.Lantern(ppu);
+                glowSprite ??= HunterArt.LanternGlow(ppu);
+                view.lantern = Child(view.root.transform, "Lantern", lanternSprite, 3);
+                // Above the night (order 50), so his light shows where he is.
+                view.glow = Child(transform, "Lantern Glow", glowSprite, 52);
+            }
+            bool lit = b.state != HunterState.Fleeing || sim.IsNight;
+            bool left = view.bodyRenderer.flipX;
+            var hand = b.position + new Vector2(left ? -17f : 17f, -10f);
+            view.lantern.transform.position = At(hand + new Vector2(0f, Mathf.Sin(Time.time * 5f) * 1.5f));
+            view.lantern.transform.rotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 3f) * 10f);
+            view.glow.transform.position = At(hand);
+            float flicker = 0.85f + 0.15f * Mathf.Sin(Time.time * 11f) * Mathf.Sin(Time.time * 7f);
+            view.glow.color = new Color(1f, 1f, 1f, lit ? flicker * (0.35f + 0.65f * sim.NightAmount) : 0f);
         }
 
         Vector3 At(Vector2 position) => HappyHerdGame.ToWorld(position, fieldSize);
@@ -173,12 +207,18 @@ namespace HappyHerd
             view.placed = true;
             view.step = CharacterArt.Step(view.step, moved.magnitude, Time.deltaTime);
             // The pictures face the viewer with the business hand on the right, so mirror them when heading left.
-            if (hunter.state != HunterState.Fleeing) view.bodyRenderer.flipX = sow.x < hunter.position.x;
+            // On his round he looks where he walks; chasing, he turns to her.
+            if (hunter.state != HunterState.Fleeing && hunter.state != HunterState.Patrolling) view.bodyRenderer.flipX = sow.x < hunter.position.x;
             else if (Mathf.Abs(moved.x) > 0.05f) view.bodyRenderer.flipX = moved.x < 0f;
             return view.step;
         }
 
-        void SyncFarmer(Farmer f)
+        /// <summary>Which farmer picture: in the dark he carries a lantern, and once he has spotted her he points.</summary>
+        public static string FarmerPicture(bool dark, HunterState state) =>
+            !dark ? "farmer" : state == HunterState.Chasing ? "farmer-spotted" : "farmer-lantern";
+
+        /// <param name="dark">She is in a dark place (the Shed).</param>
+        void SyncFarmer(Farmer f, bool dark)
         {
             var view = Get(f, "Farmer", farmer, 7);
             if (view.bubble == null)
@@ -199,10 +239,18 @@ namespace HappyHerd
             float tilt = grabbing ? Mathf.Sin(Time.time * 18f) * 0.12f : fleeing ? (f.blasted ? 0.35f : 0.15f) : 0f;
 
             float step = farmerPicture ? Walk(view, f) : 0f;
+            if (farmerPicture)
+            {
+                string picture = FarmerPicture(dark, f.state);
+                var drawn = picture == "farmer-spotted" ? spottedFarmer : picture == "farmer-lantern" ? lanternFarmer : null;
+                view.bodyRenderer.sprite = drawn ?? farmer;
+                // He points with the hand on the left of the picture, so it is turned the other way to point at her.
+                if (drawn != null && drawn == spottedFarmer) view.bodyRenderer.flipX = sow.x > f.position.x;
+            }
             view.shadow.position = At(f.position + new Vector2(2, 16));
             view.body.position = At(f.position - new Vector2(0, Mathf.Abs(Mathf.Sin(step)) * 3f));
             view.body.rotation = Quaternion.Euler(0, 0, -tilt * Mathf.Rad2Deg + Mathf.Sin(step) * 8f);
-            view.bubble.enabled = !fleeing && !grabbing;
+            view.bubble.enabled = !fleeing && !grabbing && f.state != HunterState.Patrolling;
             for (int i = 0; i < view.stars.Length; i++)
             {
                 float a = i / 5f * Mathf.PI * 2f + Time.time * 4f;

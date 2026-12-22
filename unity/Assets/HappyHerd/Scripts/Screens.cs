@@ -79,7 +79,7 @@ namespace HappyHerd
                 Destroy(group.gameObject);
             }
             var shade = Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
-                : current == Screen_.Nirvana ? "#FFEDB3"
+                : current == Screen_.Nirvana ? "#E4F1D6"
                 : current == Screen_.TrueEnd ? "#DDF0CE"
                 : "#F4E6CC", 0.97f);
             var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, UiKit.Shape.Plain);
@@ -160,13 +160,50 @@ namespace HappyHerd
                 age >= life ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
         }
 
-        public void ShowNirvana(HerdSim sim, Action openJournal) => Show(Screen_.Nirvana, page =>
+        /// <summary>
+        /// The end of the road: she reached the Sanctuary, a real place on the ground, where the pigs she freed
+        /// live too, each by name in her own coat. No halo and no rising: they are alive and safe.
+        /// </summary>
+        public void ShowSanctuary(HerdSim sim, GameConfig config, Action openJournal) => Show(Screen_.Nirvana, page =>
         {
-            Title(page, 80, "NIRVANA", 44, UiKit.Accent);
-            Body(page, 150, 60, "Your pig lived a full <b>20 years</b> and has transcended.\nThe movement lives on.", 17, UiKit.Ink);
-            Numbers(page, 230, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
-            UiKit.Button(page, 150, 320, 200, 46, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
+            var green = Painter.Hex("#2F7D32");
+            var scene = UiKit.Node("Sanctuary", page, 20, 0, SanctuaryArt.Width, SanctuaryArt.Height);
+            Picture(scene, "Meadow", SanctuaryArt.Backdrop(), 0, 0, SanctuaryArt.Width, SanctuaryArt.Height);
+
+            var names = new List<string>();
+            foreach (var pig in sim.Progress.freedPigs) names.Add(pig.name);
+            var spots = SanctuaryArt.Spots(names.Count, out float size);
+            for (int i = 0; i < names.Count; i++)
+            {
+                var coat = SuperArt.CoatColor(names[i]);
+                var sprite = CharacterArt.Coat(coat, 51f, 14f) ?? SuperArt.FriendPig(14f, HappyHerdGame.PixelsPerUnit, names[i], coat);
+                var image = Picture(scene, names[i], sprite, spots[i].x, spots[i].y, size, size);
+                if (i % 2 == 1)
+                {
+                    // Some face the other way: mirrored about the left edge, so moved back by her width.
+                    image.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+                    image.rectTransform.anchoredPosition += new Vector2(size, 0f);
+                }
+                UiKit.Label(scene, spots[i].x - 12, spots[i].y + size - 4, size + 24, 14, names[i], 10, green, TextAnchor.MiddleCenter, true);
+            }
+            var sow = CharacterArt.Load("sow-happy", 70f, 20f);
+            if (sow != null) Picture(scene, "Her", sow, SanctuaryArt.Width / 2f - 38f, SanctuaryArt.Height - 86f, 76, 76);
+
+            Title(page, 234, "The " + Journey.End, 34, green);
+            Body(page, 280, 44, $"She lived a full <b>{config.lifespanYears:0} years</b> and reached the {Journey.End}.\nShe is safe here for the rest of her life.", 15, UiKit.Ink);
+            Body(page, 326, 40, Journey.LivingHere(names), 13, UiKit.Dim);
+            Numbers(page, 368, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"), (names.Count.ToString(), "FRIENDS"));
+            UiKit.Button(page, 150, 436, 200, 44, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
         });
+
+        static Image Picture(Transform parent, string name, Sprite sprite, float x, float y, float w, float h)
+        {
+            var image = UiKit.Node(name, parent, x, y, w, h).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
+        }
 
         public void ShowTrueEnd() => Show(Screen_.TrueEnd, page =>
         {

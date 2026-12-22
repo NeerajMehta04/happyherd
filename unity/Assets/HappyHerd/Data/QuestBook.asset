@@ -105,10 +105,10 @@ MonoBehaviour:
     perk: 5
     perkAmount: 0.05
   - id: filmmaker
-    age: 8.6
+    age: 8
     label: A documentary filmmaker
-    hint: Collect the 3 glowing orbs for your close-up!
-    action: 5
+    hint: Push 3 bales off the getaway truck while she films!
+    action: 10
     seconds: 0
     minLives: 0
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}

@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive }
+    /// <summary>What a visitor asks for. Getaway is done on the road: bales pushed off while the filmmaker films.</summary>
+    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway }
 
     [Serializable]
     public class Quest
@@ -74,7 +75,7 @@ namespace HappyHerd
                 Cream, "#34D399", "Hazel", "A vet's refusal to dock tails sparked an industry debate"),
             Q("chef", 6.3f, "A plant-based chef", "Eat the golden food near the chef!", QuestAction.EatGolden, 0,
                 "#86EFAC", "#86EFAC", "Clover", "A chef's plant-based menu changed 10,000 meals"),
-            Q("filmmaker", 8.6f, "A documentary filmmaker", "Collect the 3 glowing orbs for your close-up!", QuestAction.Sequence, 0,
+            Q("filmmaker", 8f, "A documentary filmmaker", "Push 3 bales off the getaway truck while she films!", QuestAction.Getaway, 0,
                 Cream, "#C084FC", "River", "A documentary seen by 50 million revealed pigs feel grief"),
             Q("tech-founder", 9.2f, "A tech founder", "Get hit by a hunter while they watch!", QuestAction.SurviveAttack, 0,
                 "#67E8F9", "#67E8F9", "Pip", "Lab-grown meat startup launched after witnessing survival"),

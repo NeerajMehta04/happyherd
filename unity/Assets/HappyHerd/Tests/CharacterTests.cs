@@ -58,7 +58,8 @@ namespace HappyHerd.Tests
         [Test]
         public void EveryCharacterPictureLoads()
         {
-            foreach (var name in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink", "sow-super", "sow-super-up", "sow-super-down", "piglet-face", "piglet-face-newborn", "piglet-face-worried", "piglet-face-lost", "ear-tag", "crate-empty", "butcher-raised", "butcher", "farmer", "chef", "child", "piglet" })
+            foreach (var name in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink", "sow-sneak", "sow-charge",
+                "farmer-lantern", "farmer-spotted", "investigator", "vet", "journalist", "whistleblower", "sow-super", "sow-super-up", "sow-super-down", "piglet-face", "piglet-face-newborn", "piglet-face-worried", "piglet-face-lost", "ear-tag", "crate-empty", "butcher-raised", "butcher", "farmer", "chef", "child", "piglet" })
                 Assert.IsNotNull(CharacterArt.Load(name, 40f, 16f), name);
         }
 
@@ -77,6 +78,40 @@ namespace HappyHerd.Tests
             Assert.AreEqual(Mood.Oink, CharacterArt.SowMood(true, true, false, false));
             Assert.AreEqual(Mood.Sleepy, CharacterArt.SowMood(false, false, false, true));
             Assert.AreEqual(Mood.Calm, CharacterArt.SowMood(false, false, false, false));
+        }
+
+        [Test]
+        public void SheSneaksInTheDarkAndChargesAtTheDoor()
+        {
+            Assert.AreEqual(Mood.Sneak, CharacterArt.SowMood(false, false, false, true, sneaking: true));
+            Assert.AreEqual(Mood.Scared, CharacterArt.SowMood(false, true, false, false, sneaking: true));
+            Assert.AreEqual(Mood.Happy, CharacterArt.SowMood(false, false, true, false, sneaking: true));
+            Assert.AreEqual(Mood.Charge, CharacterArt.SowMood(false, true, false, false, sneaking: true, charging: true));
+            Assert.AreEqual(Mood.Oink, CharacterArt.SowMood(true, false, false, false, charging: true));
+        }
+
+        [Test]
+        public void TheFarmerCarriesALanternInTheDarkAndPointsWhenHeSeesHer()
+        {
+            Assert.AreEqual("farmer", HunterViews.FarmerPicture(false, HunterState.Chasing));
+            Assert.AreEqual("farmer-lantern", HunterViews.FarmerPicture(true, HunterState.Patrolling));
+            Assert.AreEqual("farmer-spotted", HunterViews.FarmerPicture(true, HunterState.Chasing));
+            Assert.AreEqual("farmer-lantern", HunterViews.FarmerPicture(true, HunterState.Fleeing));
+        }
+
+        [Test]
+        public void TheShedHasDrawnCratesTroughsAndADoor()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();
+            var shed = config.Place(0);
+            var pieces = PlaceArt.Pieces(new MapGrid(shed.map, config.fieldSize), shed, HappyHerdGame.PixelsPerUnit);
+            Assert.AreEqual(4, pieces.FindAll(p => p.kind == MapGrid.Crate).Count, "one crate per row of crate squares");
+            Assert.AreEqual(4, pieces.FindAll(p => p.kind == MapGrid.Trough).Count);
+            var door = pieces.Find(p => p.kind == MapGrid.Door);
+            Assert.IsNotNull(door);
+            Assert.AreEqual(3, door.frames.Length);
+            foreach (var frame in door.frames) Assert.IsNotNull(frame);
+            Assert.AreEqual(192f, door.centre.x, 0.01f, "centred on the door squares");
         }
 
         [Test]

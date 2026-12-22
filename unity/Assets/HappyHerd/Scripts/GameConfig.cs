@@ -73,35 +73,103 @@ namespace HappyHerd
         public PlaceSettings[] places = DefaultPlaces();
         [Tooltip("How many visitors each place gets in one life.")]
         public int questsPerPlace = 2;
+        [Tooltip("Seconds after she arrives somewhere before any hunter can turn up.")]
+        public float arrivalCalmSeconds = 4f;
 
         public static PlaceSettings[] DefaultPlaces() => new[]
         {
-            new PlaceSettings("Shed", 0f) { map = ShedMap }, new PlaceSettings("Farm", 4f),
-            new PlaceSettings("Town", 8f), new PlaceSettings("Forest", 14f),
+            new PlaceSettings("Shed", 0f)
+            {
+                map = ShedMap, butchers = false, hay = false, mud = false,
+                indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
+                patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
+            },
+            new PlaceSettings("Farm", 4f) { getaway = true },
+            new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true },
+            new PlaceSettings("Forest", 14f)
+            {
+                map = ForestMap, look = PlaceLook.Forest, farmers = false, hay = false, mud = false,
+                regrowSeconds = 30f, nightShare = 0.5f, nightDarkness = 0.62f, nightButchers = true,
+            },
         };
 
-        /// <summary>A first Shed: rows of pens and crates, until it gets its own design (milestone 4).</summary>
+        /// <summary>
+        /// The Forest: trees (#), a river (W) across the middle with a log (L) to cross it, berry and mushroom
+        /// bushes (F) that regrow slowly, and ferns (H) to hide in.
+        /// </summary>
+        public const string ForestMap =
+            "####################\n" +
+            "##..#....F....#..###\n" +
+            "#.....##.....H...F.#\n" +
+            "#.F..###..#.....#..#\n" +
+            "#....##.......##...#\n" +
+            "##.H......F..###.H.#\n" +
+            "#...#..........#...#\n" +
+            "#WWWWWWWLLWWWWWWWWW#\n" +
+            "#WWWWWWWLLWWWWWWWWW#\n" +
+            "#.......F...#...H..#\n" +
+            "#.##..H.......##...#\n" +
+            "#.##.......##..F...#\n" +
+            "#.....#....##...#..#\n" +
+            "#..F..##..H.....#..#\n" +
+            "#.H....#.......##.F#\n" +
+            "##.........##......#\n" +
+            "#...##..F..##..H...#\n" +
+            "#..###.........#...#\n" +
+            "##..#....H.......###\n" +
+            "####################";
+
+        /// <summary>
+        /// The Town: rows of houses all round, blocks of houses with shops on the streets between them, a square
+        /// in the middle, and hedges (H) to hide in that never run out.
+        /// </summary>
+        public const string TownMap =
+            "####################\n" +
+            "####################\n" +
+            "##......H.....H...##\n" +
+            "##.###..###...###.##\n" +
+            "##.###..###.H.###.##\n" +
+            "##.###..###...###.##\n" +
+            "##H...............##\n" +
+            "##....H......HH...##\n" +
+            "##.###.........##.##\n" +
+            "##.###..H......##.##\n" +
+            "##.......HH.......##\n" +
+            "##.###.........##.##\n" +
+            "##.###......H..##.##\n" +
+            "##................##\n" +
+            "##H.......H.....H.##\n" +
+            "##.###..###...###.##\n" +
+            "##.###..###.H.###.##\n" +
+            "##......H.........##\n" +
+            "####################\n" +
+            "####################";
+
+        /// <summary>
+        /// The Shed: barn walls all round, pens along the top and bottom, two rows of crates, a trough in each
+        /// corner and the door at the top (into the middle pen) that she breaks at age 4.
+        /// </summary>
         public const string ShedMap =
-            "....................\n" +
-            "....................\n" +
-            "....................\n" +
-            "...#...#...#........\n" +
-            "...#...#...#........\n" +
-            "...#...#...#........\n" +
-            "....................\n" +
-            "....................\n" +
-            "....CCC......CCC....\n" +
-            "....................\n" +
-            "....................\n" +
-            "....CCC......CCC....\n" +
-            "....................\n" +
-            "....................\n" +
-            "........#...#...#...\n" +
-            "........#...#...#...\n" +
-            "........#...#...#...\n" +
-            "....................\n" +
-            "....................\n" +
-            "....................";
+            "####################\n" +
+            "#######DD###########\n" +
+            "##F..#....#....#.F##\n" +
+            "##...#....#....#..##\n" +
+            "##...#....#....#..##\n" +
+            "##................##\n" +
+            "##................##\n" +
+            "##..CCC....CCC....##\n" +
+            "##................##\n" +
+            "##................##\n" +
+            "##..CCC....CCC....##\n" +
+            "##................##\n" +
+            "##................##\n" +
+            "##...#....#....#..##\n" +
+            "##...#....#....#..##\n" +
+            "##F..#....#....#.F##\n" +
+            "##................##\n" +
+            "##................##\n" +
+            "####################\n" +
+            "####################";
 
         static readonly PlaceSettings OpenField = new PlaceSettings("Farm", 0f);
 
@@ -122,6 +190,80 @@ namespace HappyHerd
 
         /// <summary>The age she leaves this place: the next one's start, or the end of her life.</summary>
         public float EndAge(int index) => index + 1 < PlaceCount ? Place(index + 1).startAge : lifespanYears;
+
+        [Header("The Shed: darkness, the farmer's round, the break-out")]
+        [Tooltip("How far a patrolling farmer sees along his torch, in pixels.")]
+        public float sightRange = 160f;
+        [Tooltip("Half the width of his torch beam, in degrees.")]
+        public float sightAngle = 32f;
+        [Tooltip("Closer than this he notices her whichever way he faces.")]
+        public float hearRange = 40f;
+        [Tooltip("Out of his sight this long, he gives up and goes back to his round.")]
+        public float loseSightSeconds = 3f;
+        [Tooltip("Walking speed on his round, in pixels a second.")]
+        public float patrolSpeed = 40f;
+        [Tooltip("In a place with a round, a chasing farmer runs at least this many times his round speed.")]
+        public float spottedSpeedFactor = 1.5f;
+        [Tooltip("Seconds the door glows for her Oink before it gives way by itself.")]
+        public float breakOutSeconds = 12f;
+        [Tooltip("How near the door her Oink must be to burst it.")]
+        public float breakOutRange = 110f;
+        [Tooltip("How dark a dark place is, 0 to 1.")]
+        public float darkness = 0.8f;
+        [Tooltip("The light she carries round her, in pixels.")]
+        public float sowLight = 105f;
+
+        [Header("The Getaway: the chase on the road from the Farm to the Town")]
+        [Tooltip("How long the chase lasts; her age waits meanwhile.")]
+        public float getawaySeconds = 30f;
+        [Tooltip("Straw bales on the back of the truck at the start.")]
+        public int getawayBales = 5;
+        [Tooltip("How far behind the farmer starts (1 far back, 0 caught up).")]
+        public float getawayFarmerStart = 0.7f;
+        [Tooltip("How fast he closes in, of the gap a second.")]
+        public float getawayCloseRate = 0.08f;
+        [Tooltip("How fast a bale rolls back to him, of the gap a second.")]
+        public float getawayBaleSpeed = 1.5f;
+        [Tooltip("How far he falls behind when he hits a bale.")]
+        public float getawayBaleKnockback = 0.45f;
+        [Tooltip("How far behind he drops after catching up.")]
+        public float getawayCatchKnockback = 0.45f;
+        [Tooltip("Life lost each time he catches up.")]
+        public float getawayCatchDamage = 12f;
+        [Tooltip("Seconds between Oinks on the road.")]
+        public float getawayBlastCooldown = 1.5f;
+        [Tooltip("How fast she walks along the truck bed, of its length a second.")]
+        public float getawayWalkSpeed = 0.9f;
+        [Tooltip("How near the back (0) she must stand to push a bale (bed length 1).")]
+        public float getawayReach = 0.35f;
+        [Tooltip("When the filmmaker drives up alongside, in seconds from the start.")]
+        public float getawayFilmStart = 4f;
+        [Tooltip("How long she films.")]
+        public float getawayFilmSeconds = 20f;
+        [Tooltip("Bales to push off while she films to free her pig.")]
+        public int getawayFilmBales = 3;
+
+        [Header("The Town: posters")]
+        [Tooltip("How far a butcher sees her down a street (no wall between) to put the posters up.")]
+        public float butcherSightRange = 170f;
+        [Tooltip("How long the posters stay up.")]
+        public float postersSeconds = 10f;
+        [Tooltip("How much faster hunters are while the posters are up.")]
+        public float postersSpeed = 1.35f;
+        [Tooltip("Seconds after the posters come down before they can go up again.")]
+        public float postersRest = 6f;
+
+        [Header("The Forest: the river and the night")]
+        [Tooltip("Her speed wading in the river (1 is normal). The log crosses it at full speed.")]
+        public float waterSpeed = 0.5f;
+        [Tooltip("Hunters' speed in the river (1 is normal).")]
+        public float hunterWaterSpeed = 0.45f;
+        [Tooltip("Where butchers come only at night: seconds after nightfall before the lantern butcher comes.")]
+        public float nightButcherDelay = 2f;
+        [Tooltip("The usual share of a day that is dusk and night.")]
+        public float nightShare = 0.28f;
+        [Tooltip("The usual darkness of the night, 0 to 1.")]
+        public float nightDarkness = 0.38f;
 
         [Header("Hunters")]
         public float hunterRadius = 14f;

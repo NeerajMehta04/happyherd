@@ -31,7 +31,10 @@ namespace HappyHerd
             return false;
         }
 
-        float TerrainSpeed => InMud ? config.mudSpeed : 1f;
+        float TerrainSpeed => InMud ? config.mudSpeed : InWater ? config.waterSpeed : 1f;
+
+        /// <summary>In a hedge (H on the map): a hiding place that never runs out.</summary>
+        public bool InHedge => CrateStage == CrateStage.None && Map.KindAt(PlayerPosition) == MapGrid.Hide;
 
         public void AddHay(Vector2 position)
         {
@@ -74,8 +77,10 @@ namespace HappyHerd
                 if (Hay.timeLeft <= 0f) { Hay = null; HayGone?.Invoke(); }
             }
 
-            bool hidden = Hay != null && (PlayerPosition - Hay.position).magnitude <= config.hayRadius;
-            if (hidden && !Hidden && (butchers.Count > 0 || farmers.Count > 0)) Message?.Invoke("Hidden in the hay! They lose you and slowly walk away.", 2.5f);
+            bool inHay = Hay != null && (PlayerPosition - Hay.position).magnitude <= config.hayRadius;
+            bool hidden = inHay || InHedge;
+            if (hidden && !Hidden && (butchers.Count > 0 || farmers.Count > 0))
+                Message?.Invoke($"Hidden in the {(inHay ? "hay" : Place.look == PlaceLook.Forest ? "ferns" : "hedge")}! They lose you and slowly walk away.", 2.5f);
             Hidden = hidden;
         }
     }

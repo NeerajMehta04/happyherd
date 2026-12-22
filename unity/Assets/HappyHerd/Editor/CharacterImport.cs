@@ -2,21 +2,27 @@ using UnityEditor;
 
 namespace HappyHerd.EditorTools
 {
-    /// <summary>Import settings for the character pictures, so a newly dropped-in one needs no clicking.</summary>
+    /// <summary>
+    /// Import settings for the drawn pictures (characters, and the pieces of each place), so a newly
+    /// dropped-in one needs no clicking.
+    /// </summary>
     class CharacterImport : AssetPostprocessor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("/Resources/Characters/")) return;
+            bool character = assetPath.Contains("/Resources/Characters/"), place = assetPath.Contains("/Resources/Places/");
+            if (!character && !place) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
             importer.npotScale = TextureImporterNPOTScale.None;   // never stretch to a power of two
-            importer.mipmapEnabled = true;                        // they are drawn smaller than their size
             importer.alphaIsTransparency = true;
             importer.wrapMode = UnityEngine.TextureWrapMode.Clamp;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            // The freed friends are repainted from the calm sow, which needs her pixels.
-            importer.isReadable = assetPath.EndsWith("/sow-calm.png");
+            // A place's floor is drawn about its own size and its wall piece is only read; the rest are drawn smaller.
+            bool floorOrWall = place && (assetPath.EndsWith("-floor.png") || assetPath.EndsWith("-wall.png"));
+            importer.mipmapEnabled = !floorOrWall;
+            // The freed friends are repainted from the calm sow, and the walls are cut from the wall piece.
+            importer.isReadable = assetPath.EndsWith("/sow-calm.png") || (place && assetPath.EndsWith("-wall.png"));
         }
     }
 }

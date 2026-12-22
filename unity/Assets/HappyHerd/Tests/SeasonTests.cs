@@ -11,7 +11,7 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();
+            config = TestWorld.OpenField();
             config.hungerDrain = 0f;
             config.seasonDays = 1f;
             config.dayLength = 10f;

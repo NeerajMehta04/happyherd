@@ -2,15 +2,27 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    /// <summary>Draws the mud wallows and the hay pile.</summary>
+    /// <summary>Draws a place's floor, walls and drawn pieces (crates, troughs, the door), the mud wallows and the hay pile.</summary>
     public class TerrainViews : MonoBehaviour
     {
         float fieldSize, hayRadius;
         Transform hayRoot;
-        SpriteRenderer hayBack, hayFront, walls;
+        SpriteRenderer hayBack, hayFront, walls, floor;
         readonly System.Collections.Generic.List<GameObject> mudViews = new System.Collections.Generic.List<GameObject>();
         readonly System.Collections.Generic.Dictionary<int, Sprite> wallSprites = new System.Collections.Generic.Dictionary<int, Sprite>();
+        readonly System.Collections.Generic.Dictionary<int, Sprite> floorSprites = new System.Collections.Generic.Dictionary<int, Sprite>();
         int shownPlace = -1;
+
+        /// <summary>Each place's drawn pieces, made the first time she is there.</summary>
+        readonly System.Collections.Generic.Dictionary<int, GameObject> pieceSets = new System.Collections.Generic.Dictionary<int, GameObject>();
+        readonly System.Collections.Generic.Dictionary<int, (SpriteRenderer renderer, Sprite[] frames, Vector3 home)> doors =
+            new System.Collections.Generic.Dictionary<int, (SpriteRenderer, Sprite[], Vector3)>();
+        readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<SpriteRenderer>> posters =
+            new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<SpriteRenderer>>();
+        float posterPop;
+        SpriteRenderer burst;
+        float burstAge = -1f;
+        const float BurstSeconds = 0.9f;
 
         public void Init(GameConfig config)
         {
@@ -25,7 +37,9 @@ namespace HappyHerd
                 mudViews.Add(view.gameObject);
             }
             // Above the grass and mud, below everyone walking about.
-            walls = HappyHerdGame.Make("Walls", null, 3, transform).GetComponent<SpriteRenderer>();
+            floor = HappyHerdGame.Make("Floor", null, -2, transform).GetComponent<SpriteRenderer>();
+            floor.transform.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+            walls = HappyHerdGame.Make("Walls", null, -1, transform).GetComponent<SpriteRenderer>();
             walls.transform.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
 
             hayRoot = new GameObject("Hay").transform;
@@ -35,16 +49,104 @@ namespace HappyHerd
             hayRoot.gameObject.SetActive(false);
         }
 
+        GameObject MakePieces(HerdSim sim)
+        {
+            var set = new GameObject("Pieces: " + sim.Place.name);
+            set.transform.SetParent(transform, false);
+            foreach (var piece in PlaceArt.Pieces(sim.Map, sim.Place, HappyHerdGame.PixelsPerUnit))
+            {
+                // On the floor, under the food in the troughs and everyone walking about.
+                var view = HappyHerdGame.Make(piece.kind == MapGrid.Door ? "Door" : piece.kind == MapGrid.Crate ? "Crate" : "Trough",
+                    piece.frames[0], 0, set.transform);
+                view.position = HappyHerdGame.ToWorld(piece.centre, fieldSize);
+                if (piece.kind == MapGrid.Door) doors[shownPlace] = (view.GetComponent<SpriteRenderer>(), piece.frames, view.position);
+            }
+            // Hedges cover her when she hides in one, like the hay.
+            var hedges = PlaceArt.Hedges(sim.Map, fieldSize, HappyHerdGame.PixelsPerUnit, sim.Place.look == PlaceLook.Forest);
+            if (hedges != null) HappyHerdGame.Make("Hedges", hedges, 32, set.transform).position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+            var sheets = new System.Collections.Generic.List<SpriteRenderer>();
+            if (sim.Place.posters)
+            {
+                var poster = PlaceArt.Poster(HappyHerdGame.PixelsPerUnit);
+                foreach (var spot in PlaceArt.PosterSpots(sim.Map))
+                {
+                    var sheet = HappyHerdGame.Make("Poster", poster, 0, set.transform);
+                    sheet.position = HappyHerdGame.ToWorld(spot, fieldSize);
+                    sheet.gameObject.SetActive(false);
+                    sheets.Add(sheet.GetComponent<SpriteRenderer>());
+                }
+            }
+            posters[shownPlace] = sheets;
+            return set;
+        }
+
+        /// <summary>The posters pop up on the shop fronts while they are up.</summary>
+        void SyncPosters(HerdSim sim)
+        {
+            if (!posters.TryGetValue(shownPlace, out var sheets) || sheets.Count == 0) return;
+            posterPop = sim.PostersUp ? Mathf.Min(1f, posterPop + Time.deltaTime * 4f) : 0f;
+            float scale = 1f - Mathf.Pow(1f - posterPop, 3f);
+            for (int i = 0; i < sheets.Count; i++)
+            {
+                sheets[i].gameObject.SetActive(sim.PostersUp);
+                sheets[i].transform.localScale = Vector3.one * scale * 1.5f;
+                sheets[i].transform.localRotation = Quaternion.Euler(0, 0, (i % 3 - 1) * 6f);
+            }
+        }
+
+        /// <summary>The door cracks and glows while she is strong enough to break out, and rattles now and then.</summary>
+        void SyncDoor(HerdSim sim)
+        {
+            if (!doors.TryGetValue(shownPlace, out var door)) return;
+            bool cracking = sim.BreakingOut;
+            door.renderer.sprite = door.frames[cracking ? 1 : 0];
+            float shake = cracking && Mathf.Repeat(Time.time, 1.1f) < 0.3f ? Mathf.Sin(Time.time * 50f) * 1.2f : 0f;
+            door.renderer.transform.position = door.home + new Vector3(shake / HappyHerdGame.PixelsPerUnit, 0f, 0f);
+        }
+
+        /// <summary>The door flies apart where it stood, over the next place as she arrives there.</summary>
+        public void BurstDoor()
+        {
+            if (!doors.TryGetValue(shownPlace, out var door) || door.frames[2] == null) return;
+            if (burst == null) burst = HappyHerdGame.Make("Door Burst", null, 55, transform).GetComponent<SpriteRenderer>();
+            burst.sprite = door.frames[2];
+            burst.transform.position = door.home + new Vector3(0f, -26f / HappyHerdGame.PixelsPerUnit, 0f);
+            burstAge = 0f;
+            SyncBurst();
+        }
+
+        void SyncBurst()
+        {
+            if (burst == null) return;
+            burst.enabled = burstAge >= 0f;
+            if (burstAge < 0f) return;
+            float t = burstAge / BurstSeconds;
+            burst.transform.localScale = Vector3.one * (0.85f + 0.45f * (1f - Mathf.Pow(1f - t, 3f)));
+            burst.color = new Color(1f, 1f, 1f, 1f - t * t);
+            burstAge += Time.deltaTime;
+            if (burstAge >= BurstSeconds) burstAge = -1f;
+        }
+
         public void Sync(HerdSim sim)
         {
             if (shownPlace != sim.PlaceIndex)
             {
                 shownPlace = sim.PlaceIndex;
+                float ppu = HappyHerdGame.PixelsPerUnit;
+                if (!floorSprites.TryGetValue(shownPlace, out var drawn))
+                    floorSprites[shownPlace] = drawn = PlaceArt.FloorPicture(sim.Place, fieldSize, ppu);
                 if (!wallSprites.TryGetValue(shownPlace, out var sprite))
-                    wallSprites[shownPlace] = sprite = NatureArt.Walls(sim.Map, fieldSize, HappyHerdGame.PixelsPerUnit);
+                    wallSprites[shownPlace] = sprite = PlaceArt.Map(sim.Map, sim.Place, fieldSize, ppu, paintFloor: drawn == null);
+                floor.sprite = drawn;
                 walls.sprite = sprite;
                 foreach (var mud in mudViews) mud.SetActive(sim.Place.mud);
+                foreach (var set in pieceSets.Values) set.SetActive(false);
+                if (!pieceSets.TryGetValue(shownPlace, out var pieces)) pieceSets[shownPlace] = pieces = MakePieces(sim);
+                pieces.SetActive(true);
             }
+            SyncDoor(sim);
+            SyncBurst();
+            SyncPosters(sim);
 
             var hay = sim.Hay;
             hayRoot.gameObject.SetActive(hay != null);

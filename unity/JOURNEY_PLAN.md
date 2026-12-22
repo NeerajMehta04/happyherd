@@ -86,6 +86,11 @@ The Shed and the Town need walls. This is the hardest technical part, so it come
 ## Milestone 4: the Shed, ages 0-4 (L)
 The first new place. After it, every life starts indoors.
 
+Done: layout (door at the top, not the bottom, so the message banner never covers it), darkness as a
+dark layer with holes (no 2D lights needed so far), patrol and torch sight, Shed switches, troughs,
+visitors at the door, break-out, crate on open floor. Still to do: seasons as window light, a phone test
+of the darkness's speed, Gemini pictures.
+
 - 4.1 **Layout.** Pens and rows of crates as walls, a locked door, two food troughs. Painted in code
   first (floor slats, crates), Gemini picture later.
 - 4.2 **Darkness and the torch.** The Shed is dim, with soft light around her. The farmer carries a
@@ -111,12 +116,14 @@ The first new place. After it, every life starts indoors.
   door, the farmer seen from above holding a torch (or reuse the current farmer).
 
 ## Milestone 5: moving between places (S)
+Done (not yet committed): `Places.Arrive`, the arrival veil in `HappyHerdGame.cs`, `ArrivalTests.cs`.
 - 5.1 A short fade between places with the banner, at 4 (after the break-out), 8 and 14.
 - 5.2 On arrival: hunters cleared, food reset for the new place, needs and age kept, friends follow.
 - Files: `HappyHerdGame.cs`, `Effects.cs`.
 - Tests: needs are kept, hunters are cleared.
 
 ## Milestone 6: the Getaway chase at age 8 (M)
+Done (not yet committed): `Getaway.cs`, `GetawayView.cs`, `GetawayArt.cs`, `GetawayTests.cs`. The pickups and the film car are painted in code.
 A 30-second scene in side view, not a full level.
 - 6.1 **Rules** in a small separate class: the pickup drives; the farmer's pickup closes in; straw bales
   sit on the back. An Oink Blast pushes a bale off the back and the farmer falls behind. If he catches
@@ -129,6 +136,7 @@ A 30-second scene in side view, not a full level.
 - Pictures: the pickup from the side, the farmer's pickup.
 
 ## Milestone 7: the Town, ages 8-14 (L)
+Done (not yet committed): `TownMap` in the GameConfig, posters in `Hunters.cs`, hedges in `Terrain.cs`, painting in `PlaceArt.cs`, `TownTests.cs`. There is no farmer in the Town: CLAUDE.md rules out farmers from age 5, which wins over 7.3.
 - 7.1 Map grid with streets, shop fronts and hedges. Hedges are hiding spots that never run out (like hay).
 - 7.2 **Posters**: when a butcher sees her, hunters move faster for a while ("Seen! Posters are up").
 - 7.3 Two butchers and the farmer; six visitors (Pip, Sage, Pearl, Bruno, Acorn, Storm). Storm's quest
@@ -136,6 +144,7 @@ A 30-second scene in side view, not a full level.
 - Pictures: a top-down town map, hedges, shop fronts.
 
 ## Milestone 8: the Forest and the Sanctuary ending, ages 14-20 (L)
+Done (not yet committed): `ForestMap` in the GameConfig, `Forest.cs` (bushes, river, nights, the lantern butcher), `SanctuaryArt.cs`, `Screens.ShowSanctuary`, `ForestTests.cs`. The Forest and the Sanctuary are painted in code.
 - 8.1 Little food: mushrooms and berries at fixed bushes that regrow slowly. Hunger is the danger.
 - 8.2 More frequent nights (the existing night overlay), a lantern butcher who only comes at night.
 - 8.3 The river: slow to wade, a log to cross; hunters are slower in the water.

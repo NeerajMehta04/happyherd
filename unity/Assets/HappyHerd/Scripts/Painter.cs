@@ -209,6 +209,31 @@ namespace HappyHerd
             return Sprite.Create(texture, new Rect(0, 0, width, height), pivot, pixelsPerUnit * Scale);
         }
 
+        /// <summary>Fills a rectangle with a colour worked out for each pixel, such as a picture's.</summary>
+        public void Picture(Rect bounds, Func<Vector2, Color> colourAt)
+        {
+            float left = origin.x + bounds.xMin * zoom, right = origin.x + bounds.xMax * zoom;
+            float top = origin.y + bounds.yMin * zoom, bottom = origin.y + bounds.yMax * zoom;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((left - area.xMin) * Scale));
+            int x1 = Mathf.Min(width, Mathf.CeilToInt((right - area.xMin) * Scale));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt((top - area.yMin) * Scale));
+            int y1 = Mathf.Min(height, Mathf.CeilToInt((bottom - area.yMin) * Scale));
+            for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++)
+            {
+                var world = new Vector2(area.xMin + (x + 0.5f) / Scale, area.yMin + (y + 0.5f) / Scale);
+                var p = (world - origin) / zoom;
+                if (!bounds.Contains(p)) continue;
+                var color = colourAt(p);
+                int row = height - 1 - y;
+                Blend(target, row * width + x, color, color.a);
+                minX = Mathf.Min(minX, x);
+                maxX = Mathf.Max(maxX, x);
+                minY = Mathf.Min(minY, row);
+                maxY = Mathf.Max(maxY, row);
+            }
+        }
+
         static void Blend(Color[] onto, int index, Color color, float a)
         {
             Color below = onto[index];
