@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace HappyHerd
 {
+    /// <summary>What a burst throws out: round bits, or the drawn sparkles, hearts and puffs.</summary>
+    public enum Shape { Dot, Sparkle, Heart, Puff }
+
     /// <summary>Particles, blast wave, screen flashes and shake, as in the web game.</summary>
     public class Effects : MonoBehaviour
     {
@@ -12,11 +15,23 @@ namespace HappyHerd
             public Vector2 position, velocity;
             public float size, life, angle;
             public Color color;
-            public bool slash;
+            public bool slash, swoosh;
+            public float grow = 1f;
         }
 
+        /// <summary>How much bigger a drawn sparkle, heart or puff is than a dot of the same size, so its shape reads.</summary>
+        public const float ShapeSize = 3f;
+        /// <summary>Puffs of dust and smoke are bigger still.</summary>
+        public const float PuffSize = 4.2f;
+        /// <summary>How far the drawn ring in oink-wave lies from its centre, as a share of half the picture.</summary>
+        public const float WaveRing = 0.676f;
+        /// <summary>How long the drawn swoosh is, in field pixels.</summary>
+        public const float SwooshLength = 58f;
+
         readonly List<Particle> particles = new();
-        Sprite dot, pixel;
+        Sprite dot, pixel, swoosh;
+        /// <summary>The drawn shapes by Shape; a missing one falls back to the dot.</summary>
+        readonly Sprite[] shapes = new Sprite[4];
         SpriteRenderer wave, hit, baby, glow;
         float fieldSize, waveRadius, waveAlpha, hitAlpha, babyAlpha, glowAlpha, shake, waveSpeed = 275f;
         Color waveColor = Color.white;
@@ -46,7 +61,12 @@ namespace HappyHerd
             pixel = Sprite.Create(white, new Rect(0, 0, white.width, white.height),
                 new Vector2(0.5f, 0.5f), white.width * ppu);
 
-            wave = HappyHerdGame.Make("Blast Wave", WaveSprite(), 4, transform).GetComponent<SpriteRenderer>();
+            shapes[(int)Shape.Dot] = dot;
+            foreach (Shape shape in new[] { Shape.Sparkle, Shape.Heart, Shape.Puff })
+                shapes[(int)shape] = Drawn(shape.ToString().ToLowerInvariant(), 16f) ?? dot;
+            swoosh = Drawn("swoosh", SwooshLength);
+
+            wave = HappyHerdGame.Make("Blast Wave", DrawnWave() ?? WaveSprite(), 4, transform).GetComponent<SpriteRenderer>();
             wave.color = Color.clear;
             hit = Flash("Hit Flash", 52);
             baby = Flash("Baby Flash", 53);
@@ -61,6 +81,21 @@ namespace HappyHerd
             renderer.color = Color.clear;
             return renderer;
         }
+
+        /// <summary>
+        /// A drawn effect from Resources/Effects, white so it can be tinted, centred, its longer side
+        /// <paramref name="across"/> field pixels; null when there is none.
+        /// </summary>
+        public static Sprite Drawn(string name, float across)
+        {
+            var texture = Resources.Load<Texture2D>("Effects/" + name);
+            if (texture == null) return null;
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f),
+                Mathf.Max(texture.width, texture.height) / (across / HappyHerdGame.PixelsPerUnit));
+        }
+
+        /// <summary>The drawn Oink ring, sized like the painted one: its ring 100px from the centre.</summary>
+        public static Sprite DrawnWave() => Drawn("oink-wave", 200f / WaveRing);
 
         /// <summary>Radial glow with a ring, 100px in radius; scaled to the wave's size.</summary>
         static Sprite WaveSprite()
@@ -83,12 +118,20 @@ namespace HappyHerd
             return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size / unitsAcross);
         }
 
-        public void Burst(Vector2 at, Color color, int count)
+        public void Burst(Vector2 at, Color color, int count, Shape shape = Shape.Dot)
         {
+            var sprite = shapes[(int)shape];
+            bool drawn = sprite != dot;
             for (int i = 0; i < count; i++)
             {
                 float angle = Random.value * Mathf.PI * 2f, speed = 55f + Random.value * 95f;
-                Add(at, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed, 2f + Random.value * 3f, 1f, color);
+                var particle = Add(at, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed, 2f + Random.value * 3f, 1f, color);
+                if (!drawn) continue;
+                particle.view.sprite = sprite;
+                particle.grow = shape == Shape.Puff ? PuffSize : ShapeSize;
+                // Sparkles and puffs land at any angle; hearts stay upright, tipped a little.
+                particle.view.transform.rotation = Quaternion.Euler(0, 0, shape == Shape.Heart ? Random.Range(-20f, 20f) : Random.Range(0f, 360f));
+                Place(particle);
             }
         }
 
@@ -97,6 +140,17 @@ namespace HappyHerd
 
         public void Slash(Vector2 at, float hitAngle)
         {
+            if (swoosh != null)
+            {
+                // One drawn swoosh across her, along the swing.
+                var drawn = Add(at, new Vector2(Mathf.Cos(hitAngle), Mathf.Sin(hitAngle)) * 40f, 1f, 1f, Color.white);
+                drawn.slash = drawn.swoosh = true;
+                drawn.angle = hitAngle;
+                drawn.view.sprite = swoosh;
+                drawn.view.sortingOrder = 31;
+                Place(drawn);
+                return;
+            }
             for (int i = 0; i < 3; i++)
             {
                 float angle = hitAngle - 0.5f + i * 0.5f, speed = 90f + Random.value * 60f;
@@ -146,12 +200,18 @@ namespace HappyHerd
             var color = p.color;
             color.a *= Mathf.Clamp01(p.life);
             p.view.color = color;
-            if (p.slash)
+            if (p.swoosh)
+            {
+                // It flares a little as it fades.
+                t.localScale = Vector3.one * (1.25f - 0.25f * p.life);
+                t.rotation = Quaternion.Euler(0, 0, -p.angle * Mathf.Rad2Deg);
+            }
+            else if (p.slash)
             {
                 t.localScale = new Vector3(p.size, 2.5f * p.life, 1f);
                 t.rotation = Quaternion.Euler(0, 0, -p.angle * Mathf.Rad2Deg);
             }
-            else t.localScale = Vector3.one * (p.size * p.life / 8f);   // the dot sprite has radius 8px
+            else t.localScale = Vector3.one * (p.size * p.grow * p.life / 8f);   // the dot sprite (and each drawn shape) is 8px in radius
         }
 
         public void Tick(float dt, bool rising = false)
@@ -162,7 +222,7 @@ namespace HappyHerd
                 p.position += p.velocity * dt;
                 p.velocity.y += (rising ? -15f : 60f) * dt;
                 if (!rising) p.velocity.x *= 0.98f;
-                p.life -= dt * (rising ? 0.7f : p.slash ? 2.5f : 1.4f);
+                p.life -= dt * (rising ? 0.7f : p.swoosh ? 1.8f : p.slash ? 2.5f : 1.4f);
                 if (p.life <= 0f) { Destroy(p.view.gameObject); particles.RemoveAt(i); }
                 else Place(p);
             }

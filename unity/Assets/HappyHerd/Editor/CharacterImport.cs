@@ -10,8 +10,9 @@ namespace HappyHerd.EditorTools
     {
         void OnPreprocessTexture()
         {
-            bool character = assetPath.Contains("/Resources/Characters/"), place = assetPath.Contains("/Resources/Places/");
-            if (!character && !place) return;
+            bool character = assetPath.Contains("/Resources/Characters/"), place = assetPath.Contains("/Resources/Places/"),
+                effect = assetPath.Contains("/Resources/Effects/");
+            if (!character && !place && !effect) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
             importer.npotScale = TextureImporterNPOTScale.None;   // never stretch to a power of two

@@ -284,6 +284,24 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void TheEffectsAreDrawn()
+        {
+            float ppu = HappyHerdGame.PixelsPerUnit;
+            foreach (var name in new[] { "sparkle", "heart", "puff" })
+            {
+                var shape = Effects.Drawn(name, 16f);
+                Assert.IsNotNull(shape, name);
+                Assert.AreEqual(16f / ppu, Mathf.Max(shape.bounds.size.x, shape.bounds.size.y), 0.01f, name + " is as big as a dot");
+            }
+            var swoosh = Effects.Drawn("swoosh", Effects.SwooshLength);
+            Assert.IsNotNull(swoosh, "swoosh");
+            Assert.Greater(swoosh.bounds.size.x, swoosh.bounds.size.y, "the swoosh lies along the swing");
+            var wave = Effects.DrawnWave();
+            Assert.IsNotNull(wave, "oink-wave");
+            Assert.AreEqual(200f / Effects.WaveRing / ppu, wave.bounds.size.x, 0.01f, "its ring is where the painted ring was");
+        }
+
+        [Test]
         public void BusyFloorsAreDimmedALittle()
         {
             var config = UnityEngine.ScriptableObject.CreateInstance<GameConfig>();

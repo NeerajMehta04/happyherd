@@ -56,3 +56,6 @@ backdrop unless it says "fills the whole picture". Top-down pieces are seen from
 
 ## The Getaway backdrop
 26. Done: **getaway-sky**, **getaway-hills-far**, **getaway-hills-near** (both on magenta) and **getaway-road**.
+
+## Effects
+27. Done: **effect-oink-wave** and **effect-swoosh** (on black), **effect-sparkle**, **effect-heart** and **effect-puff** (on green), all white so the game tints them.

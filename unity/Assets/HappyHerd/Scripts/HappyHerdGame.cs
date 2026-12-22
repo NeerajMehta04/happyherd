@@ -216,10 +216,10 @@ namespace HappyHerd
                 pleased = 1.5f;
                 voice.Play(Call.Joy);
                 effects.Burst(visitor.position, Painter.Hex("#34D399"), 20);
-                effects.Burst(visitor.position, Painter.Hex("#FFD166"), 12);
+                effects.Burst(visitor.position, Painter.Hex("#FFD166"), 12, Shape.Sparkle);
             };
             sim.OrbCollected += orb => effects.Burst(orb.position,
-                Painter.Hex(orb.step == 1 ? "#FFD166" : orb.step == 2 ? "#34D399" : "#A78BFA"), 8);
+                Painter.Hex(orb.step == 1 ? "#FFD166" : orb.step == 2 ? "#34D399" : "#A78BFA"), 8, Shape.Sparkle);
             sim.Struck += (damage, angle) =>
             {
                 voice.Play(Call.Hit);
@@ -232,7 +232,7 @@ namespace HappyHerd
             {
                 voice.Play(Call.Hit);
                 effects.Hit();
-                effects.Burst(hunter.position + new Vector2(hunter.facing.x < -0.2f ? -24f : 24f, -20f), Painter.Hex("#EDEDED"), 10);   // smoke
+                effects.Burst(hunter.position + new Vector2(hunter.facing.x < -0.2f ? -24f : 24f, -20f), Painter.Hex("#EDEDED"), 6, Shape.Puff);   // smoke
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#4E9B44"), 14);   // leaves and bark fly: no blood
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#A8612A"), 8);
             };
@@ -249,7 +249,8 @@ namespace HappyHerd
                 voice.Play(Call.Joy);
                 effects.Wave(sim.PlayerPosition);
                 effects.Rattle();
-                effects.Burst(sim.PlayerPosition, Painter.Hex("#C3CDD3"), 22);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#C3CDD3"), 14);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#E8E2D6"), 6, Shape.Puff);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#F4A340"), 12);
             };
             sim.BabyLost += () =>
@@ -262,18 +263,18 @@ namespace HappyHerd
                 oinking = 0.6f;
                 if (sim.Getaway != null) { getawayView.Oink(); return; }
                 effects.Wave(sim.PlayerPosition, sim.IsSuper);
-                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 24);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 16, Shape.Sparkle);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFFFFF", 0.8f), 12);
             };
             sim.ScaredOff += hunter =>
             {
                 bool farmer = hunter is Farmer;
-                effects.Burst(hunter.position, Painter.Hex(farmer ? "#FFD166" : "#B0BEC5"), 10);
+                effects.Burst(hunter.position, Painter.Hex(farmer ? "#FFD166" : "#B0BEC5"), 6, farmer ? Shape.Sparkle : Shape.Puff);
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#86EFAC" : "#FFD166"), 5);
             };
             sim.FriendArrived += friend =>
             {
-                effects.Burst(friend.position, friend.color, 14);
+                effects.Burst(friend.position, friend.color, 8, Shape.Heart);
                 effects.Burst(friend.position, Color.white, 8);
             };
             sim.FriendMet += friend =>
@@ -284,11 +285,11 @@ namespace HappyHerd
                 pleased = 2f;
                 effects.Glow();
                 effects.Wave(sim.PlayerPosition, true);
-                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 30);
-                effects.Burst(sim.PlayerPosition, friend.color, 16);
+                effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 18, Shape.Sparkle);
+                effects.Burst(sim.PlayerPosition, friend.color, 10, Shape.Heart);
                 effects.Burst(sim.PlayerPosition, Color.white, 10);
             };
-            sim.SuperEnded += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 10);
+            sim.SuperEnded += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 8, Shape.Sparkle);
             sim.HayAppeared += () => effects.Burst(sim.Hay.position, Painter.Hex("#E7BE55"), 14);
             sim.HayGone += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#E7BE55"), 4);
             sim.FoodEaten += food => voice.Play(Call.Eat);
@@ -318,14 +319,14 @@ namespace HappyHerd
             };
             sim.BreakOutStarted += () =>
             {
-                if (sim.Door is Vector2 door) effects.Burst(door, Painter.Hex("#FFD166"), 16);
+                if (sim.Door is Vector2 door) effects.Burst(door, Painter.Hex("#FFD166"), 10, Shape.Sparkle);
             };
             sim.DoorBroken += (door, byOink) =>
             {
                 effects.Rattle();
                 terrainViews.BurstDoor();
                 effects.Burst(door, Painter.Hex("#B23A2E"), 26);   // splinters of the red door
-                effects.Burst(door, Painter.Hex("#F4EBDD"), 14);
+                effects.Burst(door, Painter.Hex("#F4EBDD"), 8, Shape.Puff);
                 effects.Burst(door, Painter.Hex("#FFD166"), 20);
             };
             sim.Start();
@@ -675,7 +676,7 @@ namespace HappyHerd
                 spin = 720f * (1f - Mathf.Pow(1f - t, 3f));
                 swell = 0.35f * Mathf.Sin(t * Mathf.PI);
                 if (!paused && Random.value < dt * 30f)
-                    effects.Burst(sim.PlayerPosition, Random.value < 0.5f ? Painter.Hex("#FFD166") : Color.white, 2);
+                    effects.Burst(sim.PlayerPosition, Random.value < 0.5f ? Painter.Hex("#FFD166") : Color.white, 2, Shape.Sparkle);
             }
             float waddle = moods != null && hop > 0f ? Mathf.Sin(hop) * 5f : 0f;
             pig.rotation = Quaternion.Euler(0f, 0f, spin + waddle);
