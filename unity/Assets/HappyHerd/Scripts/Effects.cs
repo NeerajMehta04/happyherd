@@ -27,6 +27,11 @@ namespace HappyHerd
         public const float WaveRing = 0.676f;
         /// <summary>How long the drawn swoosh is, in field pixels.</summary>
         public const float SwooshLength = 58f;
+        /// <summary>
+        /// The bits fly in front of her (30) and the hunters, but behind the hedges and ferns (32), so hiding
+        /// still covers them.
+        /// </summary>
+        public const int ParticleOrder = 31;
 
         readonly List<Particle> particles = new();
         Sprite dot, pixel, swoosh;
@@ -147,7 +152,6 @@ namespace HappyHerd
                 drawn.slash = drawn.swoosh = true;
                 drawn.angle = hitAngle;
                 drawn.view.sprite = swoosh;
-                drawn.view.sortingOrder = 31;
                 Place(drawn);
                 return;
             }
@@ -185,7 +189,7 @@ namespace HappyHerd
 
         Particle Add(Vector2 position, Vector2 velocity, float size, float life, Color color)
         {
-            var view = HappyHerdGame.Make("Particle", dot, 5, transform).GetComponent<SpriteRenderer>();
+            var view = HappyHerdGame.Make("Particle", dot, ParticleOrder, transform).GetComponent<SpriteRenderer>();
             var particle = new Particle
                 { view = view, position = position, velocity = velocity, size = size, life = life, color = color };
             particles.Add(particle);

@@ -299,6 +299,8 @@ namespace HappyHerd.Tests
             var wave = Effects.DrawnWave();
             Assert.IsNotNull(wave, "oink-wave");
             Assert.AreEqual(200f / Effects.WaveRing / ppu, wave.bounds.size.x, 0.01f, "its ring is where the painted ring was");
+            Assert.Greater(Effects.ParticleOrder, 30, "the bits fly in front of her");
+            Assert.Less(Effects.ParticleOrder, 32, "but hedges and ferns still hide them");
         }
 
         [Test]
