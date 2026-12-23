@@ -346,8 +346,6 @@ namespace HappyHerd
         public float questIntroSeconds = 1.5f;
         [Tooltip("How fast the world runs during that arrival moment (1 is normal).")]
         public float questIntroTimeScale = 0.35f;
-        [Tooltip("Extra seconds of waiting the first time each kind of task is met, to learn it.")]
-        public float firstTimeBonus = 10f;
         [Tooltip("A visitor who asks her to dodge hunters waits for that long plus these spare seconds.")]
         public float surviveSpareSeconds = 10f;
         [Tooltip("In a visitor's last seconds their ring turns red.")]
@@ -360,8 +358,6 @@ namespace HappyHerd
         public float momentDeedSeconds = 2f;
         [Tooltip("Seconds of the release: her crate opens and she steps out, her name and breed shown.")]
         public float momentReleaseSeconds = 2f;
-        [Tooltip("Seconds of the storybook card: her story, her gift and how many are free.")]
-        public float momentMeaningSeconds = 4f;
         [Tooltip("Seconds the hunters hold back afterwards, so watching never costs her.")]
         public float momentCalmSeconds = 3f;
 

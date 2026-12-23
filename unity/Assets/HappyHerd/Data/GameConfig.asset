@@ -330,13 +330,11 @@ MonoBehaviour:
   friendGraceSeconds: 1.2
   questIntroSeconds: 1.5
   questIntroTimeScale: 0.35
-  firstTimeBonus: 10
   surviveSpareSeconds: 10
   questWarnSeconds: 5
   pointerDistance: 140
   momentDeedSeconds: 2
   momentReleaseSeconds: 2
-  momentMeaningSeconds: 4
   momentCalmSeconds: 3
   seasonDays: 2
   spring:

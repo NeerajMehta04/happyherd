@@ -16,9 +16,8 @@ namespace HappyHerd.Tests
         {
             config = ScriptableObject.CreateInstance<GameConfig>();
             config.hungerDrain = 0f;
-            // These tests time the tasks themselves; the arrival moment and the first-time time have their own tests.
+            // These tests time the tasks themselves; the arrival moment has its own test.
             config.questIntroSeconds = 0f;
-            config.firstTimeBonus = 0f;
             book = ScriptableObject.CreateInstance<QuestBook>();
             sim = New(new Progress());
         }
@@ -59,17 +58,10 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void TheFirstMeetingOfEachKindOfTaskWaitsLonger()
+        public void TheFirstMeetingWaitsNoLongerThanTheNext()
         {
-            config.firstTimeBonus = 10f;
-            var first = Visit("child-bond", 300);
-            Assert.IsTrue(first.firstTime);
-            Assert.AreEqual(25f, first.duration, 0.001f, "time to learn it");
-            var again = Visit("kind-vet", 300);   // another stay-close task
-            Assert.IsFalse(again.firstTime);
-            Assert.AreEqual(15f, again.duration, 0.001f, "the usual wait once it is known");
-            Assert.IsTrue(Visit("journalist", 300).firstTime, "a new kind of task is new again");
-            Assert.Contains("Approach", sim.Progress.seenActions, "it is remembered between lives");
+            Assert.AreEqual(15f, Visit("child-bond", 300).duration, 0.001f);
+            Assert.AreEqual(15f, Visit("kind-vet", 300).duration, 0.001f, "another stay-close task");
         }
 
         [Test]
@@ -104,13 +96,10 @@ namespace HappyHerd.Tests
         {
             Assert.AreEqual(2f, config.momentDeedSeconds);
             Assert.AreEqual(2f, config.momentReleaseSeconds);
-            Assert.AreEqual(4f, config.momentMeaningSeconds);
-            Assert.AreEqual(FreedomMoment.Part.Deed, FreedomMoment.PartAt(0.5f, 2, 2, 4).part);
-            Assert.AreEqual(FreedomMoment.Part.Release, FreedomMoment.PartAt(2.5f, 2, 2, 4).part);
-            var meaning = FreedomMoment.PartAt(5f, 2, 2, 4);
-            Assert.AreEqual(FreedomMoment.Part.Meaning, meaning.part);
-            Assert.AreEqual(0.25f, meaning.through, 0.001f);
-            Assert.AreEqual(FreedomMoment.Part.None, FreedomMoment.PartAt(8.1f, 2, 2, 4).part, "then play goes on");
+            Assert.AreEqual(FreedomMoment.Part.Deed, FreedomMoment.PartAt(0.5f, 2, 2).part);
+            Assert.AreEqual(FreedomMoment.Part.Release, FreedomMoment.PartAt(2.5f, 2, 2).part);
+            Assert.AreEqual(FreedomMoment.Part.Meaning, FreedomMoment.PartAt(5f, 2, 2).part);
+            Assert.AreEqual(FreedomMoment.Part.Meaning, FreedomMoment.PartAt(600f, 2, 2).part, "her card stays until it is closed");
         }
 
         [Test]

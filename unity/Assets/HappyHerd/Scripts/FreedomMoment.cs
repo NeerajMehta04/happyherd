@@ -9,22 +9,21 @@ namespace HappyHerd
     /// The Freedom Moment, when a visitor's task frees a pig. The world stands still while it plays, in three parts:
     /// the deed (a spotlight on the visitor, who says what their deed will change), the release (the light moves to
     /// her crate, it opens and she steps out, her name and breed in big letters), and what it means (a storybook card:
-    /// her story, her gift for the next life and how many are free). After the deed a tap, click or Space moves on one part.
+    /// her story, her gift for the next life and how many are free). After the deed a tap, click or Space brings up the card,
+    /// and the card stays until she is ready: only its X (or Escape) closes it, so a stray tap or Oink never does.
     /// </summary>
     public class FreedomMoment : MonoBehaviour
     {
         public enum Part { None, Deed, Release, Meaning }
 
         /// <summary>Which part is playing so many seconds in, and how far through it (0 to 1).</summary>
-        public static (Part part, float through) PartAt(float seconds, float deed, float release, float meaning)
+        public static (Part part, float through) PartAt(float seconds, float deed, float release)
         {
             if (seconds < 0f) return (Part.None, 0f);
             if (seconds < deed) return (Part.Deed, seconds / Mathf.Max(0.01f, deed));
             seconds -= deed;
             if (seconds < release) return (Part.Release, seconds / Mathf.Max(0.01f, release));
-            seconds -= release;
-            if (seconds < meaning) return (Part.Meaning, seconds / Mathf.Max(0.01f, meaning));
-            return (Part.None, 1f);
+            return (Part.Meaning, 1f);   // the card, for as long as she likes
         }
 
         /// <summary>A part has begun (the game adds its sounds and sparkles).</summary>
@@ -33,8 +32,10 @@ namespace HappyHerd
         public event Action Ended;
 
         public bool Active => part != Part.None;
-        /// <summary>The deed always plays; after it a tap moves on to the next part.</summary>
-        public bool CanSkip => Active && time >= config.momentDeedSeconds;
+        /// <summary>The deed always plays; during the release a tap brings up the card.</summary>
+        public bool CanSkip => part == Part.Release;
+        /// <summary>Seconds the card has been up.</summary>
+        float CardTime => time - config.momentDeedSeconds - config.momentReleaseSeconds;
         public Part Current => part;
         public Quest Quest { get; private set; }
         public Vector2 VisitorAt { get; private set; }
@@ -52,9 +53,10 @@ namespace HappyHerd
         SpriteRenderer spotlight, dim;
         static Sprite spotSprite;
         RectTransform speech, banner, card;
-        Text speechText, bannerText, skipHint;
+        Text speechText, bannerText;
         CanvasGroup cardGroup;
         Image newest;
+        float cardSide;   // the field's size on screen when the card was made
 
         const float SpotAlpha = 0.62f;
 
@@ -136,19 +138,19 @@ namespace HappyHerd
         public void Tick(float dt, bool skip)
         {
             if (!Active) return;
-            if (skip && CanSkip)
-                // One part at a time, so a tap meant for dodging doesn't throw away her card.
-                time = config.momentDeedSeconds + config.momentReleaseSeconds + (part == Part.Meaning ? config.momentMeaningSeconds : 0f);
+            if (skip && CanSkip) time = config.momentDeedSeconds + config.momentReleaseSeconds;
             else time += dt;
-            var (now, through) = PartAt(time, config.momentDeedSeconds, config.momentReleaseSeconds, config.momentMeaningSeconds);
-            if (now == Part.None)
-            {
-                Stop();
-                Ended?.Invoke();
-                return;
-            }
+            var (now, through) = PartAt(time, config.momentDeedSeconds, config.momentReleaseSeconds);
             if (now != part) Enter(now);
             Animate(through);
+        }
+
+        /// <summary>Closes the card (its X, or Escape) and play goes on. Nothing happens before the card is up.</summary>
+        public void Close()
+        {
+            if (part != Part.Meaning) return;
+            Stop();
+            Ended?.Invoke();
         }
 
         void Enter(Part next)
@@ -189,15 +191,16 @@ namespace HappyHerd
                 case Part.Meaning:
                 {
                     // The field dims and the storybook card comes up.
-                    float t = Mathf.Clamp01(through * config.momentMeaningSeconds / 0.35f);
+                    float t = Mathf.Clamp01(CardTime / 0.35f);
                     spotlight.color = new Color(1, 1, 1, SpotAlpha * (1f - t));
                     dim.color = new Color(0.08f, 0.05f, 0.03f, 0.55f * t);
+                    // The card stays up, so the phone may be turned meanwhile: made again to fit, its X always in reach.
+                    if (card != null && !Mathf.Approximately(cardSide, hud.Field.sizeDelta.x)) { Destroy(card.gameObject); BuildCard(); }
                     if (card != null)
                     {
                         cardGroup.alpha = t;
                         card.localScale = Vector3.one * Mathf.Lerp(0.88f, 1f, Mathf.SmoothStep(0f, 1f, t));
                         if (newest != null) newest.rectTransform.localScale = Vector3.one * (1f + 0.3f * Mathf.Abs(Mathf.Sin(time * 4f)));
-                        skipHint.enabled = CanSkip;
                     }
                     break;
                 }
@@ -246,12 +249,11 @@ namespace HappyHerd
 
         void BuildCard()
         {
-            float side = hud.Field.sizeDelta.x;
-            float w = Mathf.Min(400f, side - 20f), h = 214f;
+            float side = cardSide = hud.Field.sizeDelta.x;
+            float w = Mathf.Min(400f, side - 32f), h = 194f;
             card = Over("Story Card", Vector2.one * (config.fieldSize / 2f), w, h);
             cardGroup = card.gameObject.AddComponent<CanvasGroup>();
             cardGroup.alpha = 0f;
-            cardGroup.blocksRaycasts = false;
             UiKit.Box(card, 0, 0, w, h, UiKit.Panel);
             // A ribbon of her coat along the top.
             UiKit.Box(card, 14, 7, w - 28, 6, Quest.coat, UiKit.Shape.Fill);
@@ -265,7 +267,7 @@ namespace HappyHerd
                 image.raycastTarget = false;
             }
             float x = 120f, tw = w - x - 14f;
-            UiKit.Label(card, x, 20, tw, 30, $"{pig.name} is free!", 24, UiKit.Accent, TextAnchor.MiddleLeft, true);
+            UiKit.Label(card, x, 20, tw - 40f, 30, $"{pig.name} is free!", 24, UiKit.Accent, TextAnchor.MiddleLeft, true);
             if (!string.IsNullOrEmpty(Quest.breed)) UiKit.Label(card, x, 50, tw, 18, Quest.breed, 13, UiKit.Dim, TextAnchor.MiddleLeft, true);
             UiKit.Label(card, x, 70, tw, 42, pig.story, 13, UiKit.Ink, TextAnchor.UpperLeft);
             if (!string.IsNullOrEmpty(gift))
@@ -283,8 +285,8 @@ namespace HappyHerd
                 if (i == newestIndex) newest = dot;
             }
             UiKit.Label(card, w - 118, 154, 106, 26, $"{freedCount} of {total} free", 14, UiKit.Ink, TextAnchor.MiddleRight, true);
-            skipHint = UiKit.Label(card, 0, h - 30, w - 14, 22, "Tap to carry on", 11, UiKit.Dim, TextAnchor.MiddleRight);
-            skipHint.enabled = false;
+            // Big enough for a thumb, on the card's corner.
+            UiKit.Button(card, w - 38, -10, 48, 48, "\u00D7", UiKit.Accent, UiKit.OnAccent, Close, 30).name = "Close";
         }
     }
 }

@@ -179,7 +179,12 @@ namespace HappyHerd
             moment.transform.SetParent(transform, false);
             moment.Init(config, hud, transform);
             moment.PartStarted += OnMomentPart;
-            moment.Ended += () => sim.Calm(config.momentCalmSeconds);
+            moment.Ended += () =>
+            {
+                sim.Calm(config.momentCalmSeconds);
+                // The last pig of all: the ending follows once her card is closed.
+                if (progress.freedPigs.Count >= questBook.quests.Count) ShowTrueEnd();
+            };
 
             night = MakeOverlay("Night", 50);
             seasonView = new GameObject("Seasons").AddComponent<SeasonView>();
@@ -260,7 +265,6 @@ namespace HappyHerd
                 var quest = questBook.quests.Find(q => q.pigName == pig.name);
                 string gift = quest != null && quest.perk != PerkKind.None ? "From your next life: " + PerkTotals.Describe(quest) : "";
                 ProgressStore.Save(progress);
-                float trueEnd = 3.5f;
                 if (quest != null && sim.Getaway == null && sim.Visitor != null)
                 {
                     // The Freedom Moment: the world stands still while it plays.
@@ -271,15 +275,14 @@ namespace HappyHerd
                     crateSows.Holding = crate != null ? quest : null;
                     moment.Begin(pig, quest, sim.Visitor.position, crate != null ? crate.gate : sim.Visitor.position,
                         progress.freedPigs.Count, herd, questBook.quests.IndexOf(quest), gift);
-                    trueEnd = config.momentDeedSeconds + config.momentReleaseSeconds + config.momentMeaningSeconds + 0.5f;
                 }
                 else
                 {
                     // On the road there is no stopping: a card at the side.
                     hud.ShowFreed(pig, gift);
                     voice.Play(Call.Reunion);
+                    if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), 3.5f);
                 }
-                if (progress.freedPigs.Count >= questBook.quests.Count) Invoke(nameof(ShowTrueEnd), trueEnd);
             };
             sim.QuestCompleted += visitor =>
             {
@@ -462,12 +465,14 @@ namespace HappyHerd
             }
             else if (moment.Active)
             {
-                // The world stands still; only a newly freed pig steps out. A tap, click or Space skips on.
+                // The world stands still; only a newly freed pig steps out. A tap, click or Space brings up
+                // her card; the card stays until its X or Escape closes it.
                 var pointer = Pointer.current;
                 bool skip = (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame))
                     || (pointer != null && pointer.press.wasPressedThisFrame);
                 moment.Tick(dt, skip);
                 if (moment.Current >= FreedomMoment.Part.Release) sim.Celebrate(dt);
+                if (keys != null && keys.escapeKey.wasPressedThisFrame) moment.Close();
                 effects.Tick(dt);
             }
             else if (sim.Phase == Phase.Playing)

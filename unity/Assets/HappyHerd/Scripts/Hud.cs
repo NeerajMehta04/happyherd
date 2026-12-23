@@ -212,12 +212,12 @@ namespace HappyHerd
             cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
             cardTime.color = waiting && visitor.timer <= sim.QuestWarnSeconds ? Painter.Hex("#DC2626") : UiKit.Accent;
 
-            // The task, big, beside a visitor who has just arrived; on the first meeting, a word about the extra time.
+            // The task, big, beside a visitor who has just arrived.
             float since = waiting && visitor.Arrived ? visitor.intro + (visitor.intro >= sim.QuestIntroSeconds ? visitor.duration - visitor.timer : 0f) : -1f;
             cue.enabled = !Hush && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
             if (cue.enabled)
             {
-                cue.text = QuestCues.Verb(visitor.quest) + (visitor.firstTime ? $"\n<size=13>First time: +{Mathf.RoundToInt(sim.FirstTimeBonus)}s to learn it</size>" : "");
+                cue.text = QuestCues.Verb(visitor.quest);
                 float pop = since < 0.25f ? 0.7f + 0.3f * Mathf.Sin(since / 0.25f * Mathf.PI * 0.5f) + 0.12f * Mathf.Sin(since / 0.25f * Mathf.PI) : 1f;
                 float fade = Mathf.Clamp01((sim.QuestIntroSeconds + CueLinger - since) / 0.4f);
                 cue.rectTransform.localScale = Vector3.one * pop;

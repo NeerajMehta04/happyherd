@@ -28,8 +28,6 @@ namespace HappyHerd
         public int lastPlace;
         public float lastAge;
         public LifeEnd lastEnd;
-        /// <summary>The kinds of task met so far (the first meeting of each waits longer).</summary>
-        public List<string> seenActions = new List<string>();
     }
 
     public class Visitor
@@ -43,8 +41,6 @@ namespace HappyHerd
         public float duration = 15f;
         /// <summary>Seconds since they arrived, during the arrival moment (the wait starts after it).</summary>
         public float intro;
-        /// <summary>The first time this kind of task is met: they wait longer.</summary>
-        public bool firstTime;
         public float holdTime, surviveTime, age, leavingTime;
         public bool leaving, wasHit, blastUsed;
         public int nextOrb = 1;
@@ -162,11 +158,7 @@ namespace HappyHerd
             // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
             if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
             wait *= 1f + Perks[PerkKind.Patience];
-            // The first time each kind of task turns up, there is time to learn it.
-            string kind = quest.action.ToString();
-            bool firstTime = !Progress.seenActions.Contains(kind) && quest.action != QuestAction.Alive;
-            if (firstTime) { wait += config.firstTimeBonus; Progress.seenActions.Add(kind); }
-            Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait, firstTime = firstTime };
+            Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             // The orbs and the golden food lie round where they will wait.
             position = Visitor.target;
             orbs.Clear();
@@ -205,7 +197,6 @@ namespace HappyHerd
 
         public float QuestIntroSeconds => config.questIntroSeconds;
         public float QuestWarnSeconds => config.questWarnSeconds;
-        public float FirstTimeBonus => config.firstTimeBonus;
 
         /// <summary>She is close enough to the waiting visitor for their task.</summary>
         public bool InReach => Waiting && Reach(Visitor.quest.action) > 0f && DistanceTo(Visitor) < Reach(Visitor.quest.action);
