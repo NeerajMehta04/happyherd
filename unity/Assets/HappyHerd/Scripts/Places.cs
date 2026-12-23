@@ -74,6 +74,8 @@ namespace HappyHerd
         [Tooltip("How bright the drawn floor is, 0.5 to 1: a little dimmer on a busy floor lets her, the food and the hunters stand out.")]
         [Range(0.5f, 1f)]
         public float floorShade = 1f;
+        [Tooltip("Rocks that only show in the snow: x and y where each stands on the ground, in field pixels (y down), and z its radius. In winter everyone has to go round them.")]
+        public Vector3[] winterRocks = new Vector3[0];
         [Tooltip("The light the sow stands in: her picture is tinted by it, so she sits in the scene (white: as drawn).")]
         public Color sowTint = Color.white;
         [Tooltip("How many visitors come here in one life; 0: questsPerPlace. The Shed has one for each crate.")]
@@ -192,7 +194,10 @@ namespace HappyHerd
             {
                 maps ??= new MapGrid[config.PlaceCount];
                 int i = Mathf.Clamp(PlaceIndex, 0, maps.Length - 1);
-                return maps[i] ??= new MapGrid(config.Place(i).map, config.fieldSize);
+                var map = maps[i] ??= new MapGrid(config.Place(i).map, config.fieldSize);
+                // Everyone's feet are below their middle, so that is where they meet a rock.
+                map.SetRocks(Season == Season.Winter ? config.Place(i).winterRocks : null, config.playerRadius);
+                return map;
             }
         }
 

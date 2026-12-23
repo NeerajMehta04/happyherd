@@ -112,5 +112,9 @@ namespace HappyHerd.Tests
         [Test]
         public void ANumberIsGoneInUnderASecond() =>
             Assert.Less(PopWords.Life(new Pop { text = "+35", kind = PopKind.Good }), 1f);
+
+        [Test]
+        public void ANewWordStartsAboveOneThatHasFloatedUp() =>
+            Assert.Greater(PopWords.Above(0f, 0.8f), PopWords.Above(0f, 0f), "a new word starts above one that has floated up already");
     }
 }

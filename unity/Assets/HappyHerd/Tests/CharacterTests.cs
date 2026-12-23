@@ -152,7 +152,7 @@ namespace HappyHerd.Tests
             Assert.IsNotNull(PlaceArt.Poster(town, ppu));
             Assert.IsNotNull(PlaceArt.FloorPicture(forest, config.fieldSize, ppu), "forest-floor");
             Assert.IsNotNull(PlaceArt.FloorPicture(config.Place(1), config.fieldSize, ppu), "farm-floor");
-            foreach (var name in new[] { "pickup", "farmer-pickup", "film-car" })
+            foreach (var name in new[] { "pickup", "farmer-pickup", "film-car", "straw", "straw-top" })
                 Assert.IsNotNull(GetawayArt.Drawn(name, 0f, 400f, 200f, ppu), name);
             var bale = GetawayArt.Drawn("bale", 40f, ppu);
             Assert.IsNotNull(bale);

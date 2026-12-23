@@ -80,8 +80,81 @@ namespace HappyHerd
         Vector2? doorCentre;
         bool doorChecked;
 
-        /// <summary>Whether a round body of <paramref name="radius"/> at <paramref name="point"/> touches no wall.</summary>
-        public bool Fits(Vector2 point, float radius)
+        Vector3[] rocks;
+        float feet;
+
+        /// <summary>
+        /// Round rocks (x, y, radius) everyone has to go round; null for none. They lie where the feet are,
+        /// <paramref name="feetBelow"/> under a body's middle.
+        /// </summary>
+        public void SetRocks(Vector3[] stones, float feetBelow)
+        {
+            rocks = stones != null && stones.Length > 0 ? stones : null;
+            feet = feetBelow;
+        }
+
+        Vector2 RockAt(int i) => new Vector2(rocks[i].x, rocks[i].y - feet);
+
+        /// <summary>The point itself, or the nearest one beside the rock it is on.</summary>
+        public Vector2 BesideRocks(Vector2 point, float radius)
+        {
+            for (int i = 0; rocks != null && i < rocks.Length; i++)
+            {
+                var off = point - RockAt(i);
+                float reach = rocks[i].z + radius;
+                if (off.sqrMagnitude < reach * reach) point = RockAt(i) + (off.sqrMagnitude > 0.01f ? off.normalized : Vector2.down) * (reach + 0.01f);
+            }
+            return point;
+        }
+
+        /// <summary>
+        /// A step that ends on a rock goes along its edge instead, so nobody sticks to a round stone. Whoever is on
+        /// one already may walk off it, but not further on.
+        /// </summary>
+        Vector2 RoundRocks(Vector2 from, Vector2 to, float radius)
+        {
+            for (int i = 0; rocks != null && i < rocks.Length; i++)
+            {
+                var centre = RockAt(i);
+                Vector2 was = from - centre, now = to - centre;
+                float reach = Mathf.Min(rocks[i].z + radius, was.magnitude);
+                if (now.magnitude >= reach || reach < 0.01f) continue;
+                var outward = was.normalized;
+                var along = new Vector2(-outward.y, outward.x);
+                var step = to - from;
+                float side = Vector2.Dot(step, along);
+                // Straight at it, she still goes round at better than half speed.
+                float pace = Mathf.Max(Mathf.Abs(side), step.magnitude * 0.6f) * (side < 0f ? -1f : 1f);
+                to = centre + (was + along * pace).normalized * reach;
+            }
+            return to;
+        }
+
+        /// <summary>Turns a straight way aside to pass the nearest rock that lies on it.</summary>
+        Vector2 PastRocks(Vector2 from, Vector2 way, float length)
+        {
+            float nearest = length;
+            var turned = way;
+            for (int i = 0; rocks != null && i < rocks.Length; i++)
+            {
+                var to = RockAt(i) - from;
+                float reach = rocks[i].z + WalkRadius + 1f, distance = to.magnitude, ahead = Vector2.Dot(to, way);
+                if (ahead <= 0f || ahead - reach >= nearest || distance < 0.01f) continue;
+                float side = way.x * to.y - way.y * to.x;   // which side of the way it lies on
+                if (Mathf.Abs(side) >= reach) continue;
+                nearest = ahead;
+                var straightAt = to / distance;
+                float angle = (distance > reach ? Mathf.Asin(reach / distance) : Mathf.PI / 2f) * (side > 0f ? -1f : 1f);
+                float c = Mathf.Cos(angle), s = Mathf.Sin(angle);
+                turned = new Vector2(straightAt.x * c - straightAt.y * s, straightAt.x * s + straightAt.y * c);
+            }
+            return turned;
+        }
+
+        /// <summary>Whether a round body of <paramref name="radius"/> at <paramref name="point"/> touches no wall and no rock.</summary>
+        public bool Fits(Vector2 point, float radius) => BesideRocks(point, radius) == point && ClearOfWalls(point, radius);
+
+        bool ClearOfWalls(Vector2 point, float radius)
         {
             if (empty) return true;
             int x0 = Mathf.FloorToInt((point.x - radius) / cell), x1 = Mathf.FloorToInt((point.x + radius) / cell);
@@ -103,16 +176,24 @@ namespace HappyHerd
         /// </summary>
         public Vector2 Slide(Vector2 from, Vector2 to, float radius)
         {
-            if (empty || !Fits(from, radius)) return to;
+            var at = SlideWalls(from, to, radius);
+            if (rocks == null) return at;
+            var round = RoundRocks(from, at, radius);
+            return round == at || ClearOfWalls(round, radius) ? round : from;
+        }
+
+        Vector2 SlideWalls(Vector2 from, Vector2 to, float radius)
+        {
+            if (empty || !ClearOfWalls(from, radius)) return to;
             var move = to - from;
             int steps = Mathf.Max(1, Mathf.CeilToInt(move.magnitude / Mathf.Max(1f, radius * 0.5f)));
             var step = move / steps;
             var at = from;
             for (int i = 0; i < steps; i++)
             {
-                if (Fits(at + step, radius)) at += step;
-                else if (step.x != 0f && Fits(at + new Vector2(step.x, 0f), radius)) at.x += step.x;
-                else if (step.y != 0f && Fits(at + new Vector2(0f, step.y), radius)) at.y += step.y;
+                if (ClearOfWalls(at + step, radius)) at += step;
+                else if (step.x != 0f && ClearOfWalls(at + new Vector2(step.x, 0f), radius)) at.x += step.x;
+                else if (step.y != 0f && ClearOfWalls(at + new Vector2(0f, step.y), radius)) at.y += step.y;
             }
             return at;
         }
@@ -142,7 +223,7 @@ namespace HappyHerd
             if (empty) return true;
             int samples = Mathf.CeilToInt(Vector2.Distance(a, b) / (cell / 10f));
             for (int i = 1; i < samples; i++)
-                if (!Fits(Vector2.Lerp(a, b, i / (float)samples), radius)) return false;
+                if (!ClearOfWalls(Vector2.Lerp(a, b, i / (float)samples), radius)) return false;
             return true;
         }
 
@@ -151,9 +232,15 @@ namespace HappyHerd
 
         /// <summary>
         /// The way to walk from <paramref name="from"/> to reach <paramref name="target"/>: straight when
-        /// nothing is in the way, otherwise round the walls along the shortest path of squares.
+        /// nothing is in the way, otherwise round the walls along the shortest path of squares, and past the rocks.
         /// </summary>
         public Vector2 Toward(Vector2 from, Vector2 target)
+        {
+            var way = RoundWalls(from, target);
+            return rocks == null ? way : PastRocks(from, way, Vector2.Distance(from, target));
+        }
+
+        Vector2 RoundWalls(Vector2 from, Vector2 target)
         {
             var straight = target - from;
             straight = straight.sqrMagnitude > 0f ? straight.normalized : Vector2.zero;

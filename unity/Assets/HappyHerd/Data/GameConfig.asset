@@ -114,6 +114,12 @@ MonoBehaviour:
     agePace: 1
     crateSpot: {x: 0, y: 0}
     barnDoor: {x: 98, y: 113}
+    winterRocks:
+    - {x: 183, y: 98, z: 14}
+    - {x: 204, y: 100, z: 8}
+    - {x: 173, y: 289, z: 14}
+    - {x: 62, y: 420, z: 18}
+    - {x: 412, y: 49, z: 8}
     farmers: 1
     butchers: 1
     hay: 1

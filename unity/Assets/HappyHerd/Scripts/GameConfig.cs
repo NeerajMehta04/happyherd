@@ -94,7 +94,7 @@ namespace HappyHerd
                 sowTint = new Color(0.97f, 0.9f, 0.8f), visitors = 4, maxFarmers = 1,
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
-            new PlaceSettings("Farm", 0f) { map = FarmMap, barnDoor = new Vector2(98f, 113f), getaway = true, floorShade = 0.94f, visitors = 3 },
+            new PlaceSettings("Farm", 0f) { map = FarmMap, barnDoor = new Vector2(98f, 113f), getaway = true, floorShade = 0.94f, visitors = 3, winterRocks = FarmRocks() },
             new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true, floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
             new PlaceSettings("Forest", 14f)
             {
@@ -102,6 +102,12 @@ namespace HappyHerd
                 regrowSeconds = 30f, nightShare = 0.4f, nightDarkness = 0.62f, treeStands = true, deer = 3, floorShade = 0.84f,
                 sowTint = new Color(0.94f, 0.97f, 0.92f),
             },
+        };
+
+        /// <summary>The snowy rocks drawn in farm-floor-winter.</summary>
+        static Vector3[] FarmRocks() => new[]
+        {
+            new Vector3(183f, 98f, 14f), new Vector3(204f, 100f, 8f), new Vector3(173f, 289f, 14f), new Vector3(62f, 420f, 18f), new Vector3(412f, 49f, 8f),
         };
 
         /// <summary>The Farm: an open field with a barn (A) in its top left corner, whose door leads into the Shed.</summary>
@@ -380,8 +386,10 @@ namespace HappyHerd
         public float mudHappyPerSecond = 10f;
         [Tooltip("Her speed in mud (1 is normal).")]
         public float mudSpeed = 0.6f;
-        [Tooltip("How long a hay pile stays when a butcher arrives.")]
+        [Tooltip("How long a hay pile hides her when a butcher arrives, while the wind takes it.")]
         public float haySeconds = 5f;
+        [Tooltip("How much longer the last of the hay lies there, too thin to hide in, until it has all blown away.")]
+        public float hayThinSeconds = 3f;
         public float hayRadius = 32f;
         [Tooltip("How fast hunters back away from a pig hidden in the hay (px/s).")]
         public float hideLeaveSpeed = 24f;

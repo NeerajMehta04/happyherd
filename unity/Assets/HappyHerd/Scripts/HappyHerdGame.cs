@@ -578,7 +578,7 @@ namespace HappyHerd
             hunterViews.Sync(sim);
             forestViews.Sync(sim);
             crateView.Sync(sim);
-            terrainViews.Sync(sim);
+            terrainViews.Sync(sim, paused ? 0f : dt);
             crateSows.Sync(sim);
             darkView.Sync(sim);
             friendViews.Sync(sim, paused ? 0f : dt, config.friendMeetRadius);

@@ -22,7 +22,7 @@ namespace HappyHerd
             public float farmerClose, farmerFar;
             /// <summary>The front of the filmmaker's car while she films.</summary>
             public float filmX;
-            /// <summary>Where the stacked bales sit on the bed: two rows of two, and one on top.</summary>
+            /// <summary>Where the stacked bales sit on the bed, the last to go first: the top row goes before the bottom one, the back before the front.</summary>
             public Vector2[] stack;
             /// <summary>The blinking dot on her camera, from the front of her car.</summary>
             public Vector2 rec;
@@ -41,7 +41,7 @@ namespace HappyHerd
         {
             bedBack = 129f, bedFront = 271f, sowFeet = 262f,
             farmerClose = 145f, farmerFar = 60f, filmX = 150f,
-            stack = new[] { new Vector2(162, 264), new Vector2(206, 264), new Vector2(162, 240), new Vector2(206, 240), new Vector2(184, 216) },
+            stack = new[] { new Vector2(229, 264), new Vector2(190, 264), new Vector2(151, 264), new Vector2(210, 241), new Vector2(171, 241) },
             rec = new Vector2(-84f, 252f),
         };
 
@@ -133,7 +133,7 @@ namespace HappyHerd
                 }
             }
 
-            bale = GetawayArt.Drawn("bale", 46f, ppu) ?? GetawayArt.Bale(ppu);
+            bale = GetawayArt.Drawn("bale", 42f, ppu) ?? GetawayArt.Bale(ppu);
             for (int i = 0; i < 8; i++)
             {
                 var r = At("Road Bale", bale, 69, Vector2.zero).GetComponent<SpriteRenderer>();
@@ -144,10 +144,16 @@ namespace HappyHerd
             truck = new GameObject("Truck").transform;
             truck.SetParent(root, false);
             truck.position = corner;
+            // The bed is full of straw: in shade behind the slats, and loose along the rail in front of her feet and the bales.
+            var straw = drawnTruck == null ? null : GetawayArt.Drawn("straw", 131f, 313f, 139f, ppu);
+            if (straw != null) HappyHerdGame.Make("Straw", straw, 69, truck).localPosition = Vector3.zero;
+            var strawTop = drawnTruck == null ? null : GetawayArt.Drawn("straw-top", 131f, 276f, 139f, ppu);
+            if (strawTop != null) HappyHerdGame.Make("Straw Top", strawTop, 72, truck).localPosition = Vector3.zero;
             foreach (var spot in layout.stack)
             {
                 var r = HappyHerdGame.Make("Bale", bale, 70, truck).GetComponent<SpriteRenderer>();
                 r.transform.position = HappyHerdGame.ToWorld(spot, fieldSize);
+                r.flipX = bales.Count % 2 == 1;   // so the stack is not one picture five times
                 bales.Add(r);
             }
             calm = CharacterArt.Load("sow-calm", 58f, 17f) ?? PlaceholderArt.Pig(15f, ppu);
@@ -156,7 +162,7 @@ namespace HappyHerd
             charge = CharacterArt.Load("sow-charge", 58f, 17f) ?? calm;
             oink = CharacterArt.Load("sow-oink", 58f, 17f) ?? happy;
             sow = HappyHerdGame.Make("Sow", calm, 71, truck).GetComponent<SpriteRenderer>();
-            var body = HappyHerdGame.Make("Truck Body", drawnTruck ?? GetawayArt.Pickup(ppu), 72, truck);
+            var body = HappyHerdGame.Make("Truck Body", drawnTruck ?? GetawayArt.Pickup(ppu), drawnTruck != null ? 73 : 72, truck);
             body.position = corner;
             if (drawnTruck == null)
                 foreach (float x in new[] { 190f, 410f })

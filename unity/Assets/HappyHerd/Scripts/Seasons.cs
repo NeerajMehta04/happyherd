@@ -41,6 +41,7 @@ namespace HappyHerd
             var now = (Season)(((int)whole + (int)FirstSeason) % 4);
             if (now == Season) return;
             Season = now;
+            ClearRocks();
             SeasonChanged?.Invoke(now);
             Message?.Invoke(Welcome(now), 4f);
         }

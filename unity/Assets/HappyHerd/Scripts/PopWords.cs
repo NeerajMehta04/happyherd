@@ -21,7 +21,7 @@ namespace HappyHerd
             public bool Live => age < life;
         }
 
-        const float Rise = 24f, OverHead = 48f, Step = 21f;
+        const float Rise = 24f, OverHead = 48f, Step = 27f;
 
         readonly RectTransform field;
         readonly List<Word> words = new List<Word>();
@@ -31,12 +31,15 @@ namespace HappyHerd
         /// <summary>How long a word stays: a number is gone in under a second, a few words a little later.</summary>
         public static float Life(Pop pop) => pop.kind == PopKind.Alarm ? 1.2f : 0.8f + 0.04f * pop.text.Length;
 
+        /// <summary>Where a new word starts over one that began at <paramref name="lift"/> and has floated up for a share of its life.</summary>
+        public static float Above(float lift, float share) => lift + Rise * share + Step;
+
         public void Show(Pop pop)
         {
             // Two at once over the sow: the newer one starts above the older one.
             float lift = 0f;
             foreach (var other in words)
-                if (other.Live && pop.OverSow && other.pop.OverSow) lift = Mathf.Max(lift, other.lift + Step - Rise * other.age / other.life);
+                if (other.Live && pop.OverSow && other.pop.OverSow) lift = Mathf.Max(lift, Above(other.lift, other.age / other.life));
             var word = words.Find(w => !w.Live) ?? Add();
             word.pop = pop;
             word.age = 0f;
