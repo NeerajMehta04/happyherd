@@ -54,7 +54,7 @@ namespace HappyHerd
             var waiting = new List<Quest>();
             if (book != null)
                 foreach (var quest in book.quests)
-                    if (quest.action != QuestAction.Getaway && config.PlaceIndexAt(quest.age) == PlaceIndex) waiting.Add(quest);
+                    if (quest.action != QuestAction.Getaway && config.PlaceOf(quest) == PlaceIndex) waiting.Add(quest);
             waiting.Sort((a, b) => a.age.CompareTo(b.age));
 
             float c = Map.cell;

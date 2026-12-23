@@ -35,8 +35,7 @@ namespace HappyHerd.Tests
             for (int i = 0; i < Mathf.RoundToInt(seconds * 10); i++) sim.Step(0.1f, Vector2.zero);
         }
 
-        [TestCase(0f, "Shed")]
-        [TestCase(3.99f, "Shed")]
+        [TestCase(0f, "Farm")]
         [TestCase(4f, "Farm")]
         [TestCase(7.9f, "Farm")]
         [TestCase(8f, "Town")]
@@ -46,11 +45,10 @@ namespace HappyHerd.Tests
             Assert.AreEqual(place, config.Place(config.PlaceIndexAt(age)).name);
 
         [Test]
-        public void EveryLifeStartsInTheShed()
+        public void EveryLifeStartsOnTheFarm()
         {
-            Assert.AreEqual(0, sim.PlaceIndex);
-            Assert.AreEqual("Shed", sim.Place.name);
-            Assert.AreEqual(4f, sim.YearsToNextPlace, 0.001f);
+            Assert.AreEqual("Farm", sim.Place.name);
+            Assert.AreEqual(8f, sim.YearsToNextPlace, 0.001f);
         }
 
         [Test]
@@ -59,7 +57,7 @@ namespace HappyHerd.Tests
             var arrived = new List<string>();
             sim.PlaceChanged += place => arrived.Add(place.name);
             Run(Years(15f) + config.getawaySeconds);   // her age waits on the road
-            CollectionAssert.AreEqual(new[] { "Farm", "Town", "Forest" }, arrived);
+            CollectionAssert.AreEqual(new[] { "Town", "Forest" }, arrived);
             Assert.AreEqual(3, sim.Progress.furthestPlace);
         }
 
@@ -86,7 +84,7 @@ namespace HappyHerd.Tests
             Run(30f);
             Assert.AreEqual(12f, progress.bestAge);
             Assert.AreEqual(2, progress.furthestPlace);
-            Assert.AreEqual(0, progress.lastPlace);
+            Assert.AreEqual(1, progress.lastPlace, "the Farm");
         }
 
         [Test]
@@ -116,7 +114,7 @@ namespace HappyHerd.Tests
             foreach (var quest in book.quests)
             {
                 Assert.That(quest.age, Is.LessThan(config.lifespanYears - 0.5f), quest.id);
-                counts[config.PlaceIndexAt(quest.age)]++;
+                counts[config.PlaceOf(quest)]++;
             }
             CollectionAssert.AreEqual(new[] { 4, 4, 7, 5 }, counts);
         }
@@ -124,18 +122,19 @@ namespace HappyHerd.Tests
         [Test]
         public void ThePlaceDecidesWhichHuntersCome()
         {
-            config.Place(0).farmers = false;
-            config.Place(0).butchers = false;
+            config.Place(1).farmers = false;
+            config.Place(1).butchers = false;
             sim = new HerdSim(config, new System.Random(3));
             Run(Years(3.9f));
             Assert.AreEqual(0, sim.Farmers.Count);
             Assert.AreEqual(0, sim.Butchers.Count);
             Assert.AreEqual(0, sim.BabiesTaken);
-            Run(Years(1f));
-            Assert.That(sim.Farmers.Count + sim.Butchers.Count + sim.BabiesTaken, Is.GreaterThan(0), "they come once she is on the Farm");
+            config.Place(1).farmers = true;
+            Run(Years(0.8f));
+            Assert.That(sim.Farmers.Count + sim.BabiesTaken, Is.GreaterThan(0), "they come once the Farm has them");
         }
 
-        [TestCase(1.5f, "She never left the Shed. 2 years from the Farm.")]
+        [TestCase(1.5f, "She never left the Farm. 6 years from the Town.")]
         [TestCase(11f, "She reached the Town. 3 years from the Forest.")]
         [TestCase(13.4f, "She reached the Town. Less than a year from the Forest.")]
         [TestCase(18.9f, "She reached the Forest. 1 year from the Sanctuary.")]
@@ -143,7 +142,7 @@ namespace HappyHerd.Tests
         public void HowFarSheGot(float age, string line) =>
             Assert.AreEqual(line, Journey.HowFar(config, config.PlaceIndexAt(age), age));
 
-        [TestCase(1.7f, "Shed · 2 years to the Farm")]
+        [TestCase(1.7f, "Farm · 6 years to the Town")]
         [TestCase(7.2f, "Farm · under a year to the Town")]
         [TestCase(12.5f, "Town · 1 year to the Forest")]
         [TestCase(15f, "Forest · 5 years to the Sanctuary")]
@@ -154,7 +153,10 @@ namespace HappyHerd.Tests
         [Test]
         public void ArrivalBannerNamesThePlaceAndItsAges()
         {
-            Assert.AreEqual("The Farm, ages 4 to 8", Journey.Arrival(config, 1));
+            Assert.AreEqual("The Farm, free again", Journey.Arrival(config, 1, back: true));
+            Assert.AreEqual("The Shed, caught and locked in", Journey.Arrival(config, 0));
+            Assert.AreEqual("The Shed, sneaking in", Journey.Arrival(config, 0, sneaked: true));
+            Assert.AreEqual("The Town, ages 8 to 14", Journey.Arrival(config, 2));
             Assert.AreEqual("The Forest, ages 14 to 20", Journey.Arrival(config, 3));
         }
 
@@ -162,30 +164,31 @@ namespace HappyHerd.Tests
         public void WaitingPigsAreNamedWhereSheStopped()
         {
             var progress = new Progress();
+            StringAssert.EndsWith("more are still waiting on the Farm.", Journey.StillWaiting(config, book.quests, progress, 1));
             string shed = Journey.StillWaiting(config, book.quests, progress, 0);
             StringAssert.EndsWith("2 more are still waiting in the Shed.", shed);
 
             foreach (var quest in book.quests)
-                if (config.PlaceIndexAt(quest.age) == 0) progress.freedPigs.Add(new FreedPig { name = quest.pigName });
+                if (config.PlaceOf(quest) == 0) progress.freedPigs.Add(new FreedPig { name = quest.pigName });
             progress.freedPigs.RemoveAt(0);
             StringAssert.EndsWith("is still waiting in the Shed.", Journey.StillWaiting(config, book.quests, progress, 0));
 
             foreach (var quest in book.quests)
-                if (config.PlaceIndexAt(quest.age) == 0 && !progress.freedPigs.Exists(p => p.name == quest.pigName))
+                if (config.PlaceOf(quest) == 0 && !progress.freedPigs.Exists(p => p.name == quest.pigName))
                     progress.freedPigs.Add(new FreedPig { name = quest.pigName });
-            StringAssert.EndsWith("in the Farm.", Journey.StillWaiting(config, book.quests, progress, 0), "the Shed is done, so the Farm's pigs are named");
+            StringAssert.EndsWith("on the Farm.", Journey.StillWaiting(config, book.quests, progress, 0), "the Shed is done, so the Farm's pigs are named");
         }
 
         [Test]
         public void NoHayOrMudWhereThePlaceHasNone()
         {
-            config.Place(0).mud = false;
+            config.Place(1).mud = false;
             Assert.IsFalse(sim.IsMud(config.mudSpots[0]));
-            config.Place(0).mud = true;
+            config.Place(1).mud = true;
             Assert.IsTrue(sim.IsMud(config.mudSpots[0]));
 
             // On a farm without hay, butchers still come but no hay pile appears.
-            foreach (var place in config.places) place.hay = false;
+            foreach (var place in config.places) place.hay = place.farmers = false;   // no farmer to lock her up
             sim = new HerdSim(config, new System.Random(3));
             bool butcherCame = false;
             for (int i = 0; i < Years(8f) * 10 && sim.Phase == Phase.Playing; i++)

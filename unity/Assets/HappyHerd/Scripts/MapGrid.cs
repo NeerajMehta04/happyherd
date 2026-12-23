@@ -12,7 +12,7 @@ namespace HappyHerd
     {
         public const int Squares = 20;
         public const char Floor = '.', Wall = '#', Crate = 'C', Door = 'D', Trough = 'F', Hide = 'H', Water = 'W', Log = 'L',
-            Stand = 'S', Bait = 'B';
+            Stand = 'S', Bait = 'B', Barn = 'A';
 
         public readonly float cell;
         /// <summary>True when there are no walls at all: every question has the open-field answer.</summary>
@@ -35,7 +35,7 @@ namespace HappyHerd
                 }
         }
 
-        public static bool IsSolid(char c) => c == Wall || c == Crate || c == Door || c == Stand;
+        public static bool IsSolid(char c) => c == Wall || c == Crate || c == Door || c == Stand || c == Barn;
 
         /// <summary>The square at (x, y). Outside the grid is floor: hunters walk in from beyond the fence.</summary>
         public char At(int x, int y) => x < 0 || y < 0 || x >= Squares || y >= Squares ? Floor : cells[x, y];

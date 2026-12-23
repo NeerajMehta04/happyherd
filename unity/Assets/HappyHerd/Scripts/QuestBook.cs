@@ -12,6 +12,8 @@ namespace HappyHerd
     {
         public string id;
         public float age;
+        [Tooltip("Comes to the Shed while she is locked in there, one after another by age, not at this age.")]
+        public bool captive;
         public string label;
         public string hint;
         public QuestAction action;
@@ -99,6 +101,9 @@ namespace HappyHerd
 
         const string Cream = "#FFF8E7";
 
+        /// <summary>The four who come to the Shed while she is locked in, in this order (by age).</summary>
+        public static readonly string[] InTheShed = { "investigator", "kind-vet", "journalist", "whistleblower" };
+
         static List<Quest> Defaults()
         {
             var quests = Story();
@@ -108,15 +113,16 @@ namespace HappyHerd
                     (quest.perk, quest.perkAmount) = perk;
                 Breeds.Apply(quest);
                 QuestCues.Apply(quest);
+                quest.captive = System.Array.IndexOf(InTheShed, quest.id) >= 0;
             }
             return quests;
         }
 
         static List<Quest> Story() => new List<Quest>
         {
-            Q("child-bond", 4.7f, "A child", "Walk close - stay near them for 3 seconds!", QuestAction.Approach, 3,
+            Q("child-bond", 0.9f, "A child", "Walk close - stay near them for 3 seconds!", QuestAction.Approach, 3,
                 "#60A5FA", "#60A5FA", "Bella", "A child's bond began a lifetime of advocacy"),
-            Q("photographer", 5.5f, "A photographer", "Eat food while nearby!", QuestAction.EatNear, 0,
+            Q("photographer", 2.4f, "A photographer", "Eat food while nearby!", QuestAction.EatNear, 0,
                 "#F472B6", "#F472B6", "Nina", "A viral photo reached millions of hearts"),
             Q("investigator", 0.6f, "An investigator", "They follow you: lead their camera to 3 crates, out of the farmer's sight!", QuestAction.LeadCamera, 0,
                 Cream, "#F87171", "Maya", "Undercover footage from a farrowing crate changed everything"),
@@ -126,7 +132,7 @@ namespace HappyHerd
                 "#FCD34D", "#FCD34D", "Rosie", "Hidden-camera footage exposed factory conditions"),
             Q("kind-vet", 1.4f, "A caring vet", "Walk close and stay near them for 4 seconds!", QuestAction.Approach, 4,
                 Cream, "#34D399", "Hazel", "A vet's refusal to dock tails sparked an industry debate"),
-            Q("chef", 6.3f, "A plant-based chef", "Eat the golden food near the chef!", QuestAction.EatGolden, 0,
+            Q("chef", 5.4f, "A plant-based chef", "Eat the golden food near the chef!", QuestAction.EatGolden, 0,
                 "#86EFAC", "#86EFAC", "Dolly", "A chef's plant-based menu changed 10,000 meals"),
             Q("filmmaker", 8f, "A documentary filmmaker", "Push 3 bales off the getaway truck while she films!", QuestAction.Getaway, 0,
                 Cream, "#C084FC", "Ruby", "A documentary seen by 50 million revealed pigs feel grief"),

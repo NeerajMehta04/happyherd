@@ -60,7 +60,7 @@ namespace HappyHerd
         }
 
         /// <summary>A dashed circle on the ground, <paramref name="radius"/> px, white so it can be tinted; not filled, which would haze the field.</summary>
-        static Sprite ReachSprite(float radius)
+        internal static Sprite ReachSprite(float radius)
         {
             var p = new Painter(new Rect(-radius - 3, -radius - 3, radius * 2 + 6, radius * 2 + 6));
             int dashes = Mathf.Max(12, Mathf.RoundToInt(radius / 6f));

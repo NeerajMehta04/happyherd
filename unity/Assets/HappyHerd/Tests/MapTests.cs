@@ -34,7 +34,7 @@ namespace HappyHerd.Tests
 
         void Start(string shedMap, int seed = 1)
         {
-            config.places[0].map = shedMap;
+            config.places = new[] { new PlaceSettings("Walled", 0f) { map = shedMap } };   // one walled place, to test it on its own
             sim = new HerdSim(config, new System.Random(seed)) { HuntersEnabled = false };
         }
 
@@ -140,20 +140,21 @@ namespace HappyHerd.Tests
                     if (shed.SolidAt(x, y) || centre.x < min || centre.x > max || centre.y < min || centre.y > max) continue;
                     Assert.GreaterOrEqual(shed.Steps(centre, start), 0, $"square {x},{y} is shut in");
                 }
-            Assert.IsTrue(shed.Fits(start, config.bodyRadius), "she is born on open floor");
+            Assert.IsTrue(shed.Fits(start, config.bodyRadius), "the middle is open floor");
         }
 
         [Test]
         public void WallsKeepTheirPlaceAfterSheMovesOn()
         {
-            Start(GameConfig.ShedMap);
+            sim = TestWorld.LockIn(new HerdSim(config, new System.Random(1)) { HuntersEnabled = false });
             Assert.IsFalse(sim.Map.empty, "the Shed has walls");
-            for (int i = 0; i < Mathf.RoundToInt((4f + 0.5f) * config.dayLength * config.daysPerYear * 10); i++) sim.Step(0.1f, Vector2.zero);
+            for (int i = 0; i < 600 && sim.Place.captive; i++) sim.Step(0.1f, Vector2.zero);
             Assert.AreEqual("Farm", sim.Place.name);
-            Assert.IsTrue(sim.Map.empty, "the Farm is an open field");
+            Assert.IsFalse(sim.Map.SolidAt(10, 10), "the Farm is an open field");
         }
 
         [TestCase(0)]
+        [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]
         public void NoOneCatchesOnACornerOnTheirWay(int place)

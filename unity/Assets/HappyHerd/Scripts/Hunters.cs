@@ -147,10 +147,10 @@ namespace HappyHerd
         void UpdateFarmers(float dt)
         {
             // The sow can't conceive from farmerMaxAge on, so farmers only come before it.
-            if (HuntersEnabled && Place.farmers && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
+            if (HuntersEnabled && Place.farmers && !LeftInPeace && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
             {
                 farmerTimer -= dt * SeasonRules.hunterRate;
-                if (farmers.Count < Level.maxFarmers && farmerTimer <= 0f)
+                if (farmers.Count < (Place.maxFarmers > 0 ? Place.maxFarmers : Level.maxFarmers) && farmerTimer <= 0f)
                 {
                     var farmer = AddFarmer(Entrance ?? RandomEdgePoint());
                     if (Place.patrol && Place.patrolRoute.Length > 0)
@@ -299,7 +299,7 @@ namespace HappyHerd
             farmer.fleeVelocity = away * 95f + new Vector2(Next() - 0.5f, Next() - 0.5f) * 25f;
             BabyGrabbed?.Invoke();
             DropPapers();
-            CloseCrate();
+            Seize();
         }
 
         void UpdateButchers(float dt)
@@ -418,7 +418,7 @@ namespace HappyHerd
                 if (used) Blasted?.Invoke();
                 return used;
             }
-            if (Phase != Phase.Playing) return false;
+            if (Phase != Phase.Playing || CaughtLeft > 0f) return false;
             if (CueAsks) return OinkOnCue();
             if (BlastCooldown > 0f) return false;
             if (CrateStage == CrateStage.Nursing)

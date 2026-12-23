@@ -49,7 +49,8 @@ namespace HappyHerd.Tests
             var shed = ScriptableObject.CreateInstance<GameConfig>();
             try
             {
-                var sim = Listen(new HerdSim(shed, new System.Random(5)) { HuntersEnabled = false });
+                var sim = TestWorld.LockIn(Listen(new HerdSim(shed, new System.Random(5)) { HuntersEnabled = false }));
+                pops.Clear();
                 var farmer = sim.AddFarmer(sim.PlayerPosition + new Vector2(30f, 0f));
                 farmer.state = HunterState.Patrolling;
                 sim.Step(0.05f, Vector2.zero);

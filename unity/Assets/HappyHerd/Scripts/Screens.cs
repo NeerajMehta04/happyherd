@@ -172,8 +172,9 @@ namespace HappyHerd
             for (int i = 0; i < config.PlaceCount; i++)
             {
                 var place = config.Place(i);
+                if (place.captive) continue;   // the Shed is off the road
                 float from = X(place.startAge), to = X(config.EndAge(i));
-                if (i > 0) UiKit.Box(page, from - 1, y + 18, 2, 10, UiKit.Dim, UiKit.Shape.Plain);
+                if (place.startAge > 0f) UiKit.Box(page, from - 1, y + 18, 2, 10, UiKit.Dim, UiKit.Shape.Plain);
                 UiKit.Label(page, from, y + 26, to - from, 18, place.name, 13,
                     age >= place.startAge ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, age >= place.startAge);
             }

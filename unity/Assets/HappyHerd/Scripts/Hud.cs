@@ -274,6 +274,7 @@ namespace HappyHerd
             cardStripe.color = waiting ? visitor.quest.cardColor : UiKit.Dim;
             cardName.text = waiting ? visitor.quest.label.ToUpperInvariant() : "NO VISITOR YET";
             cardHint.text = waiting ? $"<b>{QuestCues.Verb(visitor.quest)}{(HerdSim.IsGame(visitor.quest.action) ? $" ({visitor.count}/{sim.QuestGameCount})" : "")}</b>\n<size=12>{visitor.quest.hint}</size>"
+                : sim.BarnOpen ? "The barn door is open. The pigs in there need help."
                 : "Stay fed and stay safe. Someone may come to see you.";
             cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
             cardTime.color = waiting && visitor.timer <= sim.QuestWarnSeconds ? Painter.Hex("#DC2626") : UiKit.Accent;

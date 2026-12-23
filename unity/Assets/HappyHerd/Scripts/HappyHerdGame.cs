@@ -406,10 +406,16 @@ namespace HappyHerd
             };
             sim.PlaceChanged += place =>
             {
-                hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex));
+                hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex, sim.CameBack, sim.SneakedIn));
                 veilTime = 0f;
                 lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
             };
+            sim.BarnOpened += () =>
+            {
+                voice.Play(Call.Calm);   // the pigs inside
+                effects.Burst(sim.Place.barnDoor, Painter.Hex("#FFD166"), 10, Shape.Sparkle);
+            };
+            sim.SlippedIn += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#E8D8B0"), 8, Shape.Puff);
             sim.BreakOutStarted += () =>
             {
                 if (sim.Door is Vector2 door) effects.Burst(door, Painter.Hex("#FFD166"), 10, Shape.Sparkle);
@@ -417,7 +423,8 @@ namespace HappyHerd
             sim.DoorBroken += (door, byOink) =>
             {
                 effects.Rattle();
-                terrainViews.BurstDoor();
+                terrainViews.BurstDoor(sim.WayOut);
+                door = sim.WayOut ?? door;   // she comes out of the barn on the Farm
                 effects.Burst(door, Painter.Hex("#B23A2E"), 26);   // splinters of the red door
                 effects.Burst(door, Painter.Hex("#F4EBDD"), 8, Shape.Puff);
                 effects.Burst(door, Painter.Hex("#FFD166"), 20);
@@ -425,7 +432,7 @@ namespace HappyHerd
             sim.Start();
             lastPosition = sim.PlayerPosition;
             int friends = progress.freedPigs.Count;
-            hud.Say($"Born in the {sim.Place.name}. Live {config.lifespanYears} years to reach the {Journey.End}!", 4f);
+            hud.Say($"Born {Journey.In(sim.Place)}. Live {config.lifespanYears} years to reach the {Journey.End}!", 4f);
             var gifts = GiftsFromLastLife();
             foreach (var gift in gifts) hud.Say(gift, 3.5f);
             if (gifts.Count == 0)
@@ -723,7 +730,8 @@ namespace HappyHerd
             // A cold grey wash while the world runs slow.
             tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? 0.22f : 0f, Time.deltaTime * 0.5f);
             crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
-            if (veilTime >= 0f)
+            if (sim.CaughtLeft > 0f) veil.color = new Color(0.16f, 0.1f, 0.07f, 0.85f * Mathf.SmoothStep(0f, 1f, sim.CaughtShare));   // carried off
+            else if (veilTime >= 0f)
             {
                 veil.color = new Color(0.16f, 0.1f, 0.07f, VeilAlpha(veilTime));
                 veilTime = veilTime + Time.deltaTime >= VeilSeconds ? -1f : veilTime + Time.deltaTime;

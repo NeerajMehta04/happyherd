@@ -128,7 +128,7 @@ namespace HappyHerd.Tests
             // Its crates hold the pigs waiting there, so CrateSowViews draws them, one per row of crate squares.
             Assert.IsTrue(CrateSowViews.Drawn(shed));
             Assert.AreEqual(0, pieces.FindAll(p => p.kind == MapGrid.Crate).Count, "not drawn twice");
-            var sim = new HerdSim(config, book: UnityEngine.ScriptableObject.CreateInstance<QuestBook>());
+            var sim = TestWorld.LockIn(new HerdSim(config, new System.Random(1), UnityEngine.ScriptableObject.CreateInstance<QuestBook>()) { HuntersEnabled = false });
             Assert.AreEqual(4, sim.CratedSows.Count, "one crate per row of crate squares");
             Assert.AreEqual(4, pieces.FindAll(p => p.kind == MapGrid.Trough).Count);
             var door = pieces.Find(p => p.kind == MapGrid.Door);
@@ -268,7 +268,7 @@ namespace HappyHerd.Tests
             // Each stretch reaches from post to post: next to each other they leave no gap.
             float length = fence[0].frames[0].bounds.size.x * ppu;
             Assert.AreEqual((config.fieldSize - 68f) / 4f, length * (1f - 0.105f), 0.5f);
-            Assert.AreEqual(PlaceholderArt.Trees.Length, pieces.FindAll(p => p.kind == MapGrid.Wall).Count, "a tree on every spot");
+            Assert.AreEqual(PlaceholderArt.Trees.Length - 3, pieces.FindAll(p => p.kind == MapGrid.Wall).Count, "a tree on every spot but the barn's corner");
             foreach (var piece in pieces)
             {
                 var half = piece.frames[0].bounds.size * ppu / 2f;

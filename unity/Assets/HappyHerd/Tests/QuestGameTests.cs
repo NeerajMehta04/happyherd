@@ -20,7 +20,8 @@ namespace HappyHerd.Tests
             config.hungerDrain = 0f;
             config.questIntroSeconds = 0f;
             book = ScriptableObject.CreateInstance<QuestBook>();
-            sim = new HerdSim(config, new System.Random(1), book, new Progress()) { HuntersEnabled = false };
+            config.insideMinSeconds = 1e6f;   // the door stays shut while the games are tried
+            sim = TestWorld.LockIn(new HerdSim(config, new System.Random(1), book, new Progress()) { HuntersEnabled = false });
             said.Clear();
             sim.Popped += pop => said.Add(pop.text);
         }
@@ -55,7 +56,7 @@ namespace HappyHerd.Tests
         [Test]
         public void TheShedsVisitorsEachAskForSomethingDifferent()
         {
-            var shed = book.quests.Where(q => config.PlaceIndexAt(q.age) == 0).Select(q => q.action).ToArray();
+            var shed = book.quests.Where(q => config.PlaceOf(q) == 0).Select(q => q.action).ToArray();
             CollectionAssert.AreEquivalent(new[] { QuestAction.LeadCamera, QuestAction.Approach, QuestAction.OinkOnCue, QuestAction.Fetch }, shed);
         }
 
@@ -163,24 +164,10 @@ namespace HappyHerd.Tests
             var farmer = sim.AddFarmer(sim.PlayerPosition);
             farmer.state = HunterState.Chasing;
             Run(0.05f);
-            Assert.AreEqual(1, sim.BabiesTaken);
+            Assert.AreEqual(2, sim.BabiesTaken, "one on the Farm and one here");
             Assert.AreEqual(0, v.carrying);
             Assert.IsTrue(sim.Marks.All(m => !m.done), "it lies on the floor again");
             CollectionAssert.Contains(said, "Papers dropped!");
-        }
-
-        [Test]
-        public void TheGamesFitBetweenTheShedsVisitors()
-        {
-            // Even when she fails one, its wait is over before the next visitor's half year of patience is.
-            var ages = book.quests.Where(q => config.PlaceIndexAt(q.age) == 0).Select(q => q.age).OrderBy(a => a).ToArray();
-            float year = config.dayLength * config.daysPerYear, clock = ages[0] * year;
-            float walk = config.visitorWalkIn / config.visitorWalkSpeed;
-            foreach (var age in ages)
-            {
-                Assert.Less(clock, (age + 0.5f) * year, $"the visitor of age {age} still comes");
-                clock = Mathf.Max(clock, age * year) + walk + config.questIntroSeconds + config.questGameSeconds + 1.2f;
-            }
         }
 
         [Test]

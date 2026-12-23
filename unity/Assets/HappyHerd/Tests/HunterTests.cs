@@ -102,10 +102,10 @@ namespace HappyHerd.Tests
         public void HuntersArriveOverTime()
         {
             sim.HuntersEnabled = true;
-            Run(7f);
-            Assert.AreEqual(0, sim.Farmers.Count + sim.Butchers.Count);
+            Run(29f);
+            Assert.AreEqual(0, sim.Farmers.Count + sim.Butchers.Count, "her first half minute is quiet");
             Run(8f);
-            Assert.Greater(sim.Farmers.Count, 0);
+            Assert.Greater(sim.Farmers.Count + sim.BabiesTaken, 0);
         }
     }
 }

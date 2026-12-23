@@ -38,6 +38,10 @@ MonoBehaviour:
   places:
   - name: Shed
     startAge: 0
+    captive: 1
+    agePace: 0.25
+    crateSpot: {x: 204, y: 318}
+    barnDoor: {x: 0, y: 0}
     farmers: 1
     butchers: 0
     hay: 0
@@ -94,6 +98,7 @@ MonoBehaviour:
     getaway: 0
     look: 1
     maxButchers: 0
+    maxFarmers: 1
     posters: 0
     regrowSeconds: 0
     nightShare: 0
@@ -104,12 +109,24 @@ MonoBehaviour:
     sowTint: {r: 0.97, g: 0.9, b: 0.8, a: 1}
     visitors: 4
   - name: Farm
-    startAge: 4
+    startAge: 0
+    captive: 0
+    agePace: 1
+    crateSpot: {x: 0, y: 0}
+    barnDoor: {x: 98, y: 113}
     farmers: 1
     butchers: 1
     hay: 1
     mud: 1
-    map: 
+    map: 'AAAAAA..............
+
+      AAAAAA..............
+
+      AAAAAA..............
+
+      AAAAAA..............
+
+      AAA.................'
     indoor: 0
     dark: 0
     foodAtTroughs: 0
@@ -119,6 +136,7 @@ MonoBehaviour:
     getaway: 1
     look: 0
     maxButchers: 0
+    maxFarmers: 0
     posters: 0
     regrowSeconds: 0
     nightShare: 0
@@ -127,9 +145,13 @@ MonoBehaviour:
     deer: 0
     floorShade: 0.94
     sowTint: {r: 1, g: 1, b: 1, a: 1}
-    visitors: 0
+    visitors: 3
   - name: Town
     startAge: 8
+    captive: 0
+    agePace: 1
+    crateSpot: {x: 0, y: 0}
+    barnDoor: {x: 0, y: 0}
     farmers: 1
     butchers: 1
     hay: 0
@@ -182,6 +204,7 @@ MonoBehaviour:
     getaway: 0
     look: 2
     maxButchers: 2
+    maxFarmers: 0
     posters: 1
     regrowSeconds: 0
     nightShare: 0
@@ -193,6 +216,10 @@ MonoBehaviour:
     visitors: 0
   - name: Forest
     startAge: 14
+    captive: 0
+    agePace: 1
+    crateSpot: {x: 0, y: 0}
+    barnDoor: {x: 0, y: 0}
     farmers: 0
     butchers: 0
     hay: 0
@@ -245,6 +272,7 @@ MonoBehaviour:
     getaway: 0
     look: 3
     maxButchers: 0
+    maxFarmers: 0
     posters: 0
     regrowSeconds: 30
     nightShare: 0.4
@@ -258,6 +286,17 @@ MonoBehaviour:
   arrivalCalmSeconds: 4
   visitorWalkIn: 170
   visitorWalkSpeed: 70
+  captureSeconds: 1.2
+  insideFirstVisitSeconds: 3
+  insideVisitGapSeconds: 3
+  insideMinSeconds: 15
+  insideCatches: 1
+  barnOpenAge: 1.5
+  barnShutYears: 0.5
+  barnReach: 24
+  barnEnterSeconds: 0.7
+  sneakSeconds: 0.6
+  sneakCalmSeconds: 12
   sightRange: 160
   sightAngle: 32
   hearRange: 40
@@ -300,9 +339,9 @@ MonoBehaviour:
   nightShare: 0.28
   nightDarkness: 0.38
   hunterRadius: 14
-  butcherMinAge: 0.25
+  butcherMinAge: 0.5
   firstButcherDelay: 3
-  farmerMinAge: 0.25
+  farmerMinAge: 1
   farmerMaxAge: 5
   blastRange: 145
   babySeconds: 90
@@ -331,8 +370,16 @@ MonoBehaviour:
   questIntroSeconds: 1.5
   questIntroTimeScale: 0.35
   surviveSpareSeconds: 10
+  questGameSeconds: 25
+  questGameCount: 3
+  filmReach: 62
+  filmSeconds: 1.2
+  cueCloseSeconds: 1.5
+  cueWindow: 0.55
+  cueRestSeconds: 0.5
   questWarnSeconds: 5
   pointerDistance: 140
+  tipTimes: 3
   momentDeedSeconds: 2
   momentReleaseSeconds: 2
   momentCalmSeconds: 3

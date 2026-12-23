@@ -21,6 +21,10 @@ namespace HappyHerd
             new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<SpriteRenderer>>();
         /// <summary>The Farm's trees under snow, faded in over the green ones.</summary>
         readonly System.Collections.Generic.List<SpriteRenderer> snowy = new System.Collections.Generic.List<SpriteRenderer>();
+        /// <summary>The barn: its picture and its snow, each shut and open, with the light on its doorstep.</summary>
+        SpriteRenderer barn, barnSnow, barnLight, barnCircle;
+        PlaceArt.Piece barnPiece;
+        float barnGlow;
         float posterPop;
         SpriteRenderer burst;
         float burstAge = -1f;
@@ -62,7 +66,7 @@ namespace HappyHerd
             foreach (var piece in PlaceArt.Pieces(sim.Map, sim.Place, HappyHerdGame.PixelsPerUnit))
             {
                 // On the floor, under the food in the troughs and everyone walking about.
-                string name = piece.kind == MapGrid.Door ? "Door" : piece.kind == MapGrid.Crate ? "Crate" : piece.kind == MapGrid.Wall ? "Tree"
+                string name = piece.kind == MapGrid.Barn ? "Barn" : piece.kind == MapGrid.Door ? "Door" : piece.kind == MapGrid.Crate ? "Crate" : piece.kind == MapGrid.Wall ? "Tree"
                     : piece.kind == MapGrid.Log ? "Log" : piece.kind == MapGrid.Water ? "River" : piece.kind == MapGrid.Bait ? "Corn Pile"
                     : piece.kind == PlaceArt.Shop ? "Shop" : piece.kind == PlaceArt.FencePiece ? "Fence" : piece.kind == PlaceArt.RoofPiece ? "Roof" : sim.Place.look == PlaceLook.Forest ? "Bush" : "Trough";
                 var view = HappyHerdGame.Make(name, piece.frames[0], piece.order, set.transform);
@@ -77,6 +81,17 @@ namespace HappyHerd
                     var cover = HappyHerdGame.Make("Snow", piece.winter, piece.order + 1, view).GetComponent<SpriteRenderer>();
                     cover.flipX = piece.flip;
                     snowy.Add(cover);
+                    if (piece.kind == MapGrid.Barn) barnSnow = cover;
+                }
+                if (piece.kind == MapGrid.Barn)
+                {
+                    barn = look;
+                    barnPiece = piece;
+                    var step = HappyHerdGame.ToWorld(sim.Place.barnDoor + new Vector2(0f, 8f), fieldSize);
+                    barnLight = HappyHerdGame.Make("Barn Light", PlaceArt.BarnLight(HappyHerdGame.PixelsPerUnit), 1, set.transform).GetComponent<SpriteRenderer>();
+                    barnLight.transform.position = step;
+                    barnCircle = HappyHerdGame.Make("Barn Doorstep", QuestViews.ReachSprite(24f), 5, set.transform).GetComponent<SpriteRenderer>();
+                    barnCircle.transform.position = step;
                 }
                 if (piece.kind == MapGrid.Door) doors[shownPlace] = (view.GetComponent<SpriteRenderer>(), piece.frames, view.position);
             }
@@ -150,13 +165,31 @@ namespace HappyHerd
             door.renderer.transform.position = door.home + new Vector3(shake / HappyHerdGame.PixelsPerUnit, 0f, 0f);
         }
 
+        /// <summary>The barn door stands open while she can slip in: warm light falls out and a gold circle marks the doorstep.</summary>
+        void SyncBarn(HerdSim sim)
+        {
+            if (barn == null) return;
+            bool open = sim.BarnOpen || sim.SneakedIn && sim.CaughtLeft > 0f;
+            barn.sprite = barnPiece.frames[open ? 1 : 0];
+            if (barnSnow != null) barnSnow.sprite = open && barnPiece.winterOpen != null ? barnPiece.winterOpen : barnPiece.winter;
+            barnGlow = Mathf.MoveTowards(barnGlow, open ? 1f : 0f, Time.deltaTime * 2f);
+            barnLight.enabled = barnCircle.enabled = barnGlow > 0f;
+            float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
+            barnLight.color = new Color(1f, 1f, 1f, barnGlow * (0.7f + 0.3f * breath));
+            barnLight.transform.localScale = Vector3.one * (1f + 0.08f * breath);
+            barnCircle.color = new Color(1f, 0.82f, 0.4f, barnGlow * (0.6f + 0.3f * breath + 0.1f * sim.BarnShare));
+            barnCircle.transform.localScale = Vector3.one * (1f - 0.35f * sim.BarnShare);   // it closes round her as she slips in
+        }
+
         /// <summary>The door flies apart where it stood, over the next place as she arrives there.</summary>
-        public void BurstDoor()
+        /// <param name="outside">Where the barn door is outside, to fly apart there instead.</param>
+        public void BurstDoor(Vector2? outside = null)
         {
             if (!doors.TryGetValue(shownPlace, out var door) || door.frames[2] == null) return;
             if (burst == null) burst = HappyHerdGame.Make("Door Burst", null, 55, transform).GetComponent<SpriteRenderer>();
             burst.sprite = door.frames[2];
-            burst.transform.position = door.home + new Vector3(0f, -26f / HappyHerdGame.PixelsPerUnit, 0f);
+            burst.transform.position = outside is Vector2 at ? HappyHerdGame.ToWorld(at - new Vector2(0f, 14f), fieldSize)
+                : door.home + new Vector3(0f, -26f / HappyHerdGame.PixelsPerUnit, 0f);
             burstAge = 0f;
             SyncBurst();
         }
@@ -194,6 +227,7 @@ namespace HappyHerd
                 pieces.SetActive(true);
             }
             SyncDoor(sim);
+            SyncBarn(sim);
             SyncBurst();
             SyncPosters(sim);
 

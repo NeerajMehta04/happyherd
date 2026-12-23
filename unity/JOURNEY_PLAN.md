@@ -11,7 +11,8 @@ Nothing is committed, built or published without your go-ahead.
 ## The design in one paragraph
 A life lasts up to 20 years (30 seconds a year, about 10 minutes). Her age moves her along a road:
 Shed (0-4), Farm (4-8), a 30-second Getaway chase at 8, Town (8-14) and Forest (14-20). Living to 20
-reaches the Sanctuary. Every sow is born in the Shed. The rules stay the same everywhere (walk, eat,
+reaches the Sanctuary. **Changed since: every life now starts on the Farm (0-8), and the Shed is where the
+first farmer to catch her takes her, once a life (see CLAUDE.md, `Captivity.cs`).** In this plan every sow is born in the Shed. The rules stay the same everywhere (walk, eat,
 hide, Oink); each place changes the map and adds one twist. Freed pigs, perks and friends carry over.
 
 ## How each step is done

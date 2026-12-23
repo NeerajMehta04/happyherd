@@ -87,6 +87,7 @@ namespace HappyHerd
         {
             if (Phase != Phase.Playing) return;
             if (Getaway != null) { StepGetaway(dt, direction); return; }   // on the road, the field waits
+            if (CaughtLeft > 0f) { StepCaught(dt); return; }   // he is carrying her off
             float real = dt;
             // A visitor has just arrived: the world slows while their task is shown.
             if (Introducing) { Visitor.intro += real; dt *= config.questIntroTimeScale; }
@@ -104,6 +105,8 @@ namespace HappyHerd
             UpdateDay(dt);
             UpdateSeason();
             UpdateTerrain(dt);
+            UpdateBarn(dt);
+            if (CaughtLeft > 0f) return;   // she slips into the barn
             UpdateForest(dt);
             EatFood();
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
@@ -140,7 +143,7 @@ namespace HappyHerd
 
         void Grow(float dt)
         {
-            Age = Mathf.Min(config.lifespanYears, Age + dt / (config.daysPerYear * config.dayLength));
+            Age = Mathf.Min(config.lifespanYears, Age + dt * Place.agePace / (config.daysPerYear * config.dayLength));
             if (Age >= config.lifespanYears) EndLife(Phase.Nirvana, LifeEnd.Safe);
         }
 
@@ -156,7 +159,8 @@ namespace HappyHerd
                 ? Mathf.Min(MaxHappy, Happy + config.happyGain * (1f + Perks[PerkKind.HappyGain]) * dt)
                 : Mathf.Max(0f, Happy - config.happyLoss * dt);
 
-            if (Hunger < config.starveWarningBelow && Mathf.FloorToInt(elapsed / 2f) % 2 == 0 && elapsed % 2f < 0.08f)
+            if (Hunger < config.starveWarningBelow && CrateStage == CrateStage.None &&   // locked in, she can't look for any
+                Mathf.FloorToInt(elapsed / 2f) % 2 == 0 && elapsed % 2f < 0.08f)
                 Shout("Find food!", PopKind.Bad);
         }
 
@@ -201,7 +205,8 @@ namespace HappyHerd
             }
             // Not under a hedge, where she could not see it.
             var spot = Map.RandomPoint(Next, margin, margin + span, Body);
-            for (int tries = 0; tries < 8 && Map.KindAt(spot) == MapGrid.Hide; tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
+            // Nor on the barn's doorstep, where fetching it would take her in.
+            for (int tries = 0; tries < 8 && (Map.KindAt(spot) == MapGrid.Hide || NearBarnDoor(spot, 48f)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
             return spot;
         }
 

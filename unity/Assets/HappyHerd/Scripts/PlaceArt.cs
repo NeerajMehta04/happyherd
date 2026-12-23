@@ -34,7 +34,7 @@ namespace HappyHerd
         /// <param name="paintFloor">False when a drawn floor lies underneath.</param>
         public static Sprite Map(MapGrid map, PlaceSettings place, float fieldSize, float ppu, bool paintFloor = true)
         {
-            if (map.empty && !(place.indoor && paintFloor)) return null;
+            if (place.look == PlaceLook.Field || (map.empty && !(place.indoor && paintFloor))) return null;   // the barn is a piece
             if (place.look == PlaceLook.Forest) return Forest(map, place, fieldSize, ppu, paintFloor);
             float c = map.cell;
             var p = new Painter(new Rect(0, 0, fieldSize, fieldSize));
@@ -397,6 +397,8 @@ namespace HappyHerd
             public Color tint = Color.white;
             /// <summary>What it looks like under snow (the Farm's trees), faded in over it for winter. Null for none.</summary>
             public Sprite winter;
+            /// <summary>The barn with its door open, under snow.</summary>
+            public Sprite winterOpen;
             /// <summary>Stretches the picture across (the log, to span both log squares).</summary>
             public float widen = 1f;
             /// <summary>Squashes it up and down (a shop front on a short house).</summary>
@@ -409,6 +411,17 @@ namespace HappyHerd
         public const char RoofPiece = 'r';
         /// <summary>The kind of a stretch of the Farm's drawn fence.</summary>
         public const char FencePiece = 'f';
+        /// <summary>How wide the barn is drawn, and where its doorstep is in the picture (shares, from the top left).</summary>
+        const float BarnWidth = 140f;
+        static readonly Vector2 BarnStep = new Vector2(0.625f, 0.835f);
+        /// <summary>The lantern light that falls out of the open barn door onto the ground: soft, with no edge.</summary>
+        public static Sprite BarnLight(float ppu)
+        {
+            var p = new Painter(new Rect(-46, -28, 92, 56));
+            for (int i = 0; i < 14; i++) p.Ellipse(0, 0, 44f - i * 3f, 26f - i * 1.8f, C("#FFD978", 0.07f));
+            return p.ToSprite(ppu);
+        }
+
         /// <summary>A fence post's width, as a share of the fence picture's (one stands at each end).</summary>
         const float FencePost = 0.105f;
 
@@ -622,6 +635,25 @@ namespace HappyHerd
                     pieces.Add(new Piece { kind = FencePiece, frames = new[] { sprite }, flip = !flip, turn = 90f, centre = new Vector2(field - inset, along) });
                 }
             }
+            // The barn stands with its doorstep where she slips in; frames: shut, open.
+            var barn = place.barnDoor != Vector2.zero ? Picture(place, "barn") : null;
+            var barnArea = new Rect();
+            if (barn != null)
+            {
+                float height = BarnWidth * barn.height / barn.width;
+                barnArea = new Rect(place.barnDoor.x - BarnWidth * BarnStep.x, place.barnDoor.y - height * BarnStep.y, BarnWidth, height);
+                Sprite Side(string piece)
+                {
+                    var t = Picture(place, piece);
+                    return t == null ? null : Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), t.width / (BarnWidth / ppu));
+                }
+                var shut = Side("barn");
+                pieces.Add(new Piece
+                {
+                    kind = MapGrid.Barn, order = 2, centre = barnArea.center, frames = new[] { shut, Side("barn-open") ?? shut },
+                    winter = Side("barn-winter"), winterOpen = Side("barn-open-winter"),
+                });
+            }
             var tree = Picture(place, "tree");
             if (tree != null)
             {
@@ -635,6 +667,7 @@ namespace HappyHerd
                     var centre = spots[i] - new Vector2(0f, 4f);
                     centre.x = Mathf.Clamp(centre.x, width / 2f, field - width / 2f);
                     centre.y = Mathf.Clamp(centre.y, width / 2f, field - width / 2f);
+                    if (barn != null && barnArea.Contains(centre)) continue;   // the barn stands there
                     pieces.Add(new Piece { kind = MapGrid.Wall, order = 1, frames = new[] { sprite }, winter = winter, centre = centre, flip = i % 2 == 0, turn = (i * 37 % 5 - 2) * 20f });
                 }
             }

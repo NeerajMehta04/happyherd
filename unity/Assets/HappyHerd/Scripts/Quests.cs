@@ -22,7 +22,7 @@ namespace HappyHerd
         public int livesLived;
         /// <summary>The oldest any sow has lived, in years.</summary>
         public float bestAge;
-        /// <summary>The furthest place any sow has reached (0 is the Shed).</summary>
+        /// <summary>The furthest place any sow has reached (0 is the Shed, 1 the Farm, where every life begins).</summary>
         public int furthestPlace;
         /// <summary>Where the last life ended, at what age and how.</summary>
         public int lastPlace;
@@ -65,7 +65,7 @@ namespace HappyHerd
     {
         public const float OrbRadius = 11f;
 
-        class Planned { public Quest quest; public bool triggered, done; }
+        class Planned { public Quest quest; public bool triggered, done; /* the age they come at */ public float due; }
 
         readonly QuestBook book;
         readonly List<Planned> lifeQuests = new List<Planned>();
@@ -94,7 +94,7 @@ namespace HappyHerd
             foreach (var quest in book.quests)
                 // The filmmaker's quest happens on the road, in the Getaway, not as a visitor.
                 if (!Progress.completedQuests.Contains(quest.id) && Progress.livesLived >= quest.minLives && quest.action != QuestAction.Getaway)
-                    byPlace[config.PlaceIndexAt(quest.age)].Add(quest);
+                    byPlace[config.PlaceOf(quest)].Add(quest);
 
             var chosen = new List<Quest>();
             foreach (var pool in byPlace)
@@ -109,24 +109,36 @@ namespace HappyHerd
                 chosen.AddRange(pool.GetRange(0, Mathf.Min(pool.Count, Mathf.Max(0, count))));
             }
             chosen.Sort((a, b) => a.age.CompareTo(b.age));
-            foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest });
+            foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest, due = quest.age });
         }
 
         void UpdateQuests(float dt, Vector2 direction)
         {
             CheckSpin(direction);
-            if (Visitor == null)
+            if (Place.captive) UpdateInside(dt);
+            else if (Visitor == null)
                 foreach (var planned in lifeQuests)
                 {
-                    var quest = planned.quest;
-                    if (planned.done || planned.triggered || Age < quest.age || Age >= quest.age + 0.5f) continue;
+                    if (planned.done || planned.triggered || Age < planned.due || Age >= planned.due + 0.5f) continue;
+                    if (planned.quest.captive && config.CaptivePlace >= 0) continue;   // they come to the Shed
                     planned.triggered = true;
-                    if (Entrance is Vector2 door) Visit(quest, door, VisitorSpot(door));
-                    else Visit(quest, Map.NearestOpen(RandomVisitorPoint(), Body));
+                    SendVisitor(planned.quest);
                     break;
                 }
             UpdateVisitor(dt);
             CollectOrbs();
+        }
+
+        void SendVisitor(Quest quest)
+        {
+            if (Entrance is Vector2 door) Visit(quest, door, VisitorSpot(door));
+            else
+            {
+                // Not in front of the barn door, where coming close would take her in.
+                var spot = Map.NearestOpen(RandomVisitorPoint(), Body);
+                for (int tries = 0; tries < 12 && NearBarnDoor(spot, 110f); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
+                Visit(quest, spot);
+            }
         }
 
         /// <summary>A spot <c>visitorWalkIn</c> from the door, towards the middle of the room.</summary>
@@ -248,7 +260,7 @@ namespace HappyHerd
             if (v.timer <= 0f)
             {
                 foreach (var planned in lifeQuests)
-                    if (planned.quest == v.quest) planned.triggered = false;
+                    if (planned.quest == v.quest && !Place.captive) planned.triggered = false;   // in the Shed each comes once
                 Fail();
                 return;
             }

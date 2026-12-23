@@ -12,7 +12,7 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();   // the real road: Shed, Farm, Town, Forest
+            config = ScriptableObject.CreateInstance<GameConfig>();   // the real road: Farm, Town, Forest
             config.hungerDrain = 0.05f;   // slow, so her needs are not all full when compared
             sim = new HerdSim(config, new System.Random(8)) { HuntersEnabled = false };
             sim.Start();
@@ -28,7 +28,7 @@ namespace HappyHerd.Tests
             for (int i = 0; i < Mathf.RoundToInt(seconds * 20); i++) sim.Step(0.05f, Vector2.zero);
         }
 
-        /// <summary>Runs until she reaches the given place (the Shed's door gives way by itself).</summary>
+        /// <summary>Runs until she reaches the given place on the road (1 the Farm, 2 the Town).</summary>
         void RunTo(int place)
         {
             for (int i = 0; i < 20 * 60 * 20 && sim.PlaceIndex < place; i++) sim.Step(0.05f, Vector2.zero);
@@ -41,7 +41,7 @@ namespace HappyHerd.Tests
             float hunger = -1f, life = -1f, happy = -1f, age = -1f;
             float hungerAfter = -1f, lifeAfter = -1f, happyAfter = -1f, ageAfter = -1f;
             sim.PlaceChanged += _ => { hungerAfter = sim.Hunger; lifeAfter = sim.Life; happyAfter = sim.Happy; ageAfter = sim.Age; };
-            for (int i = 0; i < 20 * 60 * 20 && sim.PlaceIndex < 1; i++)
+            for (int i = 0; i < 20 * 60 * 20 && sim.PlaceIndex < 2; i++)
             {
                 hunger = sim.Hunger; life = sim.Life; happy = sim.Happy; age = sim.Age;
                 sim.Step(0.05f, Vector2.zero);
@@ -84,7 +84,7 @@ namespace HappyHerd.Tests
             int cleared = 0, foodOnArrival = -1;
             sim.FoodCleared += () => cleared++;
             sim.PlaceChanged += _ => foodOnArrival = sim.Foods.Count;
-            RunTo(1);
+            RunTo(2);
             Assert.AreEqual(1, cleared);
             Assert.AreEqual(config.medium.foodInit, foodOnArrival);
             foreach (var food in sim.Foods) Assert.IsTrue(sim.Map.Fits(food.position, config.bodyRadius));
@@ -95,19 +95,21 @@ namespace HappyHerd.Tests
         {
             config.friendMeetRadius = 0f;   // she wanders, but is not met before the move
             sim.AddFriend("Maya", Color.cyan, new Vector2(90f, 120f));
-            RunTo(1);
-            Assert.AreEqual(config.playerStart, sim.PlayerPosition);
+            RunTo(2);
+            Assert.Less(Vector2.Distance(config.playerStart, sim.PlayerPosition), 30f, "the middle, or the nearest open spot");
             Assert.Less(Vector2.Distance(sim.Friends[0].position, sim.PlayerPosition), 80f, "her friend came along");
         }
 
         [Test]
         public void SheLeavesTheShedOnlyOnceOutOfTheCrate()
         {
-            Run(Years(3.98f));
-            sim.AddFarmer(sim.PlayerPosition);   // caught at once
+            config.insideMinSeconds = 1e6f;
+            TestWorld.LockIn(sim);
+            sim.AddFarmer(sim.PlayerPosition);   // caught again, just before the door would glow
             Run(0.5f);
+            config.insideMinSeconds = 0f;
             Assert.AreEqual(CrateStage.Nursing, sim.CrateStage);
-            Run(Years(0.2f) + config.breakOutSeconds + 1f);
+            Run(config.farrowSeconds + config.breakOutSeconds);
             Assert.AreEqual(0, sim.PlaceIndex, "still in the Shed, in the crate");
             Assert.IsFalse(sim.BreakingOut);
             Assert.AreEqual(CrateStage.Weaned, sim.CrateStage);

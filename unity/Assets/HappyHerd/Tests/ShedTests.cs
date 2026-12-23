@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HappyHerd.Tests
 {
-    /// <summary>The Shed, ages 0 to 4: dark, food at the troughs, a farmer on his round, and the break-out.</summary>
+    /// <summary>The Shed, where a caught sow is locked in: dark, food at the troughs, a farmer on his round, and the break-out.</summary>
     public class ShedTests
     {
         GameConfig config;
@@ -12,9 +12,11 @@ namespace HappyHerd.Tests
         [SetUp]
         public void SetUp()
         {
-            config = ScriptableObject.CreateInstance<GameConfig>();   // the real places: every life starts in the Shed
+            config = ScriptableObject.CreateInstance<GameConfig>();   // the real places
             config.hungerDrain = 0f;
-            sim = new HerdSim(config, new System.Random(5)) { HuntersEnabled = false };
+            config.farmerMinAge = 0f;      // caught at once, so she is younger here than in play
+            config.insideMinSeconds = 1e6f;   // the door stays shut until a test asks for it
+            sim = TestWorld.LockIn(new HerdSim(config, new System.Random(5)) { HuntersEnabled = false });
         }
 
         [TearDown]
@@ -24,8 +26,6 @@ namespace HappyHerd.Tests
         {
             for (int i = 0; i < Mathf.RoundToInt(seconds * 20); i++) sim.Step(0.05f, direction);
         }
-
-        float Years(float years) => years * config.dayLength * config.daysPerYear;
 
         [Test]
         public void TheShedIsDarkIndoorsWithNoButchersHayOrMud()
@@ -72,7 +72,7 @@ namespace HappyHerd.Tests
         {
             sim.HuntersEnabled = true;
             sim.Start();
-            for (int i = 0; i < Mathf.RoundToInt(Years(3.9f) * 20); i++)
+            for (int i = 0; i < 120 * 20; i++)
             {
                 sim.Step(0.05f, Vector2.zero);
                 Assert.IsEmpty(sim.Butchers, $"a butcher at age {sim.Age}");
@@ -143,7 +143,7 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void AtFourTheDoorGlowsAndHerOinkBreaksHerOut()
+        public void OnceItIsTimeTheDoorGlowsAndHerOinkBreaksHerOut()
         {
             bool started = false, broken = false, byOink = false;
             string arrived = null;
@@ -151,7 +151,8 @@ namespace HappyHerd.Tests
             sim.DoorBroken += (door, oink) => { broken = true; byOink = oink; };
             sim.PlaceChanged += place => arrived = place.name;
 
-            Run(Years(4f) + 0.2f);
+            config.insideMinSeconds = 0f;
+            Run(0.2f);
             Assert.IsTrue(started && sim.BreakingOut, "the door glows");
             Assert.AreEqual("Shed", sim.Place.name, "she stays in the Shed until the door breaks");
 
@@ -166,7 +167,8 @@ namespace HappyHerd.Tests
         [Test]
         public void AnOinkFarFromTheDoorDoesNotBreakIt()
         {
-            Run(Years(4f) + 0.2f);
+            config.insideMinSeconds = 0f;
+            Run(0.2f);
             sim.PlayerPosition = new Vector2(240f, 400f);   // the far end of the Shed
             sim.Blast();
             Assert.IsTrue(sim.BreakingOut, "still waiting at the door");
@@ -177,7 +179,8 @@ namespace HappyHerd.Tests
         {
             bool byOink = true;
             sim.DoorBroken += (door, oink) => byOink = oink;
-            Run(Years(4f) + config.breakOutSeconds + 0.5f);
+            config.insideMinSeconds = 0f;
+            Run(config.breakOutSeconds + 0.5f);
             Assert.AreEqual("Farm", sim.Place.name);
             Assert.IsFalse(byOink, "it gave way by itself");
         }

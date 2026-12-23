@@ -88,12 +88,13 @@ namespace HappyHerd
         {
             new PlaceSettings("Shed", 0f)
             {
+                captive = true, agePace = 0.25f, crateSpot = new Vector2(204f, 318f),
                 map = ShedMap, butchers = false, hay = false, mud = false,
                 indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
-                sowTint = new Color(0.97f, 0.9f, 0.8f), visitors = 4,
+                sowTint = new Color(0.97f, 0.9f, 0.8f), visitors = 4, maxFarmers = 1,
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
-            new PlaceSettings("Farm", 4f) { getaway = true, floorShade = 0.94f },
+            new PlaceSettings("Farm", 0f) { map = FarmMap, barnDoor = new Vector2(98f, 113f), getaway = true, floorShade = 0.94f, visitors = 3 },
             new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true, floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
             new PlaceSettings("Forest", 14f)
             {
@@ -102,6 +103,14 @@ namespace HappyHerd
                 sowTint = new Color(0.94f, 0.97f, 0.92f),
             },
         };
+
+        /// <summary>The Farm: an open field with a barn (A) in its top left corner, whose door leads into the Shed.</summary>
+        public const string FarmMap =
+            "AAAAAA..............\n" +
+            "AAAAAA..............\n" +
+            "AAAAAA..............\n" +
+            "AAAAAA..............\n" +
+            "AAA.................";
 
         /// <summary>
         /// The Forest: trees (#), a river (W) across the middle with a log (L) to cross it, berry and mushroom
@@ -189,18 +198,66 @@ namespace HappyHerd
         public PlaceSettings Place(int index) =>
             places != null && places.Length > 0 ? places[Mathf.Clamp(index, 0, places.Length - 1)] : OpenField;
 
-        /// <summary>The place she is in at this age: the last one whose start age she has reached.</summary>
+        /// <summary>The place a farmer takes her to when he catches her (the Shed); -1 if there is none.</summary>
+        public int CaptivePlace
+        {
+            get
+            {
+                for (int i = 0; places != null && i < places.Length; i++) if (places[i].captive) return i;
+                return -1;
+            }
+        }
+
+        /// <summary>The place where a quest's pig waits and its visitor comes.</summary>
+        public int PlaceOf(Quest quest) => quest.captive && CaptivePlace >= 0 ? CaptivePlace : PlaceIndexAt(quest.age);
+
+        /// <summary>The next place on the road after this one, or <see cref="PlaceCount"/> at its end.</summary>
+        public int NextOnRoad(int index)
+        {
+            int next = index + 1;
+            while (next < PlaceCount && Place(next).captive) next++;
+            return next;
+        }
+
+        /// <summary>The place on the road she is in at this age: the last one whose start age she has reached.</summary>
         public int PlaceIndexAt(float age)
         {
-            int found = 0;
-            if (places == null) return found;
+            int found = Mathf.Max(0, NextOnRoad(-1));
+            if (places == null || found >= places.Length) return 0;
             for (int i = 0; i < places.Length; i++)
-                if (age >= places[i].startAge) found = i;
+                if (!places[i].captive && age >= places[i].startAge) found = i;
             return found;
         }
 
         /// <summary>The age she leaves this place: the next one's start, or the end of her life.</summary>
-        public float EndAge(int index) => index + 1 < PlaceCount ? Place(index + 1).startAge : lifespanYears;
+        public float EndAge(int index) => NextOnRoad(index) < PlaceCount ? Place(NextOnRoad(index)).startAge : lifespanYears;
+
+        [Header("Caught on the Farm: into the Shed and out again")]
+        [Tooltip("Seconds the field stands still and goes dark as the farmer carries her off to the Shed.")]
+        public float captureSeconds = 1.2f;
+        [Tooltip("Once out of the crate, seconds until the Shed's first visitor comes in.")]
+        public float insideFirstVisitSeconds = 3f;
+        [Tooltip("Seconds between one visitor leaving the Shed and the next coming in.")]
+        public float insideVisitGapSeconds = 3f;
+        [Tooltip("The least time in the Shed out of the crate before the door glows, when no visitors are left to come.")]
+        public float insideMinSeconds = 15f;
+
+        [Tooltip("Once a farmer has caught her this often inside the Shed, no more come in while she is there.")]
+        public int insideCatches = 1;
+
+        [Header("The barn on the Farm: she can sneak into the Shed by herself")]
+        [Tooltip("Her age when the barn door is first left open, if a pig in the Shed still waits.")]
+        public float barnOpenAge = 1.5f;
+        [Tooltip("The barn door is shut again this long before she leaves the Farm, in years.")]
+        public float barnShutYears = 0.5f;
+        [Tooltip("How near the open door she must stand to slip in (px).")]
+        public float barnReach = 24f;
+        [Tooltip("Seconds she must stay at the open door, so walking past doesn't take her in.")]
+        public float barnEnterSeconds = 0.7f;
+        [Tooltip("Seconds it takes to go dark as she slips in.")]
+        public float sneakSeconds = 0.6f;
+        [Tooltip("Seconds in the Shed before the farmer looks in, when she came by herself.")]
+        public float sneakCalmSeconds = 12f;
 
         [Header("The Shed: darkness, the farmer's round, the break-out")]
         [Tooltip("How far a patrolling farmer sees along his torch, in pixels.")]
@@ -294,9 +351,9 @@ namespace HappyHerd
 
         [Header("Hunters")]
         public float hunterRadius = 14f;
-        public float butcherMinAge = 0.25f;
+        public float butcherMinAge = 0.5f;
         public float firstButcherDelay = 3f;
-        public float farmerMinAge = 0.25f;
+        public float farmerMinAge = 1f;
         public float farmerMaxAge = 5f;
         public float blastRange = 145f;
 
