@@ -18,6 +18,9 @@ namespace HappyHerd
             public Vector2 last;
             public float step, turned = 1f, sparkle, side;
             public bool drawn;
+            public SpriteRenderer picture;
+            public Sprite standing;
+            public Sprite[] walking;   // left and right leg forward; null without the pictures
         }
 
         class Joining
@@ -122,6 +125,9 @@ namespace HappyHerd
                     view.glowRenderer = view.glow.GetComponent<SpriteRenderer>();
                     HappyHerdGame.Make("Shadow", shadow, 3, root.transform).name = "Shadow";
                     view.drawn = drawn.Contains(friend.name);
+                    view.picture = view.body.GetComponent<SpriteRenderer>();
+                    view.standing = view.picture.sprite;
+                    if (view.drawn) view.walking = PigCoats.Walking(friend.name, 51f, radius + 2f);
                     views[friend] = view;
                 }
 
@@ -129,6 +135,8 @@ namespace HappyHerd
                 float moved = (at - view.last).magnitude;
                 view.last = at;
                 view.step = CharacterArt.Step(view.step, moved, dt);
+                // Her legs take turns as she walks, like the sow's.
+                if (view.walking != null) view.picture.sprite = view.step > 0f ? view.walking[CharacterArt.WalkFrame(view.step)] : view.standing;
                 var pose = CharacterArt.Gait(view.step, Time.time + friend.age);
                 float arrive = Mathf.Clamp01(friend.age / 0.4f);   // pops in
 

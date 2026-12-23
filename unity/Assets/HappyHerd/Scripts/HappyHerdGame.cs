@@ -27,6 +27,7 @@ namespace HappyHerd
         Sprite[] capeFrames;   // the super pig: cape level, up and down; null without the pictures
         /// <summary>Her two walk frames' legs under each face, by mood then frame; null without the pictures.</summary>
         Sprite[][] walkFrames;
+        Sprite[][] capeSteps;   // for each cape picture, her two walk frames; null without them
         float flutter;
         float pleased, oinking;
         bool walking, facingRight;
@@ -126,6 +127,7 @@ namespace HappyHerd
             moods = LoadMoods(r + 2f);
             capeFrames = LoadCapeFrames(r + 2f);
             walkFrames = LoadWalking(moods, r + 2f);
+            capeSteps = LoadCapeSteps(capeFrames, r + 2f);
             pig = Make("Pig", pinkPig, 30, transform);
             aura = Make("Super Aura", SuperArt.Aura(ppu), 28, transform);
             cape = Make("Cape", SuperArt.Cape(r, ppu), 29, transform);
@@ -356,6 +358,11 @@ namespace HappyHerd
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#FFD166" : "#B0BEC5"), 6, farmer ? Shape.Sparkle : Shape.Puff);
                 effects.Burst(hunter.position, Painter.Hex(farmer ? "#86EFAC" : "#FFD166"), 5);
             };
+            // Her coat, standing and walking, is painted a little each frame while her visitor is here.
+            sim.VisitorArrived += v =>
+            {
+                if (!progress.freedPigs.Exists(p => p.name == v.quest.pigName)) StartCoroutine(PigCoats.PaintAhead(v.quest.pigName));
+            };
             sim.FriendArrived += friend =>
             {
                 effects.Burst(friend.position, friend.color, 8, Shape.Heart);
@@ -388,6 +395,7 @@ namespace HappyHerd
             sim.GetawayStarted += getaway =>
             {
                 veilTime = 0f;
+                if (getaway.Filmer != null) StartCoroutine(PigCoats.PaintAhead(getaway.Filmer.pigName));
                 getaway.Caught += damage =>
                 {
                     voice.Play(Call.Hit);
@@ -785,8 +793,8 @@ namespace HappyHerd
             };
         }
 
-        /// <summary>The faces she can walk with (not sneaking or charging, which have their own legs).</summary>
-        static readonly Mood[] WalkingMoods = { Mood.Calm, Mood.Happy, Mood.Scared, Mood.Sleepy, Mood.Oink };
+        /// <summary>The faces she walks with. Charging is a leap (its own picture) and a gathered step in turn.</summary>
+        static readonly Mood[] WalkingMoods = { Mood.Calm, Mood.Happy, Mood.Scared, Mood.Sleepy, Mood.Oink, Mood.Sneak };
 
         static Sprite[][] LoadWalking(Sprite[] moods, float feet)
         {
@@ -799,6 +807,22 @@ namespace HappyHerd
                 var face = moods[(int)mood];
                 var frames = new[] { CharacterArt.WithLegs(face, steps[0], CharacterArt.SowLegLine), CharacterArt.WithLegs(face, steps[1], CharacterArt.SowLegLine) };
                 if (frames[0] != null && frames[1] != null) walking[(int)mood] = frames;
+            }
+            var leap = moods[(int)Mood.Charge];
+            var gathered = CharacterArt.WithLegs(leap, steps[1], CharacterArt.ChargeLegLine);
+            if (gathered != null) walking[(int)Mood.Charge] = new[] { leap, gathered };
+            return walking;
+        }
+
+        static Sprite[][] LoadCapeSteps(Sprite[] capes, float feet)
+        {
+            if (capes == null) return null;
+            var steps = new[] { CharacterArt.Load("sow-walk-1", SowHeight, feet), CharacterArt.Load("sow-walk-2", SowHeight, feet) };
+            var walking = new Sprite[capes.Length][];
+            for (int i = 0; i < capes.Length; i++)
+            {
+                walking[i] = new[] { CharacterArt.CapedLegs(capes[i], steps[0]), CharacterArt.CapedLegs(capes[i], steps[1]) };
+                if (walking[i][0] == null || walking[i][1] == null) return null;
             }
             return walking;
         }
@@ -865,7 +889,9 @@ namespace HappyHerd
             if (drawnCape && sim.IsSuper)
             {
                 if (!paused) flutter += dt;
-                if (!fading) pigRenderer.sprite = capeFrames[CharacterArt.Flutter(flutter)];
+                int wave = CharacterArt.Flutter(flutter);
+                if (!fading) pigRenderer.sprite = capeSteps != null && walking && hop > 0f
+                    ? capeSteps[wave][CharacterArt.WalkFrame(hop)] : capeFrames[wave];
             }
             var gold = new Color(1f, 0.92f, 0.5f);
             // A lighter gold on the pictures, so her drawn cape stays red.

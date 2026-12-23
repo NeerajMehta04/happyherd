@@ -22,11 +22,76 @@ namespace HappyHerd
         {
             if (source == null || !source.isReadable) return null;
             int w = source.width, h = source.height;
-            float aspect = (float)w / h;
             var pixels = source.GetPixels32();
+            Colour(pixels, (Color32[])pixels.Clone(), w, h, 0, h, pig, layout, seed);
+            return Finish(pixels, w, h, readable);
+        }
+
+        /// <summary>
+        /// Her walk: the standing picture <paramref name="source"/> with the legs of each picture in
+        /// <paramref name="steps"/> below <paramref name="line"/> (a share of the height from the bottom). Her coat is
+        /// painted once and only the legs again, so her markings never move as she steps. Null when the pictures don't match.
+        /// </summary>
+        public static Texture2D[] Walk(Texture2D source, Texture2D[] steps, float line, Quest pig, PigLayout layout, string seed, bool readable = false)
+        {
+            Texture2D[] walk = null;
+            var work = WalkSlowly(source, steps, line, pig, layout, seed, readable, (_, painted) => walk = painted);
+            while (work.MoveNext()) { }
+            return walk;
+        }
+
+        /// <summary>
+        /// <see cref="Walk"/> a few rows at a time, one slice each time it is moved on, so it can be spread over many
+        /// frames; <paramref name="done"/> gets a way to make the standing picture, and the walking ones.
+        /// </summary>
+        public static System.Collections.IEnumerator WalkSlowly(Texture2D source, Texture2D[] steps, float line, Quest pig, PigLayout layout,
+            string seed, bool readable, System.Action<System.Func<Texture2D>, Texture2D[]> done)
+        {
+            if (source == null || !source.isReadable) yield break;
+            int w = source.width, h = source.height, rows = Mathf.CeilToInt(line * h);
+            foreach (var step in steps) if (step == null || !step.isReadable || step.width != w || step.height != h) yield break;
+            var drawn = source.GetPixels32();
+            var standing = (Color32[])drawn.Clone();
+            for (int y = 0; y < h; y += Slice)
+            {
+                Colour(standing, drawn, w, h, y, Mathf.Min(h, y + Slice), pig, layout, seed);
+                yield return null;
+            }
+            var walk = new Texture2D[steps.Length];
+            for (int i = 0; i < steps.Length; i++)
+            {
+                var legs = steps[i].GetPixels32();
+                for (int y = 0; y < rows; y += Slice)
+                {
+                    Colour(legs, drawn, w, h, y, Mathf.Min(rows, y + Slice), pig, layout, seed);
+                    yield return null;
+                }
+                System.Array.Copy(standing, rows * w, legs, rows * w, (h - rows) * w);
+                walk[i] = Finish(legs, w, h, readable);
+                yield return null;
+            }
+            done(() => Finish(standing, w, h, readable), walk);
+        }
+
+        /// <summary>Rows painted in one go when it is spread over frames.</summary>
+        const int Slice = 16;
+
+        static Texture2D Finish(Color32[] pixels, int w, int h, bool readable)
+        {
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, !readable);
+            return texture;
+        }
+
+        /// <summary>Paints the rows <paramref name="from"/> (counted from the bottom) up to <paramref name="to"/> of <paramref name="pixels"/>.</summary>
+        /// <param name="standing">The drawing that places her spots.</param>
+        static void Colour(Color32[] pixels, Color32[] standing, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed)
+        {
+            float aspect = (float)w / h;
             int hash = Hash(seed);
-            var spots = Spots(pig.pattern, layout, aspect, hash, pixels, w, h, false);
-            var youngSpots = layout.young == null ? null : Spots(pig.pattern, layout, aspect, hash, pixels, w, h, true);
+            var spots = Spots(pig.pattern, layout, aspect, hash, standing, w, h, false);
+            var youngSpots = layout.young == null ? null : Spots(pig.pattern, layout, aspect, hash, standing, w, h, true);
             bool marked = pig.pattern != CoatPattern.Plain, coloured = marked || pig.parts != PigParts.None;
             // Streaks and her snout, tail and eyes have edges of their own: only the rest needs the wave.
             bool wavy = marked && pig.pattern != CoatPattern.Brindled || (pig.parts & (PigParts.Feet | PigParts.HindFeet | PigParts.Belly | PigParts.Blaze)) != 0;
@@ -36,7 +101,7 @@ namespace HappyHerd
                 eyesEnd = Mathf.Max(layout.leftEye.middle.y + layout.leftEye.half.y, layout.rightEye.middle.y + layout.rightEye.half.y) + 0.02f;
             float offset = (hash & 1023) * 0.37f, ink = Mathf.Clamp01((0.36f - pig.coat.grayscale) / 0.12f);
 
-            for (int i = 0; i < pixels.Length; i++)
+            for (int i = from * w; i < to * w; i++)
             {
                 Color c = pixels[i];
                 if (c.a <= 0f || c.r - c.g <= 0.05f) continue;
@@ -78,10 +143,6 @@ namespace HappyHerd
 
                 pixels[i] = Color.Lerp(c, Shade(colour, (drawn.r * 0.3f + drawn.g * 0.59f + drawn.b * 0.11f) / SkinLight, c.a), skin);
             }
-            var texture = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
-            texture.SetPixels32(pixels);
-            texture.Apply(true, !readable);
-            return texture;
         }
 
         /// <summary>How much of a pixel is her skin: all of it, or part where the drawing's lines fade into it.</summary>

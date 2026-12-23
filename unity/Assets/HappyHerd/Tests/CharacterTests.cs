@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -301,7 +302,7 @@ namespace HappyHerd.Tests
             {
                 var legs = CharacterArt.Load(step, 51f, 16f);
                 Assert.IsNotNull(legs, step);
-                foreach (var face in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink" })
+                foreach (var face in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink", "sow-sneak" })
                 {
                     var picture = CharacterArt.Load(face, 51f, 16f);
                     var walking = CharacterArt.WithLegs(picture, legs, CharacterArt.SowLegLine);
@@ -313,6 +314,80 @@ namespace HappyHerd.Tests
             }
             Assert.IsNull(CharacterArt.WithLegs(calm, CharacterArt.Load("farmer", 51f, 16f), CharacterArt.SowLegLine), "pictures of other sizes don't mix");
             Assert.AreNotEqual(CharacterArt.WalkFrame(0.5f), CharacterArt.WalkFrame(0.5f + Mathf.PI), "the feet take turns");
+        }
+
+        /// <summary>How many pixels differ between two pictures of one size, in the rows from <paramref name="y0"/> to <paramref name="y1"/>.</summary>
+        static int Different(Sprite a, Sprite b, float y0, float y1)
+        {
+            var one = a.texture.GetPixels32();
+            var two = b.texture.GetPixels32();
+            Assert.AreEqual(one.Length, two.Length);
+            int w = a.texture.width, h = a.texture.height, count = 0;
+            for (int y = (int)(y0 * h); y < (int)(y1 * h); y++)
+                for (int x = 0; x < w; x++)
+                {
+                    Color32 p = one[y * w + x], q = two[y * w + x];
+                    if (Mathf.Abs(p.a - q.a) > 60 || (p.a > 100 && Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b) > 90)) count++;
+                }
+            return count;
+        }
+
+        [Test]
+        public void HerFeetTakeTurnsWhileSheSneaksChargesAndWearsTheCape()
+        {
+            Sprite left = CharacterArt.Load("sow-walk-1", 51f, 16f), right = CharacterArt.Load("sow-walk-2", 51f, 16f);
+            var sneak = CharacterArt.Load("sow-sneak", 51f, 16f);
+            Assert.Greater(Different(CharacterArt.WithLegs(sneak, left, CharacterArt.SowLegLine), CharacterArt.WithLegs(sneak, right, CharacterArt.SowLegLine), 0f, 0.23f), 300, "sneaking");
+
+            var leap = CharacterArt.Load("sow-charge", 51f, 16f);
+            var gathered = CharacterArt.WithLegs(leap, right, CharacterArt.ChargeLegLine);
+            Assert.Greater(Different(leap, gathered, 0f, 0.23f), 300, "charging");
+            Assert.AreEqual(0, Different(leap, gathered, 0.35f, 1f), "her face stays");
+
+            foreach (var name in new[] { "sow-super", "sow-super-up", "sow-super-down" })
+            {
+                var caped = CharacterArt.Load(name, 51f, 16f);
+                Sprite one = CharacterArt.CapedLegs(caped, left), two = CharacterArt.CapedLegs(caped, right);
+                Assert.IsNotNull(one, name);
+                Assert.IsNotNull(two, name);
+                Assert.AreEqual(caped.bounds.size, one.bounds.size);
+                Assert.AreEqual(caped.bounds.center, one.bounds.center, "she stays in place");
+                Assert.Greater(Different(one, two, 0f, 0.2f), 200, name);
+                Assert.AreEqual(0, Different(caped, one, 0.2f, 1f), "her face and cape stay");
+            }
+        }
+
+        [Test]
+        public void AFreedPigWalksInHerCoatAndHerMarkingsStayPut()
+        {
+            var steps = new[] { Resources.Load<Texture2D>("Characters/sow-walk-1-large"), Resources.Load<Texture2D>("Characters/sow-walk-2-large") };
+            var book = ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                // One of each kind of coat is enough: spots, patches, streaks, a band, a plain one.
+                foreach (var pig in book.quests.GroupBy(q => q.pattern).Select(g => g.First()))
+                {
+                    var standing = CharacterArt.Recoat(PigCoats.Drawing, pig, PigLayout.Standing, pig.id, true);
+                    var walk = CoatArt.Walk(PigCoats.Drawing, steps, 0.26f, pig, PigLayout.Standing, pig.id, true);
+                    Assert.IsNotNull(walk, pig.pigName);
+                    var still = standing.GetPixels32();
+                    var left = walk[0].GetPixels32();
+                    var right = walk[1].GetPixels32();
+                    int w = standing.width, legs = 0, moved = 0;
+                    for (int i = 0; i < still.Length; i++)
+                    {
+                        bool above = i / w >= standing.height * 0.27f;
+                        int d = Mathf.Abs(left[i].a - right[i].a) + Mathf.Abs(left[i].r - right[i].r) + Mathf.Abs(left[i].g - right[i].g) + Mathf.Abs(left[i].b - right[i].b);
+                        if (!above && d > 90) legs++;
+                        if (above && (d > 0 || Mathf.Abs(left[i].r - still[i].r) > 0)) moved++;
+                    }
+                    Assert.AreEqual(0, moved, pig.pigName + "'s face, body and markings stay as they are");
+                    Assert.Greater(legs, 1000, pig.pigName + "'s feet take turns");
+                    foreach (var texture in walk) Object.DestroyImmediate(texture);
+                    Object.DestroyImmediate(standing);
+                }
+            }
+            finally { Object.DestroyImmediate(book); }
         }
 
         [Test]

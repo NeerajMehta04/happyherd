@@ -133,6 +133,7 @@ namespace HappyHerd
         static readonly Dictionary<string, Quest> byName = new Dictionary<string, Quest>();
         static readonly Dictionary<string, Sprite> pictures = new Dictionary<string, Sprite>();
         static readonly Dictionary<string, Texture2D> painted = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Texture2D[]> walks = new Dictionary<string, Texture2D[]>();
         static readonly Quest Unknown = new Quest { coat = Painter.Hex("#FFF2D8"), marks = Color.white, size = 1f };
 
         public static void Use(QuestBook book)
@@ -140,6 +141,7 @@ namespace HappyHerd
             byName.Clear();
             pictures.Clear();
             painted.Clear();
+            walks.Clear();
             if (book == null) return;
             foreach (var quest in book.quests)
                 if (!string.IsNullOrEmpty(quest.pigName)) byName[quest.pigName] = quest;
@@ -176,6 +178,44 @@ namespace HappyHerd
             pictures[key] = sprite;
             return sprite;
         }
+
+        /// <summary>
+        /// Her two walking pictures in her breed's coat, sized like <see cref="Standing"/>: the same pig with her legs
+        /// stepping. Null without the pictures. Painted when first asked for: only pigs on the field walk.
+        /// </summary>
+        public static Sprite[] Walking(string name, float height, float feet)
+        {
+            var quest = Of(name);
+            string id = quest.id ?? "";
+            if (!walks.TryGetValue(id, out var steps))
+                walks[id] = steps = CoatArt.Walk(Drawing, Steps(), WalkLine, quest, PigLayout.Standing, quest.id);
+            if (steps == null) return null;
+            height *= quest.size > 0f ? quest.size : 1f;
+            return new[] { CharacterArt.Sized(steps[0], height, feet), CharacterArt.Sized(steps[1], height, feet) };
+        }
+
+        /// <summary>
+        /// Paints her standing and walking a little each frame, while her visitor is on the field, so nothing stops for
+        /// it when she is freed. Whatever is asked for sooner is painted at once instead.
+        /// </summary>
+        public static System.Collections.IEnumerator PaintAhead(string name)
+        {
+            var quest = Of(name);
+            string id = quest.id ?? "";
+            if (walks.ContainsKey(id)) return Nothing();
+            return CoatArt.WalkSlowly(Drawing, Steps(), WalkLine, quest, PigLayout.Standing, quest.id, false, (standing, steps) =>
+            {
+                if (!painted.ContainsKey(id)) painted[id] = standing();
+                if (!walks.ContainsKey(id)) walks[id] = steps;
+            });
+        }
+
+        static System.Collections.IEnumerator Nothing() { yield break; }
+
+        static Texture2D[] Steps() => new[] { Resources.Load<Texture2D>("Characters/sow-walk-1-large"), Resources.Load<Texture2D>("Characters/sow-walk-2-large") };
+
+        /// <summary>Above this share of the height the walking pictures are the standing one.</summary>
+        const float WalkLine = 0.26f;
     }
 
     /// <summary>
