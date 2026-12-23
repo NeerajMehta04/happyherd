@@ -26,6 +26,9 @@ namespace HappyHerd
                 QuestAction.Spin => "Wiggle all 4 ways",
                 QuestAction.Alive => "Just be alive",
                 QuestAction.Getaway => "Push 3 bales off",
+                QuestAction.LeadCamera => "Lead them to 3 crates",
+                QuestAction.OinkOnCue => "Oink when it turns gold!",
+                QuestAction.Fetch => "Bring back 3 papers",
                 _ => quest.hint,
             };
         }
@@ -153,6 +156,9 @@ namespace HappyHerd
                     });
                     p.Circle(0, 0, 2f, ink);
                     break;
+                case QuestAction.LeadCamera: QuestGameArt.DrawCamera(p); break;
+                case QuestAction.OinkOnCue: QuestGameArt.DrawCue(p); break;
+                case QuestAction.Fetch: QuestGameArt.DrawPaper(p, 1.1f); break;
                 case QuestAction.EatNear:
                     p.Outlined(ink, 1.4f, () => p.Circle(0, 1, 8, red));
                     p.Line(0, -6, 2, -10, 2f, ink);

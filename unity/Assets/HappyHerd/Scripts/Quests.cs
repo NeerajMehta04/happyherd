@@ -46,6 +46,10 @@ namespace HappyHerd
         public float holdTime, surviveTime, age, leavingTime;
         public bool leaving, wasHit, blastUsed;
         public int nextOrb = 1;
+        /// <summary>In a game: how many parts are done, the papers she carries, and the ring's clock and whether its Oink is used.</summary>
+        public int count, carrying;
+        public float cue;
+        public bool cueSpent;
         public readonly HashSet<int> spins = new HashSet<int>();
     }
 
@@ -159,11 +163,13 @@ namespace HappyHerd
             float wait = 15f;
             // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
             if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
+            if (IsGame(quest.action)) wait = config.questGameSeconds;
             wait *= 1f + Perks[PerkKind.Patience];
             Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             // The orbs and the golden food lie round where they will wait.
             position = Visitor.target;
             orbs.Clear();
+            SetUpGame(quest, position);
             if (quest.action == QuestAction.Sequence)
                 for (int i = 0; i < 3; i++)
                 {
@@ -194,6 +200,8 @@ namespace HappyHerd
             QuestAction.Blast => 170f,
             QuestAction.EatNear => 160f,
             QuestAction.Spin => 90f,
+            QuestAction.OinkOnCue => 170f,
+            QuestAction.Fetch => 65f,
             _ => 0f,
         };
 
@@ -256,6 +264,11 @@ namespace HappyHerd
                         if (v.holdTime >= v.quest.seconds) Succeed();
                     }
                     else v.holdTime = Mathf.Max(0f, v.holdTime - dt * 0.5f);
+                    break;
+                case QuestAction.LeadCamera:
+                case QuestAction.OinkOnCue:
+                case QuestAction.Fetch:
+                    UpdateGame(v, dt);
                     break;
                 case QuestAction.SurviveAttack:
                     if (v.wasHit) Succeed();

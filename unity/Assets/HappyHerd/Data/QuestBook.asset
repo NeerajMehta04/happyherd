@@ -64,8 +64,8 @@ MonoBehaviour:
   - id: investigator
     age: 0.6
     label: An investigator
-    hint: Use Oink Blast while they film the cruelty!
-    action: 4
+    hint: 'They follow you: lead their camera to 3 crates, out of the farmer''s sight!'
+    action: 11
     seconds: 0
     minLives: 0
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
@@ -112,8 +112,8 @@ MonoBehaviour:
   - id: journalist
     age: 2.3
     label: A journalist
-    hint: Use Oink Blast near them - make the front page!
-    action: 4
+    hint: Oink just as their camera ring turns gold, 3 times!
+    action: 12
     seconds: 0
     minLives: 0
     bodyColor: {r: 0.9882353, g: 0.827451, b: 0.3019608, a: 1}
@@ -232,9 +232,9 @@ MonoBehaviour:
   - id: whistleblower
     age: 3.2
     label: A whistleblower
-    hint: Survive 15 seconds - they need solid evidence!
-    action: 7
-    seconds: 15
+    hint: Pick up the 3 papers they dropped and bring them back!
+    action: 13
+    seconds: 0
     minLives: 0
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
     cardColor: {r: 0.9843137, g: 0.57254905, b: 0.23529412, a: 1}

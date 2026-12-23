@@ -348,6 +348,17 @@ namespace HappyHerd
         public float questIntroTimeScale = 0.35f;
         [Tooltip("A visitor who asks her to dodge hunters waits for that long plus these spare seconds.")]
         public float surviveSpareSeconds = 10f;
+        [Tooltip("A visitor whose task is a little game (lead the camera, Oink on cue, fetch the papers) waits this long.")]
+        public float questGameSeconds = 25f;
+        [Tooltip("How many crates to film, pictures to make or papers to fetch.")]
+        public int questGameCount = 3;
+        [Tooltip("Lead the camera: how near a crate it must be (px), and how long it films each one.")]
+        public float filmReach = 62f;
+        public float filmSeconds = 1.2f;
+        [Tooltip("Oink on cue: seconds for the ring to close, how long it is gold, and the rest before the next ring.")]
+        public float cueCloseSeconds = 1.5f;
+        public float cueWindow = 0.55f;
+        public float cueRestSeconds = 0.5f;
         [Tooltip("In a visitor's last seconds their ring turns red.")]
         public float questWarnSeconds = 5f;
         [Tooltip("An arrow beside the sow points to the visitor when they are further than this (px).")]

@@ -32,6 +32,8 @@ namespace HappyHerd
 
         /// <summary>Hides the news and words while a Freedom Moment has the screen.</summary>
         public bool Hush { get; set; }
+        /// <summary>A menu is open over the still game: big words on the field wait, so they don't run into the menu's own.</summary>
+        public bool Quiet { get; set; }
 
         /// <summary>Seconds the arrival banner stays after the arrival moment.</summary>
         public const float CueLinger = 2.5f;
@@ -201,7 +203,7 @@ namespace HappyHerd
             message.rectTransform.sizeDelta = new Vector2(width - 20f, newsAt.height - 4f);
             messageBox.rectTransform.anchoredPosition = new Vector2(newsAt.x + (newsAt.width - width) / 2f, -newsAt.y);
             // It drops into place, so the corner of the eye catches it.
-            float t = Mathf.Clamp01(news.Shown / 0.22f);
+            float t = Quiet ? 1f : Mathf.Clamp01(news.Shown / 0.22f);
             messageBox.rectTransform.localScale = new Vector3(1f, 0.4f + 0.6f * Mathf.Sin(t * Mathf.PI * 0.5f), 1f);
         }
 
@@ -216,7 +218,7 @@ namespace HappyHerd
 
         void RefreshTitle(float dt)
         {
-            placeTitle.enabled = !Hush && titleAge < TitleSeconds;
+            placeTitle.enabled = !Hush && !Quiet && titleAge < TitleSeconds;
             if (!placeTitle.enabled) return;
             placeTitle.color = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min(titleAge / 0.25f, (TitleSeconds - titleAge) / 0.6f)));
             titleAge += dt;
@@ -244,6 +246,7 @@ namespace HappyHerd
             RefreshNews(dt);
             RefreshTitle(dt);
             if (Hush) words.Clear();
+            else if (Quiet) words.Hide();
             else words.Tick(dt, sowAt, field.sizeDelta.x / fieldSize);
             age.text = sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0";
             place.text = sim.WhereLine;
@@ -270,14 +273,14 @@ namespace HappyHerd
             bool waiting = visitor != null && !visitor.leaving;
             cardStripe.color = waiting ? visitor.quest.cardColor : UiKit.Dim;
             cardName.text = waiting ? visitor.quest.label.ToUpperInvariant() : "NO VISITOR YET";
-            cardHint.text = waiting ? $"<b>{QuestCues.Verb(visitor.quest)}</b>\n<size=12>{visitor.quest.hint}</size>"
+            cardHint.text = waiting ? $"<b>{QuestCues.Verb(visitor.quest)}{(HerdSim.IsGame(visitor.quest.action) ? $" ({visitor.count}/{sim.QuestGameCount})" : "")}</b>\n<size=12>{visitor.quest.hint}</size>"
                 : "Stay fed and stay safe. Someone may come to see you.";
             cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
             cardTime.color = waiting && visitor.timer <= sim.QuestWarnSeconds ? Painter.Hex("#DC2626") : UiKit.Accent;
 
             // The task, big, beside a visitor who has just arrived.
             float since = waiting && visitor.Arrived ? visitor.intro + (visitor.intro >= sim.QuestIntroSeconds ? visitor.duration - visitor.timer : 0f) : -1f;
-            cue.enabled = !Hush && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
+            cue.enabled = !Hush && !Quiet && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
             if (cue.enabled)
             {
                 cue.text = QuestCues.Verb(visitor.quest);
@@ -320,9 +323,20 @@ namespace HappyHerd
                 blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
                 blast.interactable = ready;
             }
+            // The ring game: her Oinks need no recharge, and the button lights up with the ring.
+            if (sim.CueAsks)
+            {
+                blastHint.text = "OINK ON GOLD!";
+                blastHint.color = UiKit.Accent;
+                UiKit.SetBar(blastBar, sim.CueClosed);
+                blastBar.color = Painter.Hex(sim.CueGold ? "#F5B301" : "#B9A7E8");
+                blast.interactable = true;
+            }
             // An Oink task and she is close enough: the Oink button calls for a press.
             bool callOink = waiting && visitor.quest.action == QuestAction.Blast && sim.InReach && blast.interactable;
             blast.transform.localScale = Vector3.one * (callOink ? 1f + 0.09f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f);
+            // The ring is gold: so is the button.
+            blast.targetGraphic.color = sim.CueAsks && sim.CueGold ? Painter.Hex("#F5B301") : UiKit.Accent;
 
             // Each taken baby's stage on the way to market, under its timer.
             while (babyLabels.Count < sim.TakenBabies.Count)

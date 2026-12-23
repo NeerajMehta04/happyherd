@@ -134,6 +134,22 @@ namespace HappyHerd
         }
 
         /// <summary>
+        /// Whether a round body can walk straight from <paramref name="a"/> to <paramref name="b"/> without catching on
+        /// a corner. (<see cref="Clear"/> is for looking: a line with no width.)
+        /// </summary>
+        public bool ClearToWalk(Vector2 a, Vector2 b, float radius)
+        {
+            if (empty) return true;
+            int samples = Mathf.CeilToInt(Vector2.Distance(a, b) / (cell / 10f));
+            for (int i = 1; i < samples; i++)
+                if (!Fits(Vector2.Lerp(a, b, i / (float)samples), radius)) return false;
+            return true;
+        }
+
+        /// <summary>A hair under the walkers' body radius (10), so brushing along a wall is not taken for a blocked way.</summary>
+        const float WalkRadius = 9.98f;
+
+        /// <summary>
         /// The way to walk from <paramref name="from"/> to reach <paramref name="target"/>: straight when
         /// nothing is in the way, otherwise round the walls along the shortest path of squares.
         /// </summary>
@@ -141,7 +157,7 @@ namespace HappyHerd
         {
             var straight = target - from;
             straight = straight.sqrMagnitude > 0f ? straight.normalized : Vector2.zero;
-            if (empty || Clear(from, target)) return straight;
+            if (empty || (Clear(from, target) && ClearToWalk(from, target, WalkRadius))) return straight;
             Flow(SquareOf(target));
             var here = SquareOf(from);
             if (!Inside(here) || distance[Index(here)] < 0) return straight;

@@ -99,7 +99,7 @@ namespace HappyHerd.Tests
         [Test]
         public void EscapeCarriesOnFromThePauseMenu()
         {
-            screens.ShowPause();
+            screens.ShowPause(false);
             Assert.IsTrue(screens.InMenu);
             foreach (var name in new[] { "Resume", "How to Play", "The Movement", "Settings", "Back to Title" }) Assert.IsNotNull(Find(name), name);
             ButtonsFit();
@@ -157,6 +157,49 @@ namespace HappyHerd.Tests
             Assert.AreEqual(Difficulty.Easy, HappyHerdGame.LoadDifficulty(Difficulty.Medium, Key));
             PlayerPrefs.SetInt(Key, 99);
             Assert.AreEqual(Difficulty.Hard, HappyHerdGame.LoadDifficulty(Difficulty.Medium, Key));
+        }
+
+        RectTransform OpenPage() => root.GetComponentsInChildren<RectTransform>().Single(r => r.name == "Page");
+        Color Behind() => OpenPage().parent.GetComponent<Image>().color;
+        bool OnACard() => OpenPage().GetChild(0).name == "Box";
+
+        [Test]
+        public void TheGameStaysInSightBehindThePauseMenu()
+        {
+            screens.ShowPause(false);
+            Assert.LessOrEqual(Behind().a, 0.6f, "she and what is near can still be seen");
+            Assert.IsFalse(OnACard(), "only the buttons cover the field");
+            Click("Settings");
+            Assert.LessOrEqual(Behind().a, 0.6f);
+            Assert.IsTrue(OnACard(), "words to read have a card under them");
+            Click("Back");
+            Assert.IsFalse(OnACard());
+
+            screens.ShowTitle();
+            Click("Settings");
+            Assert.Greater(Behind().a, 0.9f, "from the title there is no game to show");
+        }
+
+        [TestCase(1080, 2340)]
+        [TestCase(1920, 1080)]
+        [TestCase(765, 753)]
+        public void ThePauseButtonsLeaveHerSideOfTheFieldAndTheMiddleFree(float width, float height)
+        {
+            var layout = ScreenLayout.For(width, height);
+            screens.Apply(layout);
+            foreach (bool onLeft in new[] { false, true })
+            {
+                screens.ShowPause(onLeft);
+                var page = OpenPage();
+                foreach (var button in page.GetComponentsInChildren<Button>())
+                {
+                    var r = (RectTransform)button.transform;
+                    var at = new Rect(page.anchoredPosition.x + r.anchoredPosition.x, -page.anchoredPosition.y - r.anchoredPosition.y, r.sizeDelta.x, r.sizeDelta.y);
+                    Assert.IsTrue(at.xMin >= layout.field.xMin && at.xMax <= layout.field.xMax && at.yMin >= layout.field.yMin && at.yMax <= layout.field.yMax, at.ToString());
+                    if (onLeft) Assert.Less(at.xMax, layout.field.center.x - 20f);
+                    else Assert.Greater(at.xMin, layout.field.center.x + 20f);
+                }
+            }
         }
     }
 }

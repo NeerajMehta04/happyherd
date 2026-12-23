@@ -244,7 +244,9 @@ namespace HappyHerd
 
             // Far away (or out of sight in the dark): a small arrow beside her points the way.
             float far = config != null ? config.pointerDistance : 140f;
-            var toVisitor = waiting ? v.position - sow : Vector2.zero;
+            // In a game it points to the next crate or paper.
+            var toVisitor = waiting ? sim.NextGoal.Value - sow : Vector2.zero;
+            if (waiting && v.Arrived && v.quest.action == QuestAction.LeadCamera) far = 70f;
             pointerRenderer.enabled = waiting && toVisitor.magnitude > far;
             if (pointerRenderer.enabled)
             {

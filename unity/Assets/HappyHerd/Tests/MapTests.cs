@@ -152,5 +152,24 @@ namespace HappyHerd.Tests
             Assert.AreEqual("Farm", sim.Place.name);
             Assert.IsTrue(sim.Map.empty, "the Farm is an open field");
         }
+
+        [TestCase(0)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void NoOneCatchesOnACornerOnTheirWay(int place)
+        {
+            // Bodies are wider than a line of sight: a way that only just misses a corner must be walked round.
+            var map = new MapGrid(config.places[place].map, config.fieldSize);
+            var random = new System.Random(7);
+            System.Func<float> next = () => (float)random.NextDouble();
+            const float body = 10f, step = 3f;
+            for (int i = 0; i < 300; i++)
+            {
+                Vector2 from = map.RandomPoint(next, 40f, 440f, body), to = map.RandomPoint(next, 40f, 440f, body), at = from;
+                if (map.Steps(from, to) < 0) continue;
+                for (int s = 0; s < 500 && (at - to).magnitude > 12f; s++) at = map.Slide(at, at + map.Toward(at, to) * step, body);
+                Assert.LessOrEqual((at - to).magnitude, 12f, $"from {from} to {to}, stopped at {at}");
+            }
+        }
     }
 }

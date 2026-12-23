@@ -241,6 +241,7 @@ namespace HappyHerd
                 else Visitor.position = Visitor.target = Map.NearestOpen(Visitor.position, Body);
             }
             foreach (var orb in orbs) orb.position = Inside(orb.position, 12f);
+            MoveMarks();
             // A moment to look around before anyone new turns up.
             farmerTimer = Mathf.Max(farmerTimer, config.arrivalCalmSeconds);
             butcherTimer = Mathf.Max(butcherTimer, config.arrivalCalmSeconds);

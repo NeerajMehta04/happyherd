@@ -110,6 +110,8 @@ namespace HappyHerd
             foreach (var butcher in sim.Butchers) Glow(butcher.position, 34f, 0.7f);
             if (sim.Visitor != null) Glow(sim.Visitor.position, 62f, 1f);
             foreach (var orb in sim.Orbs) Glow(orb.position, 34f, 0.9f);
+            if (sim.Visitor != null && !sim.Visitor.leaving && sim.Visitor.quest.action == QuestAction.Fetch)
+                foreach (var mark in sim.Marks) if (!mark.done) Glow(mark.position, 34f, 0.9f);
             foreach (var friend in sim.Friends) Glow(friend.position, 42f, 0.9f);
             foreach (var food in sim.Foods)
                 if (food.type == FoodType.Golden) Glow(food.position, 30f, 0.9f);

@@ -29,6 +29,7 @@ namespace HappyHerd
         Screen_ current;
         bool portrait;
         Vector2 size;
+        Rect field;
         // What the current screen shows, so it can be rebuilt if the window changes shape.
         Action<RectTransform> content;
 
@@ -45,6 +46,7 @@ namespace HappyHerd
             bool changed = portrait != layout.portrait || (size - layout.size).sqrMagnitude > 1f;
             portrait = layout.portrait;
             size = layout.size;
+            field = layout.field;
             if (changed && Open) Build();
         }
 
@@ -53,8 +55,15 @@ namespace HappyHerd
             current = Screen_.None;
             content = null;
             back = null;
-            if (group != null) Destroy(group.gameObject);
+            if (group != null) Remove(group.gameObject);
             group = null;
+        }
+
+        /// <summary>Unity only allows removing at once outside a running game (in the tests).</summary>
+        static void Remove(GameObject old)
+        {
+            if (Application.isPlaying) Destroy(old);
+            else DestroyImmediate(old);
         }
 
         void Update()
@@ -64,12 +73,14 @@ namespace HappyHerd
 
         void Show(Screen_ screen, Action<RectTransform> build, Action goBack = null)
         {
+            // From one pause page to the next the shade stays as it is, without a flash of the bright game.
+            bool shaded = group != null && current == Screen_.Menu && overGame && screen == Screen_.Menu;
             Hide();
             current = screen;
             back = goBack;
             content = build;
             Build();
-            group.alpha = screen == Screen_.Title ? 1f : 0f;   // the title is there at once: no glimpse of the game first
+            group.alpha = screen == Screen_.Title || shaded ? 1f : 0f;   // the title is there at once: no glimpse of the game first
         }
 
         void Build()
@@ -78,9 +89,10 @@ namespace HappyHerd
             if (group != null)
             {
                 alpha = group.alpha;
-                Destroy(group.gameObject);
+                Remove(group.gameObject);
             }
-            var shade = Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
+            bool dusk = current == Screen_.Menu && overGame;
+            var shade = dusk ? PauseShade : Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
                 : current == Screen_.Nirvana ? "#E4F1D6"
                 : current == Screen_.TrueEnd ? "#DDF0CE"
                 : "#F4E6CC", current == Screen_.Title ? 1f : 0.97f);
@@ -91,7 +103,13 @@ namespace HappyHerd
 
             if (current == Screen_.Title) MeadowBehind(back.transform, size);
             var area = current == Screen_.Journal ? new Vector2(portrait ? 520 : 1000, portrait ? 920 : 540) : new Vector2(500, 500);
-            page = UiKit.Node("Page", back.transform, (size.x - area.x) / 2f, (size.y - area.y) / 2f, area.x, area.y);
+            var corner = (size - area) / 2f;
+            // The pause buttons stand at one side of the field, so she and the middle stay in sight.
+            if (dusk && bare && field.width > 0f)
+                corner = field.center - area / 2f + new Vector2((besideLeft ? -1f : 1f) * (field.width / 2f - PauseWidth / 2f - 14f), 0f);
+            page = UiKit.Node("Page", back.transform, corner.x, corner.y, area.x, area.y);
+            // The buttons of the pause menu float over the game; pages to read get a card under them.
+            if (dusk && !bare) UiKit.Box(page, -8, -14, area.x + 16, area.y + 28, UiKit.Paper);
             content(page);
         }
 

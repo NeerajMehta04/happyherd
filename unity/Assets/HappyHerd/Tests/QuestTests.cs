@@ -237,14 +237,6 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void BlastNearTheJournalist()
-        {
-            Visit("journalist", 100);
-            sim.Blast();
-            Assert.IsTrue(Done("journalist"));
-        }
-
-        [Test]
         public void OrbsMustBeTakenInOrder()
         {
             Visit("scientist", 0);
@@ -263,12 +255,12 @@ namespace HappyHerd.Tests
         [Test]
         public void SurviveTimerResetsWhenStruck()
         {
-            var visitor = Visit("whistleblower", 150);
+            var visitor = Visit("lawyer", 150);
             Run(10f);
             sim.AddButcher(sim.PlayerPosition);
             Run(0.1f);
             Assert.Less(visitor.surviveTime, 0.2f);
-            Assert.IsFalse(Done("whistleblower"));
+            Assert.IsFalse(Done("lawyer"));
         }
 
         [Test]

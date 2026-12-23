@@ -23,6 +23,15 @@ namespace HappyHerd
     public partial class Screens
     {
         MenuActions menu;
+        /// <summary>A light dusk over the paused game: dark enough to read the menu, clear enough to see her and what is near.</summary>
+        public static readonly Color PauseShade = Painter.Hex("#24140E", 0.36f);
+        /// <summary>The menu was opened from a life in play, so the game stays in sight behind it.</summary>
+        bool overGame;
+        /// <summary>Only buttons on this page: no card behind them.</summary>
+        bool bare;
+        /// <summary>Which side of the field the pause buttons stand on.</summary>
+        bool besideLeft;
+        const float PauseWidth = 200f;
         /// <summary>Where Back (or Escape) goes from the page that is open; null where there is no way back.</summary>
         Action back;
 
@@ -45,6 +54,7 @@ namespace HappyHerd
 
         public void ShowTitle()
         {
+            overGame = bare = false;
             Show(Screen_.Title, page =>
             {
                 var progress = menu.progress();
@@ -77,18 +87,35 @@ namespace HappyHerd
             });
         }
 
-        public void ShowPause()
+        /// <summary>Only the buttons cover the field: the rest of the game stays in sight, still, under a light shade.</summary>
+        /// <param name="onLeft">Put them at the left side of the field: she is on the right.</param>
+        public void ShowPause(bool onLeft)
         {
+            besideLeft = onLeft;
+            ShowPause();
+        }
+
+        void ShowPause()
+        {
+            overGame = bare = true;
             Show(Screen_.Menu, page =>
             {
-                Title(page, 40, "Paused", 38, UiKit.Accent);
-                UiKit.Button(page, 130, 116, 240, 54, "Resume", UiKit.Accent, UiKit.OnAccent, menu.play, 22);
-                MenuButton(page, 130, 186, 240, "How to Play", () => ShowHowToPlay(ShowPause));
-                MenuButton(page, 130, 240, 240, "The Movement", () => ShowJournal(menu.progress(), menu.quests(), ShowPause));
-                MenuButton(page, 130, 294, 240, "Settings", () => ShowSettings(ShowPause));
-                MenuButton(page, 130, 348, 240, "Back to Title", menu.toTitle);
-                Body(page, 404, 22, "Her life waits for you here.", 13, UiKit.Dim);
+                OnShade(UiKit.Label(page, 0, 88, page.sizeDelta.x, 54, "Paused", 40, UiKit.Panel, TextAnchor.MiddleCenter, true));
+                UiKit.Button(page, 150, 150, PauseWidth, 48, "Resume", UiKit.Accent, UiKit.OnAccent, menu.play, 20);
+                MenuButton(page, 150, 206, PauseWidth, "How to Play", () => ShowHowToPlay(ShowPause));
+                MenuButton(page, 150, 254, PauseWidth, "The Movement", () => ShowJournal(menu.progress(), menu.quests(), ShowPause));
+                MenuButton(page, 150, 302, PauseWidth, "Settings", () => ShowSettings(ShowPause));
+                MenuButton(page, 150, 350, PauseWidth, "Back to Title", menu.toTitle);
+                OnShade(UiKit.Label(page, 145, 400, PauseWidth + 10, 24, "Her life waits for you here.", 14, UiKit.Panel, TextAnchor.MiddleCenter, true));
             }, () => menu.play());
+        }
+
+        /// <summary>A dark edge round pale words that lie straight on the game.</summary>
+        static void OnShade(Text words)
+        {
+            var edge = words.gameObject.AddComponent<Outline>();
+            edge.effectColor = Painter.Hex("#4A2A20");
+            edge.effectDistance = new Vector2(1.5f, 1.5f);
         }
 
         /// <summary>Three cards, a picture on each: move, Oink and the visitors.</summary>
@@ -96,6 +123,7 @@ namespace HappyHerd
         /// <param name="button">What its button says.</param>
         public void ShowHowToPlay(Action leave, string button = "Back")
         {
+            bare = false;
             Show(Screen_.Menu, page =>
             {
                 Title(page, 0, "How to Play", 32, UiKit.Accent);
@@ -140,6 +168,7 @@ namespace HappyHerd
 
         public void ShowSettings(Action leave)
         {
+            bare = false;
             bool confirming = false;
             Show(Screen_.Menu, page =>
             {

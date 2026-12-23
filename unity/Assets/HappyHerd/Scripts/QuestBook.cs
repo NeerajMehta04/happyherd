@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What a visitor asks for. Getaway is done on the road: bales pushed off while the filmmaker films.</summary>
-    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway }
+    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch }
 
     [Serializable]
     public class Quest
@@ -66,6 +66,17 @@ namespace HappyHerd
             foreach (var quest in quests) Breeds.Apply(quest, overwrite);
         }
 
+        /// <summary>Gives every visitor their default task and hint, for a quest book saved before the tasks changed.</summary>
+        public void ApplyDefaultTasks()
+        {
+            var story = Story();
+            foreach (var quest in quests)
+            {
+                var now = story.Find(q => q.id == quest.id);
+                if (now != null) (quest.action, quest.hint, quest.seconds) = (now.action, now.hint, now.seconds);
+            }
+        }
+
         /// <summary>Gives every visitor their default thank-you line, for a quest book saved before lines existed.</summary>
         public void ApplyDefaultLines(bool overwrite = false)
         {
@@ -107,11 +118,11 @@ namespace HappyHerd
                 "#60A5FA", "#60A5FA", "Bella", "A child's bond began a lifetime of advocacy"),
             Q("photographer", 5.5f, "A photographer", "Eat food while nearby!", QuestAction.EatNear, 0,
                 "#F472B6", "#F472B6", "Nina", "A viral photo reached millions of hearts"),
-            Q("investigator", 0.6f, "An investigator", "Use Oink Blast while they film the cruelty!", QuestAction.Blast, 0,
+            Q("investigator", 0.6f, "An investigator", "They follow you: lead their camera to 3 crates, out of the farmer's sight!", QuestAction.LeadCamera, 0,
                 Cream, "#F87171", "Maya", "Undercover footage from a farrowing crate changed everything"),
             Q("scientist", 16.3f, "A scientist", "Collect the 3 glowing orbs in order!", QuestAction.Sequence, 0,
                 "#A78BFA", "#A78BFA", "Jane", "A cognition paper changed how science saw pigs"),
-            Q("journalist", 2.3f, "A journalist", "Use Oink Blast near them - make the front page!", QuestAction.Blast, 0,
+            Q("journalist", 2.3f, "A journalist", "Oink just as their camera ring turns gold, 3 times!", QuestAction.OinkOnCue, 0,
                 "#FCD34D", "#FCD34D", "Rosie", "Hidden-camera footage exposed factory conditions"),
             Q("kind-vet", 1.4f, "A caring vet", "Walk close and stay near them for 4 seconds!", QuestAction.Approach, 4,
                 Cream, "#34D399", "Hazel", "A vet's refusal to dock tails sparked an industry debate"),
@@ -121,7 +132,7 @@ namespace HappyHerd
                 Cream, "#C084FC", "Ruby", "A documentary seen by 50 million revealed pigs feel grief"),
             Q("tech-founder", 9.2f, "A tech founder", "Get hit by a hunter while they watch!", QuestAction.SurviveAttack, 0,
                 "#67E8F9", "#67E8F9", "Tina", "Lab-grown meat startup launched after witnessing survival"),
-            Q("whistleblower", 3.2f, "A whistleblower", "Survive 15 seconds - they need solid evidence!", QuestAction.Survive, 15,
+            Q("whistleblower", 3.2f, "A whistleblower", "Pick up the 3 papers they dropped and bring them back!", QuestAction.Fetch, 0,
                 Cream, "#FB923C", "Clara", "A whistleblower's testimony led to the first criminal farm case"),
             Q("schoolteacher", 7.2f, "A school teacher", "Press all 4 direction keys while nearby - perform!", QuestAction.Spin, 0,
                 Cream, "#60A5FA", "Lola", "A generation grew up learning pigs score higher than dogs in IQ tests"),

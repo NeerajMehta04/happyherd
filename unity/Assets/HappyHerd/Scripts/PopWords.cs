@@ -72,6 +72,12 @@ namespace HappyHerd
             foreach (var word in words) { word.age = word.life; word.label.enabled = false; }
         }
 
+        /// <summary>Out of sight while a menu is open; the next <see cref="Tick"/> carries on with them.</summary>
+        public void Hide()
+        {
+            foreach (var word in words) word.label.enabled = false;
+        }
+
         /// <param name="scale">Interface units per field pixel.</param>
         public void Tick(float dt, Vector2 sow, float scale)
         {

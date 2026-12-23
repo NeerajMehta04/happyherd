@@ -298,6 +298,7 @@ namespace HappyHerd
             away = away.sqrMagnitude > 0f ? away.normalized : Vector2.right;
             farmer.fleeVelocity = away * 95f + new Vector2(Next() - 0.5f, Next() - 0.5f) * 25f;
             BabyGrabbed?.Invoke();
+            DropPapers();
             CloseCrate();
         }
 
@@ -417,7 +418,9 @@ namespace HappyHerd
                 if (used) Blasted?.Invoke();
                 return used;
             }
-            if (BlastCooldown > 0f || Phase != Phase.Playing) return false;
+            if (Phase != Phase.Playing) return false;
+            if (CueAsks) return OinkOnCue();
+            if (BlastCooldown > 0f) return false;
             if (CrateStage == CrateStage.Nursing)
             {
                 Shout("Locked while she nurses");

@@ -66,6 +66,7 @@ namespace HappyHerd
         ScreenLayout layout;
         bool lifeOver, pressOnUi;
         QuestViews questViews;
+        QuestGameViews questGameViews;
         CrateSowViews crateSows;
         FreedomMoment moment;
         Sprite golden, goldenGlow;
@@ -161,6 +162,9 @@ namespace HappyHerd
             questViews = new GameObject("Quests").AddComponent<QuestViews>();
             questViews.transform.SetParent(transform, false);
             questViews.Init(config.fieldSize, config);
+            questGameViews = new GameObject("Quest Games").AddComponent<QuestGameViews>();
+            questGameViews.transform.SetParent(transform, false);
+            questGameViews.Init(config.fieldSize);
             crateSows = new GameObject("Crated Sows").AddComponent<CrateSowViews>();
             crateSows.transform.SetParent(transform, false);
             crateSows.Init(config.fieldSize);
@@ -258,6 +262,7 @@ namespace HappyHerd
             hunterViews.Clear();
             forestViews.Clear();
             questViews.Clear();
+            questGameViews.Clear();
             crateSows.Clear();
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
             sim.PigFreed += pig =>
@@ -290,6 +295,12 @@ namespace HappyHerd
                 voice.Play(Call.Joy);
                 effects.Burst(visitor.position, Painter.Hex("#34D399"), 20);
                 effects.Burst(visitor.position, Painter.Hex("#FFD166"), 12, Shape.Sparkle);
+            };
+            sim.QuestStep += (at, count) =>
+            {
+                pleased = 0.8f;
+                effects.Burst(at, Color.white, 12, Shape.Sparkle);   // a camera's flash, or the papers in safe hands
+                effects.Burst(at, Painter.Hex("#FFD166"), 8);
             };
             sim.OrbCollected += orb => effects.Burst(orb.position,
                 Painter.Hex(orb.step == 1 ? "#FFD166" : orb.step == 2 ? "#34D399" : "#A78BFA"), 8, Shape.Sparkle);
@@ -515,9 +526,11 @@ namespace HappyHerd
             terrainViews.SetSnow(seasonView.Snow);
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
+            questGameViews.Sync(sim);
             getawayView.Sync(sim, paused ? 0f : dt);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Hush = moment.Active;
+            hud.Quiet = paused || screens.InMenu;
             hud.Refresh(sim, questBook.quests.Count - progress.freedPigs.Count, config.fieldSize,
                 sim.Getaway != null ? getawayView.SowAt(sim.Getaway) : sim.PlayerPosition,
                 paused || screens.InMenu ? 0f : dt);
@@ -564,7 +577,8 @@ namespace HappyHerd
         {
             if (sim.Phase != Phase.Playing || moment.Active || screens.Open) return;
             paused = true;
-            screens.ShowPause();
+            float sowX = sim.Getaway != null ? getawayView.SowAt(sim.Getaway).x : sim.PlayerPosition.x;
+            screens.ShowPause(onLeft: sowX > config.fieldSize / 2f);
         }
 
         void EndOfLife()
