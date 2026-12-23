@@ -36,6 +36,8 @@ namespace HappyHerd
         float snow;
         /// <summary>How snowy it is, 0 to 1: it fades in when winter comes and out again after.</summary>
         public float Snow => snow;
+        /// <summary>A life that begins in winter begins on a snowy field.</summary>
+        public void Snap(Season season) => snow = season == Season.Winter ? 1f : 0f;
         float fieldSize;
         System.Random random = new System.Random(3);
 

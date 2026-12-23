@@ -150,6 +150,11 @@ namespace HappyHerd
             return $"{names[0]}, {names[1]}, {names[2]} and {names.Count - 3} more live here with her.";
         }
 
+        /// <summary>The first news of a life: born on the Farm, or already some way along the road.</summary>
+        public static string Beginning(GameConfig config, int place) =>
+            config.Place(place).startAge <= 0f ? $"Born {In(config.Place(place))}. Live {Years(config.lifespanYears)} years to reach the {End}!"
+            : $"{Years(config.Place(place).startAge)} years old, {In(config.Place(place))}. The {End} is at {Years(config.lifespanYears)}!";
+
         /// <summary>"Shed · 2 years to the Farm": the line under her age.</summary>
         public static string Where(GameConfig config, int place, float age)
         {
@@ -242,6 +247,7 @@ namespace HappyHerd
             CameBack = false;
             if (wasInside) BackOutside();
             WelcomeFilmedFriend();
+            Greet();
         }
 
         /// <summary>
@@ -252,6 +258,7 @@ namespace HappyHerd
         {
             PlaceIndex = place;
             Progress.furthestPlace = Mathf.Max(Progress.furthestPlace, place);
+            if (!Place.captive) Progress.startPlace = place;
             farmers.Clear();
             butchers.Clear();
             Hay = null;

@@ -247,6 +247,11 @@ namespace HappyHerd
             banner.localScale = Vector3.one * 0.6f;
         }
 
+        /// <summary>She has been in the Shed. Before that a pig is a new friend on the card, not one set free.</summary>
+        public bool KnowsShed { get; set; } = true;
+
+        public static string Heading(string name, bool knowsShed) => knowsShed ? $"{name} is free!" : $"{name} joins you!";
+
         void BuildCard()
         {
             float side = cardSide = hud.Field.sizeDelta.x;
@@ -267,7 +272,7 @@ namespace HappyHerd
                 image.raycastTarget = false;
             }
             float x = 120f, tw = w - x - 14f;
-            UiKit.Label(card, x, 20, tw - 40f, 30, $"{pig.name} is free!", 24, UiKit.Accent, TextAnchor.MiddleLeft, true);
+            UiKit.Label(card, x, 20, tw - 40f, 30, Heading(pig.name, KnowsShed), 24, UiKit.Accent, TextAnchor.MiddleLeft, true);
             if (!string.IsNullOrEmpty(Quest.breed)) UiKit.Label(card, x, 50, tw, 18, Quest.breed, 13, UiKit.Dim, TextAnchor.MiddleLeft, true);
             UiKit.Label(card, x, 70, tw, 42, pig.story, 13, UiKit.Ink, TextAnchor.UpperLeft);
             if (!string.IsNullOrEmpty(gift))
@@ -284,7 +289,7 @@ namespace HappyHerd
                     free ? herd[i] : new Color(0.48f, 0.35f, 0.28f, 0.45f), free ? UiKit.Shape.Pill : UiKit.Shape.Fill);
                 if (i == newestIndex) newest = dot;
             }
-            UiKit.Label(card, w - 118, 154, 106, 26, $"{freedCount} of {total} free", 14, UiKit.Ink, TextAnchor.MiddleRight, true);
+            UiKit.Label(card, w - 118, 154, 106, 26, $"{freedCount} of {total} {(KnowsShed ? "free" : "friends")}", 14, UiKit.Ink, TextAnchor.MiddleRight, true);
             // Big enough for a thumb, on the card's corner.
             UiKit.Button(card, w - 38, -10, 48, 48, "\u00D7", UiKit.Accent, UiKit.OnAccent, Close, 30).name = "Close";
         }

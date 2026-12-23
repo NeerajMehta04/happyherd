@@ -102,7 +102,7 @@ namespace HappyHerd.Tests
             Assert.AreEqual(90f * 1.12f, helped.BabyDuration, 0.001f);
             Assert.Greater(helped.TakenBabies[0].timer, 90f);
 
-            var visitor = helped.Visit(book.quests[0], new Vector2(100, 100));
+            var visitor = helped.Visit(book.quests.Find(q => q.id == "sanctuary-founder"), new Vector2(100, 100));
             Assert.AreEqual(15f * 1.05f, visitor.duration, 0.001f);
         }
     }

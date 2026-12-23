@@ -22,7 +22,7 @@ namespace HappyHerd
 
         public static string SeasonName(Season season) => season.ToString();
 
-        static string Welcome(Season season)
+        public static string Welcome(Season season)
         {
             switch (season)
             {
@@ -38,7 +38,7 @@ namespace HappyHerd
             float t = ((Day - 1) + DayTime / config.dayLength) / Mathf.Max(0.01f, config.seasonDays);
             float whole = Mathf.Floor(t);
             SeasonProgress = t - whole;
-            var now = (Season)((int)whole % 4);
+            var now = (Season)(((int)whole + (int)FirstSeason) % 4);
             if (now == Season) return;
             Season = now;
             SeasonChanged?.Invoke(now);

@@ -17,6 +17,7 @@ namespace HappyHerd.Tests
         SoundMode sound;
         Difficulty difficulty;
         readonly List<string> done = new();
+        GameConfig config;
 
         [SetUp]
         public void SetUp()
@@ -24,6 +25,7 @@ namespace HappyHerd.Tests
             book = ScriptableObject.CreateInstance<QuestBook>();
             PigCoats.Use(book);
             progress = new Progress();
+            config = ScriptableObject.CreateInstance<GameConfig>();
             done.Clear();
             sound = SoundMode.Full;
             difficulty = Difficulty.Medium;
@@ -36,6 +38,7 @@ namespace HappyHerd.Tests
                 sound = () => sound, setSound = m => sound = m,
                 difficulty = () => difficulty, setDifficulty = d => difficulty = d,
                 progress = () => progress, quests = () => book.quests,
+                startAt = p => done.Add("start " + p), starts = () => FreshStart.Choices(config, book.quests, progress),
             });
         }
 
@@ -46,6 +49,7 @@ namespace HappyHerd.Tests
             PigCoats.Use(null);
             UnityEngine.Object.DestroyImmediate(root);
             UnityEngine.Object.DestroyImmediate(book);
+            UnityEngine.Object.DestroyImmediate(config);
         }
 
         Button Find(string text) => root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.GetComponentInChildren<Text>().text == text);
@@ -76,12 +80,59 @@ namespace HappyHerd.Tests
         {
             screens.ShowTitle();
             Assert.IsTrue(screens.OnTitle && screens.InMenu);
-            foreach (var name in new[] { "Play", "How to Play", "The Movement", "Settings", "Credits" }) Assert.IsNotNull(Find(name), name);
+            foreach (var name in new[] { "Play", "How to Play", "The Herd", "Settings", "Credits" }) Assert.IsNotNull(Find(name), name);
             ButtonsFit();
             screens.Back();
             Assert.IsEmpty(done, "there is nothing behind the title");
             Click("Play");
             CollectionAssert.AreEqual(new[] { "play" }, done);
+        }
+
+        Button Named(string name) => root.GetComponentsInChildren<Button>().First(b => b.name == name);
+
+        HerdSim Dead(int furthest)
+        {
+            progress.furthestPlace = furthest;
+            var sim = new HerdSim(config, new System.Random(1), book, progress) { HuntersEnabled = false, StartPlace = furthest };
+            sim.Start();
+            config.hungerDrain = 1000f;
+            for (int i = 0; i < 4000 && sim.Phase == Phase.Playing; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.AreEqual(Phase.GameOver, sim.Phase);
+            return sim;
+        }
+
+        [Test]
+        public void AFirstLifeOffersOneButtonToLiveAgain()
+        {
+            screens.ShowLifeEnded(Dead(1), config, book.quests, () => { });
+            ButtonsFit();
+            Assert.AreEqual(2, root.GetComponentsInChildren<Button>().Length, "live again, and the herd");
+            Named("From Farm").onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "start 1" }, done);
+        }
+
+        [Test]
+        public void ALaterLifeGoesOnFromWhereTheLastOneGotToOrAnywhereReached()
+        {
+            var sim = Dead(3);
+            screens.ShowLifeEnded(sim, config, book.quests, () => { });
+            ButtonsFit();
+            Assert.AreEqual(UiKit.Accent, Named("From Forest").targetGraphic.color, "where she died is lit");
+            Assert.AreNotEqual(UiKit.Accent, Named("From Town").targetGraphic.color);
+            Named("From Forest").onClick.Invoke();
+            Named("From Farm").onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "start 3", "start 1" }, done);
+
+            screens.ShowWhereTo(() => done.Add("back"));
+            ButtonsFit();
+            Named("Town").onClick.Invoke();
+            Click("Back");
+            CollectionAssert.AreEqual(new[] { "start 3", "start 1", "start 2", "back" }, done);
+
+            screens.ShowSanctuary(sim, config, () => { });
+            ButtonsFit();
+            Click("Live again");
+            Assert.IsNotNull(Named("Town"));
         }
 
         [Test]
@@ -101,7 +152,7 @@ namespace HappyHerd.Tests
         {
             screens.ShowPause(false);
             Assert.IsTrue(screens.InMenu);
-            foreach (var name in new[] { "Resume", "How to Play", "The Movement", "Settings", "Back to Title" }) Assert.IsNotNull(Find(name), name);
+            foreach (var name in new[] { "Resume", "How to Play", "The Herd", "Settings", "Back to Title" }) Assert.IsNotNull(Find(name), name);
             ButtonsFit();
             screens.Back();
             CollectionAssert.AreEqual(new[] { "play" }, done);

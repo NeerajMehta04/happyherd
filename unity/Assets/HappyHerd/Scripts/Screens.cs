@@ -11,7 +11,7 @@ namespace HappyHerd
     {
         static readonly string[] JournalLines =
         {
-            "The movement has just begun…", "Every life moves the needle…", "Every life moves the needle…",
+            "The herd is just beginning…", "Every life helps another…", "Every life helps another…",
             "The tide is turning…", "The tide is turning…", "The tide is turning…",
             "Half the farm senses something new…", "Half the farm senses something new…",
             "So close to change…", "So close to change…", "So close to change…", "So close to change…",
@@ -150,7 +150,8 @@ namespace HappyHerd
             Body(page, top + 160, 22, Journey.StillWaiting(config, quests, sim.Progress, sim.PlaceIndex), 14, UiKit.Dim);
             Numbers(page, top + 192, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
                 (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
-            UiKit.Button(page, 150, top + 258, 200, 44, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
+            LiveAgain(page, top + 248);
+            UiKit.Button(page, 170, top + 334, 160, 38, "The Herd", UiKit.Panel, UiKit.Ink, openJournal, 16);
         });
 
         /// <summary>The road of one life: how far she got, the best life so far, and the places along it.</summary>
@@ -218,7 +219,9 @@ namespace HappyHerd
             Body(page, 280, 44, $"She lived a full <b>{config.lifespanYears:0} years</b> and reached the {Journey.End}.\nShe is safe here for the rest of her life.", 15, UiKit.Ink);
             Body(page, 326, 40, Journey.LivingHere(names), 13, UiKit.Dim);
             Numbers(page, 368, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"), (names.Count.ToString(), "FRIENDS"));
-            UiKit.Button(page, 150, 436, 200, 44, "The Movement", UiKit.Accent, UiKit.OnAccent, openJournal, 18);
+            // After the end of the road the next life begins where a pig still waits, or where she picks.
+            UiKit.Button(page, 50, 436, 195, 44, "Live again", UiKit.Accent, UiKit.OnAccent, () => ShowWhereTo(() => ShowSanctuary(sim, config, openJournal)), 18);
+            UiKit.Button(page, 255, 436, 195, 44, "The Herd", UiKit.Panel, UiKit.Ink, openJournal, 18);
         });
 
         /// <summary>A name on a small paper tag, so it can be read on the grass.</summary>
@@ -267,7 +270,7 @@ namespace HappyHerd
             {
                 float width = page.sizeDelta.x;
                 int freed = progress.freedPigs.Count;
-                Title(page, 0, "The Movement", 30, UiKit.Accent);
+                Title(page, 0, "The Herd", 30, UiKit.Accent);
                 Body(page, 46, 22, JournalLines[Mathf.Min(freed, 20)], 13, UiKit.Dim);
 
                 float statWidth = (width - 16) / 3f;

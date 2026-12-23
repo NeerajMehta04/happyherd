@@ -46,7 +46,7 @@ namespace HappyHerd.Tests
         public void AVisitorsWaitStartsAfterTheirArrivalMomentWhileTheWorldSlows()
         {
             config.questIntroSeconds = 1.5f;
-            var v = Visit("child-bond", 300);
+            var v = Visit("sanctuary-founder", 300);
             Assert.IsTrue(sim.Introducing, "they have just arrived");
             float age = sim.Age;
             Run(1f);
@@ -60,7 +60,7 @@ namespace HappyHerd.Tests
         [Test]
         public void TheFirstMeetingWaitsNoLongerThanTheNext()
         {
-            Assert.AreEqual(15f, Visit("child-bond", 300).duration, 0.001f);
+            Assert.AreEqual(15f, Visit("sanctuary-founder", 300).duration, 0.001f);
             Assert.AreEqual(15f, Visit("kind-vet", 300).duration, 0.001f, "another stay-close task");
         }
 
@@ -198,12 +198,12 @@ namespace HappyHerd.Tests
         [Test]
         public void StayingCloseFreesThePig()
         {
-            Visit("child-bond", 40);
+            Visit("sanctuary-founder", 40);
             Run(2.8f);
-            Assert.IsFalse(Done("child-bond"));
+            Assert.IsFalse(Done("sanctuary-founder"));
             Run(0.4f);
-            Assert.IsTrue(Done("child-bond"));
-            Assert.AreEqual("Bella", sim.Progress.freedPigs.Single().name);
+            Assert.IsTrue(Done("sanctuary-founder"));
+            Assert.AreEqual("Grace", sim.Progress.freedPigs.Single().name);
             Run(1.4f);
             Assert.IsNull(sim.Visitor);
         }
@@ -211,10 +211,10 @@ namespace HappyHerd.Tests
         [Test]
         public void VisitorLeavesAfterFifteenSeconds()
         {
-            Visit("child-bond", 100);
+            Visit("sanctuary-founder", 100);
             Run(16.5f);
             Assert.IsNull(sim.Visitor);
-            Assert.IsFalse(Done("child-bond"));
+            Assert.IsFalse(Done("sanctuary-founder"));
         }
 
         [Test]

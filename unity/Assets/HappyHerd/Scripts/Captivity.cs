@@ -97,6 +97,7 @@ namespace HappyHerd
             leftOutside.AddRange(friends);
             friends.Clear();
             Arrive(config.CaptivePlace);
+            Progress.seenShed = true;
             insideTime = 0f;
             visitTimer = config.insideFirstVisitSeconds;
             if (SneakedIn)

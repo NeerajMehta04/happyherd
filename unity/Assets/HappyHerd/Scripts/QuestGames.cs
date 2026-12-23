@@ -19,6 +19,7 @@ namespace HappyHerd
     /// <item>LeadCamera: they follow her; she leads their camera to the crates. While a farmer has seen her it stays hidden.</item>
     /// <item>OinkOnCue: a ring closes round them; an Oink while it is gold makes a picture. One Oink to a ring.</item>
     /// <item>Fetch: she picks up their dropped papers and brings them back. A farmer who grabs her makes her drop them.</item>
+    /// <item>Tag: they run from her and she catches them. They dash off after each catch, and tire as she chases.</item>
     /// </list>
     /// Each needs <c>questGameCount</c> of them, and the visitor waits <c>questGameSeconds</c>.
     /// </summary>
@@ -31,7 +32,8 @@ namespace HappyHerd
         public event Action<Vector2, int> QuestStep;
 
         public static bool IsGame(QuestAction action) =>
-            action == QuestAction.LeadCamera || action == QuestAction.OinkOnCue || action == QuestAction.Fetch;
+            action == QuestAction.LeadCamera || action == QuestAction.OinkOnCue || action == QuestAction.Fetch
+            || action == QuestAction.Tag;
 
         public int QuestGameCount => config.questGameCount;
 
@@ -77,6 +79,7 @@ namespace HappyHerd
             if (v.quest.action == QuestAction.LeadCamera) LeadCamera(v, dt);
             else if (v.quest.action == QuestAction.OinkOnCue) TurnCue(v, dt);
             else if (v.quest.action == QuestAction.Fetch) Fetch(v);
+            else if (v.quest.action == QuestAction.Tag) Tag(v, dt);
         }
 
         void StepDone(Visitor v, Vector2 at, int by = 1)
@@ -84,7 +87,7 @@ namespace HappyHerd
             v.count += by;
             QuestStep?.Invoke(at, v.count);
             if (v.count >= config.questGameCount) Succeed();
-            else Shout($"{v.count} of {config.questGameCount}", PopKind.Good);
+            else Shout($"{(v.quest.action == QuestAction.Tag ? "Got them! " : "")}{v.count} of {config.questGameCount}", PopKind.Good);
         }
 
         // ---- Lead the camera ----
@@ -187,6 +190,73 @@ namespace HappyHerd
             }
             Visitor.carrying = 0;
             Shout("Papers dropped!", PopKind.Bad);
+        }
+
+        // ---- Tag ----
+
+        /// <summary>The child is here to play: no new farmer or butcher comes until the game is over.</summary>
+        public bool Playing => Waiting && Visitor.quest.action == QuestAction.Tag;
+
+        void Tag(Visitor v, float dt)
+        {
+            float gap = DistanceTo(v);
+            if (!v.safe && gap <= config.tagReach)
+            {
+                v.run = Vector2.zero;
+                v.pause = config.tagPauseSeconds;
+                v.chased = 0f;
+                v.safe = true;
+                StepDone(v, v.position);
+                return;
+            }
+            if (v.pause > 0f)
+            {
+                v.run = Vector2.zero;
+                v.pause -= dt;
+                // Just caught: off they dash, and can't be caught again until they have a start.
+                if (v.pause <= 0f && v.safe) v.dash = config.tagDashSeconds;
+                return;
+            }
+            if (v.dash > 0f) { v.dash -= dt; if (v.dash <= 0f) v.safe = false; }
+            else if (gap > config.tagShyRange) { v.run = Vector2.zero; return; }   // they wait for her, hopping
+            else v.chased += dt;
+
+            float speed = v.dash > 0f ? config.tagDashSpeed
+                : config.tagSpeed * Mathf.Max(config.tagTiredest, 1f - config.tagTiring * v.chased);
+            if (IsMud(v.position)) speed *= config.mudSpeed;
+            v.run = TagWay(v) * speed;
+            v.position = v.target = Map.Slide(v.position, v.position + v.run * dt, Body);
+        }
+
+        /// <summary>Which way the child runs: away from her, not into a wall, and curving off before the corners.</summary>
+        Vector2 TagWay(Visitor v)
+        {
+            const float ahead = 55f;
+            float min = config.fenceMargin + 6f, max = config.fieldSize - config.fenceMargin - 6f;
+            var middle = Vector2.one * (config.fieldSize / 2f);
+            var going = v.run.sqrMagnitude > 0f ? v.run.normalized : Vector2.zero;
+            var best = Vector2.zero;
+            float most = float.NegativeInfinity;
+            for (int i = 0; i < 24; i++)
+            {
+                float angle = i / 24f * Mathf.PI * 2f;
+                var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var next = v.position + way * 12f;
+                if (next.x < min || next.x > max || next.y < min || next.y > max || !Map.Fits(next, Body)) continue;
+                var there = v.position + way * ahead;
+                there = new Vector2(Mathf.Clamp(there.x, min, max), Mathf.Clamp(there.y, min, max));
+                float score = (there - PlayerPosition).magnitude - (there - middle).magnitude * 0.18f + Vector2.Dot(way, going) * 14f;
+                if (score > most) { most = score; best = way; }
+            }
+            return best;
+        }
+
+        /// <summary>An Oink near the child makes them stop and giggle for a moment: easy to catch.</summary>
+        void Giggle(Visitor v)
+        {
+            if (!v.Arrived || v.safe || DistanceTo(v) > Reach(QuestAction.Blast)) return;
+            v.pause = config.tagGiggleSeconds;
+            Popped?.Invoke(new Pop { text = "Hee hee!", kind = PopKind.Good, at = v.position - new Vector2(0f, 30f) });
         }
 
         /// <summary>Where the arrow beside her points: the next mark of a game, or the visitor.</summary>

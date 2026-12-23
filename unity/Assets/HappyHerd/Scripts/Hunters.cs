@@ -147,7 +147,7 @@ namespace HappyHerd
         void UpdateFarmers(float dt)
         {
             // The sow can't conceive from farmerMaxAge on, so farmers only come before it.
-            if (HuntersEnabled && Place.farmers && !LeftInPeace && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
+            if (HuntersEnabled && !Playing && Place.farmers && !LeftInPeace && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
             {
                 farmerTimer -= dt * SeasonRules.hunterRate;
                 if (farmers.Count < (Place.maxFarmers > 0 ? Place.maxFarmers : Level.maxFarmers) && farmerTimer <= 0f)
@@ -304,7 +304,7 @@ namespace HappyHerd
 
         void UpdateButchers(float dt)
         {
-            if (HuntersEnabled && Place.butchers && Age >= config.butcherMinAge)
+            if (HuntersEnabled && !Playing && Place.butchers && Age >= config.butcherMinAge)
             {
                 butcherTimer -= dt * SeasonRules.hunterRate;
                 if (butchers.Count < MaxButchers && butcherTimer <= 0f)

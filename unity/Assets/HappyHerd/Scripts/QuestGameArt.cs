@@ -52,6 +52,25 @@ namespace HappyHerd
             for (int i = 0; i < 2; i++) p.Arc(-3, 0, 5f + i * 3f, 1.6f, -0.75f, 0.75f, Painter.Hex("#F5B301"));
         }
 
+        /// <summary>An open hand reaching out, with speed lines behind it: tag, you're it.</summary>
+        public static void DrawHand(Painter p)
+        {
+            var skin = Painter.Hex("#F2B98C");
+            p.Outlined(PlaceholderArt.Ink, 1.3f, () =>
+            {
+                p.Circle(1, 3, 5.4f, skin);
+                foreach (var (x, y) in new[] { (-3.4f, -5.6f), (0.2f, -8f), (3.8f, -7.2f), (7f, -4.4f) })
+                {
+                    float fromX = 1f + (x - 1.6f) * 0.6f;
+                    p.Line(fromX, 1, x, y, 3.1f, skin);
+                    p.Circle(x, y, 1.55f, skin);
+                }
+                p.Line(-1, 5, -6.4f, 1.2f, 3.2f, skin);
+                p.Circle(-6.4f, 1.2f, 1.6f, skin);
+            });
+            foreach (var (x, y) in new[] { (-10.5f, 5.5f), (-9.5f, 9f) }) p.Line(x, y, x + 4.5f, y, 1.6f, Painter.Hex("#F5B301"));
+        }
+
         public static Sprite Camera() => camera != null ? camera : camera = Paint(13, p => DrawCamera(p));
         public static Sprite Paper() => paper != null ? paper : paper = Paint(13, p => DrawPaper(p, 1.1f));
 

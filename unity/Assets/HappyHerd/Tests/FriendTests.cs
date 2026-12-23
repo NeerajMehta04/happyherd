@@ -42,11 +42,11 @@ namespace HappyHerd.Tests
         [Test]
         public void FreeingAPigBringsHerToTheField()
         {
-            var quest = book.quests.First(q => q.id == "child-bond");
+            var quest = book.quests.First(q => q.id == "sanctuary-founder");
             sim.Visit(quest, sim.PlayerPosition + new Vector2(40, 0));
             Run(3.3f);
             Assert.AreEqual(1, sim.Friends.Count);
-            Assert.AreEqual("Bella", sim.Friends[0].name);
+            Assert.AreEqual("Grace", sim.Friends[0].name);
             Assert.AreEqual(quest.cardColor, sim.Friends[0].color);
         }
 

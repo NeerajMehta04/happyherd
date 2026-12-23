@@ -26,10 +26,16 @@ namespace HappyHerd
         public int furthestPlace;
         /// <summary>Where the last life ended, at what age and how.</summary>
         public int lastPlace;
+        /// <summary>The place the next life begins in, picked or where the last one got to; 0 when not known yet.</summary>
+        public int startPlace;
         public float lastAge;
         public LifeEnd lastEnd;
         /// <summary>The tips already shown, one entry each time, so each is shown only the first few times.</summary>
         public List<string> tips = new List<string>();
+        /// <summary>A sow has been inside the Shed. Until then nothing speaks of captivity.</summary>
+        public bool seenShed;
+        /// <summary>She knows about the crates: she has been in the Shed (or, in an older save, freed a pig there).</summary>
+        public bool KnowsShed => seenShed || completedQuests.Exists(id => Array.IndexOf(QuestBook.InTheShed, id) >= 0);
     }
 
     public class Visitor
@@ -50,6 +56,13 @@ namespace HappyHerd
         public int count, carrying;
         public float cue;
         public bool cueSpent;
+        /// <summary>
+        /// Tag: how they run now (px/s), seconds they still stand still (just caught, or giggling), seconds left of
+        /// their dash away, how long this chase has lasted, and whether they have just been caught.
+        /// </summary>
+        public Vector2 run;
+        public float pause, dash, chased;
+        public bool safe;
         public readonly HashSet<int> spins = new HashSet<int>();
     }
 
@@ -104,6 +117,9 @@ namespace HappyHerd
                     int j = Mathf.Min(i, (int)(Next() * (i + 1)));
                     (pool[i], pool[j]) = (pool[j], pool[i]);
                 }
+                // The child's game of tag opens the road, in every life until their pig is free.
+                int tag = pool.FindIndex(q => q.action == QuestAction.Tag);
+                if (tag > 0) (pool[0], pool[tag]) = (pool[tag], pool[0]);
                 int place = System.Array.IndexOf(byPlace, pool);
                 int count = config.Place(place).visitors > 0 ? config.Place(place).visitors : config.questsPerPlace;
                 chosen.AddRange(pool.GetRange(0, Mathf.Min(pool.Count, Mathf.Max(0, count))));
@@ -175,7 +191,7 @@ namespace HappyHerd
             float wait = 15f;
             // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
             if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
-            if (IsGame(quest.action)) wait = config.questGameSeconds;
+            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : config.questGameSeconds;
             wait *= 1f + Perks[PerkKind.Patience];
             Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             // The orbs and the golden food lie round where they will wait.
@@ -280,6 +296,7 @@ namespace HappyHerd
                 case QuestAction.LeadCamera:
                 case QuestAction.OinkOnCue:
                 case QuestAction.Fetch:
+                case QuestAction.Tag:
                     UpdateGame(v, dt);
                     break;
                 case QuestAction.SurviveAttack:
@@ -348,6 +365,7 @@ namespace HappyHerd
         {
             if (!Waiting) return;
             if (Visitor.quest.action == QuestAction.Blast && DistanceTo(Visitor) < Reach(QuestAction.Blast)) Succeed();
+            else if (Visitor.quest.action == QuestAction.Tag) Giggle(Visitor);
             else if (Visitor.quest.action == QuestAction.ApproachButcher) { Visitor.blastUsed = true; Fail(); }
         }
 

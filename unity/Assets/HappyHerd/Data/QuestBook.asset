@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: HappyHerd::HappyHerd.QuestBook
   quests:
   - id: child-bond
-    age: 0.9
+    age: 0.25
     captive: 0
     label: A child
-    hint: Walk close - stay near them for 3 seconds!
-    action: 0
-    seconds: 3
+    hint: Run after them and touch them. An Oink makes them stop and giggle!
+    action: 14
+    seconds: 0
     minLives: 0
     bodyColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
     cardColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
     pigName: Bella
-    pigStory: A child's bond began a lifetime of advocacy
+    pigStory: A game of tag grew into a lifelong friendship
     perk: 6
     perkAmount: 0.08
     thanks: You're my friend now! I'll tell everyone.

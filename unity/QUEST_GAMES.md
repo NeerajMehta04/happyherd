@@ -10,7 +10,7 @@ One place at a time, played and approved before the next.
 | Shed | Investigator | They follow her: lead their camera to 3 crates, out of the farmer's sight | yes |
 | Shed | Journalist | Oink when the camera ring turns gold, 3 times | yes |
 | Shed | Whistleblower | Pick up 3 dropped papers and bring them back | yes |
-| Farm | Child | Tag: catch the child 3 times | |
+| Farm | Child | Tag: catch the child 3 times; opens every life until Bella is free | yes |
 | Farm | Photographer | Stand inside the moving photo frame for 3 shots | |
 | Farm | Chef | Collect the 3 vegetables shown in the bubble, in order | |
 | Farm | Teacher | An apple goes under one of 3 buckets, they shuffle, pick the right one | |

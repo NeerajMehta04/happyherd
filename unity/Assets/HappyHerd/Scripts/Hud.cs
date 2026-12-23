@@ -260,10 +260,13 @@ namespace HappyHerd
             float life = sim.Life / sim.MaxLife;
             lifeBar.color = Painter.Hex(life > 0.6f ? "#3F9B4B" : life > 0.3f ? "#E5A01F" : "#D33A2C");
 
-            farm.text = captive > 0 ? $"{captive} in captivity" : "The farm is a sanctuary!";
-            // One fewer in captivity: the count bumps.
-            if (lastCaptive >= 0 && captive != lastCaptive) captivePunch = 1f;
-            lastCaptive = captive;
+            // Until she has seen the Shed the count is of friends, not of captives.
+            bool knows = sim.Progress.KnowsShed;
+            farm.text = FarmLine(captive, sim.Progress);
+            // One fewer in captivity (or one more friend, or the first sight of the Shed): the count bumps.
+            int now = knows ? captive : 1000 + captive;
+            if (lastCaptive >= 0 && now != lastCaptive) captivePunch = 1f;
+            lastCaptive = now;
             captivePunch = Mathf.Max(0f, captivePunch - Time.deltaTime * 1.6f);
             farm.rectTransform.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(captivePunch * Mathf.PI));
             farm.color = Color.Lerp(UiKit.Accent, Painter.Hex("#2F9E44"), captivePunch);
@@ -387,6 +390,12 @@ namespace HappyHerd
                 if (orbLabels[i].enabled) PlaceOverField(orbLabels[i], sim.Orbs[i].position, fieldSize);
             }
         }
+
+        /// <summary>The count above the visitor card: friends at first, and the pigs in captivity once she has seen the Shed.</summary>
+        public static string FarmLine(int captive, Progress progress) =>
+            captive <= 0 ? "The farm is a sanctuary!"
+            : progress.KnowsShed ? $"{captive} in captivity"
+            : $"Friends: {progress.freedPigs.Count}";
 
         static string WithMaximum(float value, float max) =>
             max < 100f ? $"{Mathf.RoundToInt(value)}/{Mathf.RoundToInt(max)}" : Mathf.RoundToInt(value).ToString();

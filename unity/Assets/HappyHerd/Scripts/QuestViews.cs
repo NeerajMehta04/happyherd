@@ -18,8 +18,11 @@ namespace HappyHerd
         SpriteRenderer[] parts;
         SpriteRenderer timer, progress;
         SpriteRenderer picture;   // the visitor's drawn picture, if there is one
+        Sprite standing;
+        Sprite[] running;   // their two running frames, facing right; null without them
         Transform body;
         Vector2 sow, lastAt;
+        float lean;   // degrees, into a run
         float step;   // walking phase while a visitor walks in from the door
         readonly List<SpriteRenderer> orbs = new();
         Sprite shadow;
@@ -175,13 +178,20 @@ namespace HappyHerd
             step = CharacterArt.Step(step, moved, Time.deltaTime);
             visitorRoot.transform.position = HappyHerdGame.ToWorld(v.position, fieldSize);
             var pose = CharacterArt.Gait(step, Time.time);
-            body.localPosition = new Vector3(0f, pose.lift / ppu, 0f);
+            // Playing tag: a bouncy run, leaning into it, and hopping on the spot while they wait to be chased.
+            bool tag = v.quest.action == QuestAction.Tag && v.Arrived && !v.leaving, runs = tag && v.run != Vector2.zero;
+            float bounce = runs ? 4f * Mathf.Abs(Mathf.Sin(step)) : tag && v.pause <= 0f ? 7f * Mathf.Abs(Mathf.Sin(Time.time * 4.5f)) : 0f;
+            body.localPosition = new Vector3(0f, (pose.lift + bounce) / ppu, 0f);
+            float leanTo = runs ? Mathf.Clamp(-v.run.x * 0.1f, -9f, 9f) : 0f;
+            lean = Mathf.MoveTowards(lean, leanTo, Time.deltaTime * 90f);
+            body.localRotation = Quaternion.Euler(0f, 0f, lean);
+            if (picture != null && running != null) picture.sprite = runs && step > 0f ? running[CharacterArt.WalkFrame(step)] : standing;
             body.localScale = new Vector3(pose.scaleX, pose.scaleY, 1f);
             bool waiting = !v.leaving, alive = v.quest.action == QuestAction.Alive;
             float alpha = waiting ? 1f : Mathf.Clamp01(1f - v.leavingTime / 1.2f);
             foreach (var part in parts) part.color = new Color(1f, 1f, 1f, alpha);
             // Faces the way they walk, then turns to watch her.
-            if (picture != null) picture.flipX = v.Arrived ? sow.x < v.position.x : v.target.x < v.position.x;
+            if (picture != null) picture.flipX = runs ? (Mathf.Abs(v.run.x) > 12f ? v.run.x < 0f : picture.flipX) : v.Arrived ? sow.x < v.position.x : v.target.x < v.position.x;
 
             timer.enabled = waiting && v.Arrived && !alive;
             // In their last seconds the ring turns red and beats.
@@ -273,7 +283,14 @@ namespace HappyHerd
             body = HappyHerdGame.Make("Body", drawn ?? VisitorSprite(v.quest.bodyColor), 1, parent);
             picture = drawn != null ? body.GetComponent<SpriteRenderer>() : null;
             lastAt = v.position;
-            step = 0f;
+            step = lean = 0f;
+            standing = drawn;
+            running = null;
+            if (drawn != null && v.quest.action == QuestAction.Tag && Pictures.TryGetValue(v.quest.id, out var who))
+            {
+                var frames = new[] { CharacterArt.Load(who.picture + "-run-1", who.height, 19f), CharacterArt.Load(who.picture + "-run-2", who.height, 19f) };
+                if (frames[0] != null && frames[1] != null) running = frames;
+            }
             timer = HappyHerdGame.Make("Timer", null, 2, parent).GetComponent<SpriteRenderer>();
             progress = HappyHerdGame.Make("Progress", null, 3, parent).GetComponent<SpriteRenderer>();
             // The rings go around a taller picture.

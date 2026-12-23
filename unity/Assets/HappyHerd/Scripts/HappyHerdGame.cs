@@ -225,7 +225,13 @@ namespace HappyHerd
                 screens.ShowHowToPlay(Play, "Let's go!");
                 return;
             }
-            if (freshLife) { StartLife(); return; }
+            if (freshLife)
+            {
+                // Someone who has got further than the Farm picks where to go on from.
+                if (FreshStart.Reached(config, progress).Count > 1) screens.ShowWhereTo(screens.ShowTitle);
+                else StartLife();
+                return;
+            }
             paused = false;
             screens.Hide();
         }
@@ -239,6 +245,16 @@ namespace HappyHerd
         /// <summary>How dark the arrival veil is, so many seconds after she arrives: dark at once, then it lifts.</summary>
         public static float VeilAlpha(float seconds) =>
             seconds < 0f || seconds >= VeilSeconds ? 0f : 0.85f * (1f - Mathf.SmoothStep(0f, 1f, seconds / VeilSeconds));
+
+        /// <summary>A new life from a place on the road she has reached before.</summary>
+        void StartLifeAt(int place)
+        {
+            progress.startPlace = place;
+            StartLife();
+        }
+
+        /// <summary>The last life's first season and greeter, so the next one has others.</summary>
+        int lastSeason = -1, lastGreeter = -1;
 
         public void StartLife()
         {
@@ -267,6 +283,7 @@ namespace HappyHerd
             questGameViews.Clear();
             crateSows.Clear();
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
+            bool newborn = FreshenStart();
             sim.PigFreed += pig =>
             {
                 var quest = questBook.quests.Find(q => q.pigName == pig.name);
@@ -280,6 +297,7 @@ namespace HappyHerd
                     foreach (var q in questBook.quests)
                         herd.Add(progress.freedPigs.Exists(p => p.name == q.pigName) ? q.coat : Color.clear);
                     crateSows.Holding = crate != null ? quest : null;
+                    moment.KnowsShed = progress.KnowsShed;
                     moment.Begin(pig, quest, sim.Visitor.position, crate != null ? crate.gate : sim.Visitor.position,
                         progress.freedPigs.Count, herd, questBook.quests.IndexOf(quest), gift);
                 }
@@ -301,6 +319,7 @@ namespace HappyHerd
             sim.QuestStep += (at, count) =>
             {
                 pleased = 0.8f;
+                if (sim.Playing) voice.Play(Call.Joy);
                 effects.Burst(at, Color.white, 12, Shape.Sparkle);   // a camera's flash, or the papers in safe hands
                 effects.Burst(at, Painter.Hex("#FFD166"), 8);
             };
@@ -407,6 +426,7 @@ namespace HappyHerd
             sim.PlaceChanged += place =>
             {
                 hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex, sim.CameBack, sim.SneakedIn));
+                if (!place.captive) ProgressStore.Save(progress);   // how far she got is kept, even if the page is closed
                 veilTime = 0f;
                 lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
             };
@@ -432,12 +452,37 @@ namespace HappyHerd
             sim.Start();
             lastPosition = sim.PlayerPosition;
             int friends = progress.freedPigs.Count;
-            hud.Say($"Born {Journey.In(sim.Place)}. Live {config.lifespanYears} years to reach the {Journey.End}!", 4f);
+            // The very first life opens with something to do, not with the whole road.
+            if (newborn) hud.Say("A sunny morning on the Farm. Eat an apple!", 4f);
+            if (sim.Getaway == null)
+            {
+                hud.Say(Journey.Beginning(config, sim.PlaceIndex), 4f);
+                if (sim.Season != Season.Spring) hud.Say(HerdSim.Welcome(sim.Season), 3.5f);
+            }
             var gifts = GiftsFromLastLife();
             foreach (var gift in gifts) hud.Say(gift, 3.5f);
-            if (gifts.Count == 0)
-                hud.Say(friends > 0 ? $"{friends} freed friend{(friends > 1 ? "s are" : " is")} helping her." : "Help every visitor she meets.", 3.5f);
+            if (gifts.Count == 0 && !newborn && friends == 0) hud.Say("Help every visitor she meets.", 3.5f);
             Sync();
+        }
+
+        /// <summary>
+        /// No two lives open the same way: where the last one got to (or where she picked), another season, and another
+        /// friend to greet her. The very first is spring on the Farm. Returns whether it is that one.
+        /// </summary>
+        bool FreshenStart()
+        {
+            sim.StartPlace = FreshStart.Usual(config, progress);
+            var freed = questBook.quests.FindAll(q => progress.freedPigs.Exists(p => p.name == q.pigName));
+            bool newborn = progress.livesLived == 0 && freed.Count == 0 && progress.furthestPlace <= config.PlaceIndexAt(0f);
+            lastSeason = newborn ? 0 : FreshStart.Other(4, lastSeason, Random.value);
+            sim.BeginIn((Season)lastSeason);
+            seasonView.Snap((Season)lastSeason);
+            if (freed.Count > 0)
+            {
+                lastGreeter = FreshStart.Other(freed.Count, lastGreeter, Random.value);
+                sim.Greeter = freed[lastGreeter];
+            }
+            return newborn;
         }
 
         /// <summary>The gifts of the pigs freed in the life just ended, named, so what she did links to what she gets.</summary>
@@ -572,6 +617,8 @@ namespace HappyHerd
             screens.SetMenu(new MenuActions
             {
                 play = Play,
+                startAt = StartLifeAt,
+                starts = () => FreshStart.Choices(config, questBook.quests, progress),
                 toTitle = screens.ShowTitle,
                 newJourney = NewJourney,
                 sound = () => voice.Mode,

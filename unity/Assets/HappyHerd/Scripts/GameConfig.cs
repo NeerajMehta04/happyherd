@@ -409,6 +409,21 @@ namespace HappyHerd
         public float questGameSeconds = 25f;
         [Tooltip("How many crates to film, pictures to make or papers to fetch.")]
         public int questGameCount = 3;
+        [Tooltip("Tag: how long the child plays before they must go home. No hunter comes meanwhile.")]
+        public float tagSeconds = 30f;
+        [Tooltip("Tag: how near she must be to catch the child (px), and how near makes them run.")]
+        public float tagReach = 30f;
+        public float tagShyRange = 130f;
+        [Tooltip("Tag: how fast the child runs (she runs 115 px/s), how much slower each second she chases, and the slowest they get (1 is full speed).")]
+        public float tagSpeed = 92f;
+        public float tagTiring = 0.06f;
+        public float tagTiredest = 0.55f;
+        [Tooltip("Tag: once caught, the child laughs this long, then dashes off this fast for this long.")]
+        public float tagPauseSeconds = 0.8f;
+        public float tagDashSpeed = 200f;
+        public float tagDashSeconds = 0.9f;
+        [Tooltip("Tag: an Oink near the child makes them stop and giggle this long.")]
+        public float tagGiggleSeconds = 1.4f;
         [Tooltip("Lead the camera: how near a crate it must be (px), and how long it films each one.")]
         public float filmReach = 62f;
         public float filmSeconds = 1.2f;

@@ -66,8 +66,10 @@ namespace HappyHerd
 
         public void Start()
         {
-            SpawnFood(Level.foodInit);
+            if (!BeginsLater) SpawnFood(Level.foodInit);
             SelectLifeQuests();
+            if (BeginsLater) BeginAt(StartPlace);
+            if (Getaway == null) Greet();   // else she is waiting where the road ends
         }
 
         void EndLife(Phase phase, LifeEnd cause)
@@ -80,6 +82,15 @@ namespace HappyHerd
             Progress.lastPlace = PlaceIndex;
             Progress.lastAge = Age;
             Progress.lastEnd = cause;
+            // The next life goes on from here; after the Sanctuary, from where a pig still waits.
+            if (phase == Phase.Nirvana && book != null) Progress.startPlace = FreshStart.FirstWaiting(config, book.quests, Progress);
+            else
+            {
+                int next = config.NextOnRoad(PlaceIndex);
+                Progress.startPlace = Place.captive ? config.PlaceIndexAt(Age)
+                    : Getaway != null && next <= Progress.furthestPlace ? next   // lost on a road she has driven before
+                    : PlaceIndex;
+            }
         }
 
         /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down.</param>

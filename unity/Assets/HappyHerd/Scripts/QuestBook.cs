@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What a visitor asks for. Getaway is done on the road: bales pushed off while the filmmaker films.</summary>
-    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch }
+    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag }
 
     [Serializable]
     public class Quest
@@ -120,8 +120,8 @@ namespace HappyHerd
 
         static List<Quest> Story() => new List<Quest>
         {
-            Q("child-bond", 0.9f, "A child", "Walk close - stay near them for 3 seconds!", QuestAction.Approach, 3,
-                "#60A5FA", "#60A5FA", "Bella", "A child's bond began a lifetime of advocacy"),
+            Q("child-bond", 0.25f, "A child", "Run after them and touch them. An Oink makes them stop and giggle!", QuestAction.Tag, 0,
+                "#60A5FA", "#60A5FA", "Bella", "A game of tag grew into a lifelong friendship"),
             Q("photographer", 2.4f, "A photographer", "Eat food while nearby!", QuestAction.EatNear, 0,
                 "#F472B6", "#F472B6", "Nina", "A viral photo reached millions of hearts"),
             Q("investigator", 0.6f, "An investigator", "They follow you: lead their camera to 3 crates, out of the farmer's sight!", QuestAction.LeadCamera, 0,
