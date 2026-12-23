@@ -142,7 +142,7 @@ namespace HappyHerd.Tests
         public void TheShedsPigsWaitInItsCratesAndStepOutWhenFreed()
         {
             var crates = sim.CratedSows;
-            CollectionAssert.AreEqual(new[] { "Maya", "Hazel", "Rosie", "Cedar" }, crates.Select(c => c.quest?.pigName).ToArray(),
+            CollectionAssert.AreEqual(new[] { "Maya", "Hazel", "Rosie", "Clara" }, crates.Select(c => c.quest?.pigName).ToArray(),
                 "one Shed pig in each crate, youngest quest first");
             var hazel = crates[1];
             Assert.IsFalse(sim.IsFree(hazel));

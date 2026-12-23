@@ -60,25 +60,25 @@ namespace HappyHerd
         public static readonly Dictionary<string, (PerkKind kind, float amount)> Defaults = new()
         {
             ["child-bond"] = (PerkKind.HappyGain, 0.08f),            // Bella: a child's bond
-            ["photographer"] = (PerkKind.FoodValue, 0.05f),          // Oink: everyone shares snacks
+            ["photographer"] = (PerkKind.FoodValue, 0.05f),          // Nina: everyone shares snacks
             ["investigator"] = (PerkKind.BlastRange, 0.05f),         // Maya: sees danger from afar
-            ["scientist"] = (PerkKind.SlowHunger, 0.04f),            // Milo: clever with his food
+            ["scientist"] = (PerkKind.SlowHunger, 0.04f),            // Jane: clever with her food
             ["journalist"] = (PerkKind.BlastRecharge, 0.05f),        // Rosie: a voice that carries
             ["kind-vet"] = (PerkKind.ThickSkin, 0.04f),              // Hazel: patches up wounds
-            ["chef"] = (PerkKind.FoodValue, 0.05f),                  // Clover: makes food go further
-            ["filmmaker"] = (PerkKind.HappyGain, 0.08f),             // River: knows how grief heals
-            ["tech-founder"] = (PerkKind.Speed, 0.03f),              // Pip: quick thinker, quick feet
-            ["whistleblower"] = (PerkKind.Patience, 0.05f),          // Cedar: waits for the truth
-            ["schoolteacher"] = (PerkKind.BabyTime, 0.06f),          // Willow: teaches hope
-            ["lawyer"] = (PerkKind.ThickSkin, 0.04f),                // Sage: stands her ground
+            ["chef"] = (PerkKind.FoodValue, 0.05f),                  // Dolly: makes food go further
+            ["filmmaker"] = (PerkKind.HappyGain, 0.08f),             // Ruby: knows how grief heals
+            ["tech-founder"] = (PerkKind.Speed, 0.03f),              // Tina: quick thinker, quick feet
+            ["whistleblower"] = (PerkKind.Patience, 0.05f),          // Clara: waits for the truth
+            ["schoolteacher"] = (PerkKind.BabyTime, 0.06f),          // Lola: teaches hope
+            ["lawyer"] = (PerkKind.ThickSkin, 0.04f),                // Sara: stands her ground
             ["ballot-organizer"] = (PerkKind.BabyTime, 0.06f),       // Pearl: never gives up on a vote
-            ["sanctuary-founder"] = (PerkKind.SlowHunger, 0.04f),    // Fern: a safe place to graze
-            ["env-lawyer"] = (PerkKind.BlastRange, 0.05f),           // Ash: far-reaching case
-            ["author"] = (PerkKind.HappyGain, 0.08f),                // Bramble: stories that cheer
-            ["corp-ethics"] = (PerkKind.FoodValue, 0.05f),           // Bruno: better supply
-            ["politician"] = (PerkKind.BlastRecharge, 0.05f),        // Acorn: speaks up again and again
-            ["butcher-redemption"] = (PerkKind.ThickSkin, 0.04f),    // Storm: knows where blows land
-            ["news-crew"] = (PerkKind.Speed, 0.03f),                 // Nova: always on the move
+            ["sanctuary-founder"] = (PerkKind.SlowHunger, 0.04f),    // Grace: a safe place to graze
+            ["env-lawyer"] = (PerkKind.BlastRange, 0.05f),           // Asha: far-reaching case
+            ["author"] = (PerkKind.HappyGain, 0.08f),                // Zoe: stories that cheer
+            ["corp-ethics"] = (PerkKind.FoodValue, 0.05f),           // Eva: better supply
+            ["politician"] = (PerkKind.BlastRecharge, 0.05f),        // Amy: speaks up again and again
+            ["butcher-redemption"] = (PerkKind.ThickSkin, 0.04f),    // Kate: knows where blows land
+            ["news-crew"] = (PerkKind.Speed, 0.03f),                 // Lucy: always on the move
         };
     }
 }

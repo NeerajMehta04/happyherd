@@ -310,8 +310,8 @@ namespace HappyHerd.Tests
         public void TheSanctuaryNamesWhoLivesThere()
         {
             Assert.That(Journey.LivingHere(new List<string>()), Does.Contain("first"));
-            Assert.AreEqual("Pip lives here with her.", Journey.LivingHere(new List<string> { "Pip" }));
-            Assert.AreEqual("Pip, Sage and Pearl live here with her.", Journey.LivingHere(new List<string> { "Pip", "Sage", "Pearl" }));
+            Assert.AreEqual("Tina lives here with her.", Journey.LivingHere(new List<string> { "Tina" }));
+            Assert.AreEqual("Tina, Sara and Pearl live here with her.", Journey.LivingHere(new List<string> { "Tina", "Sara", "Pearl" }));
             Assert.That(Journey.LivingHere(new List<string> { "A", "B", "C", "D", "E", "F" }), Does.Contain("3 more"));
         }
 
@@ -322,6 +322,10 @@ namespace HappyHerd.Tests
             {
                 var spots = SanctuaryArt.Spots(count, out float size);
                 Assert.AreEqual(count, spots.Count);
+                var (tagHeight, tagDown) = SanctuaryArt.Tag(count, size);
+                foreach (var behind in spots)
+                    foreach (var front in spots)
+                        if (front.y > behind.y + 1f) Assert.LessOrEqual(behind.y + tagDown + tagHeight, front.y + 2f, count + " pigs: a name never covers the face in front");
                 foreach (var spot in spots)
                 {
                     Assert.GreaterOrEqual(spot.y, SanctuaryArt.Meadow - 1f, "on the ground, not in the sky");

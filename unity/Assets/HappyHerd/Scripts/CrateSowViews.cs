@@ -92,7 +92,7 @@ namespace HappyHerd
                         Sprite Coated(string piece)
                         {
                             var picture = Load(sim.Place, piece);
-                            return picture == null ? null : Fit(CharacterArt.Recoat(picture, sow.quest, PigLayout.Lying, sow.quest.pigName) ?? picture);
+                            return picture == null ? null : Fit(CharacterArt.Recoat(picture, sow.quest, piece == "crate-sow-up" ? PigLayout.LookingUp : PigLayout.Lying, sow.quest.id) ?? picture);
                         }
                         var calm = Coated("crate-sow");
                         var blink = Coated("crate-sow-blink") ?? calm;

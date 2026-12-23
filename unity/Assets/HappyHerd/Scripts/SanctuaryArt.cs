@@ -91,6 +91,9 @@ namespace HappyHerd
             return p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
 
+        /// <summary>A name tag's height, and how far below her top it sits: in a crowd over her feet, clear of the row in front.</summary>
+        public static (float height, float down) Tag(int count, float size) => count <= 14 ? (14f, size - 4f) : (12f, size - 10f);
+
         /// <summary>
         /// Where each freed pig stands on the meadow (top-left corners, in picture units, y down) and how tall
         /// she is drawn. The sow stands in the middle at the front, so the spots leave room for her.
@@ -99,7 +102,7 @@ namespace HappyHerd
         {
             var spots = new List<Vector2>();
             int perRow = count <= 6 ? 6 : count <= 14 ? 7 : 7;
-            size = count <= 6 ? 56f : count <= 14 ? 46f : 40f;
+            size = count <= 6 ? 56f : count <= 14 ? 46f : 36f;
             int rows = Mathf.Max(1, Mathf.CeilToInt(count / (float)perRow));
             float rowHeight = (Height - Meadow - 4f) / Mathf.Max(1, rows);
             for (int i = 0; i < count; i++)

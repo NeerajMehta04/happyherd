@@ -134,14 +134,14 @@ namespace HappyHerd.Tests
                 Assert.IsTrue(sim.Blast());
                 for (int i = 0; i < Mathf.RoundToInt((config.getawayBlastCooldown + 0.1f) * 20); i++) sim.Step(0.05f, Vector2.zero);
             }
-            Assert.IsTrue(sim.Progress.freedPigs.Exists(p => p.name == "River"));
+            Assert.IsTrue(sim.Progress.freedPigs.Exists(p => p.name == "Ruby"));
 
             for (int i = 0; i < Mathf.RoundToInt(config.getawaySeconds * 20) && sim.Getaway != null; i++) sim.Step(0.05f, Vector2.zero);
             Assert.IsNull(sim.Getaway);
             sim.Step(0.05f, Vector2.zero);
             Assert.AreEqual(2, sim.PlaceIndex, "the Town");
             Assert.AreEqual(age, sim.Age, 0.01f, "her age waited on the road");
-            Assert.IsTrue(sim.Friends.Any(f => f.name == "River"), "River joins her in the Town");
+            Assert.IsTrue(sim.Friends.Any(f => f.name == "Ruby"), "Ruby joins her in the Town");
         }
 
         [Test]

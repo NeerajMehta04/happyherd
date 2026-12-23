@@ -453,6 +453,17 @@ namespace HappyHerd
             type == FoodType.Golden ? "#FFD166" : type == FoodType.Apple ? "#D92B1E" : type == FoodType.Berry ? "#5B3FA8"
             : type == FoodType.Mushroom ? "#C8553D" : type == FoodType.Corn ? "#F2C230" : "#F4821F";
 
+        /// <summary>Paints the freed pigs one by one behind the title, so none has to be painted in the middle of play.</summary>
+        System.Collections.IEnumerator Start()
+        {
+            foreach (var name in progress.freedPigs.ConvertAll(p => p.name))
+            {
+                yield return null;
+                yield return null;
+                PigCoats.Painted(name);
+            }
+        }
+
         void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);

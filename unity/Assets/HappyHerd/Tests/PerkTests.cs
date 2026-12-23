@@ -52,7 +52,7 @@ namespace HappyHerd.Tests
         public void PerksAddUpAndIgnoreUnknownPigs()
         {
             var progress = new Progress();
-            foreach (var name in new[] { "Rosie", "Acorn", "Nobody" }) progress.freedPigs.Add(new FreedPig { name = name });
+            foreach (var name in new[] { "Rosie", "Amy", "Nobody" }) progress.freedPigs.Add(new FreedPig { name = name });
             var totals = PerkTotals.Of(progress, book);
             Assert.AreEqual(0.10f, totals[PerkKind.BlastRecharge], 0.0001f);
             Assert.AreEqual(0f, totals[PerkKind.Speed]);
@@ -63,7 +63,7 @@ namespace HappyHerd.Tests
         public void FreedPigsMakeTheOinkRechargeFaster()
         {
             var plain = NewSim();
-            var helped = NewSim("Rosie", "Acorn");
+            var helped = NewSim("Rosie", "Amy");
             Assert.AreEqual(15f, plain.BlastRecharge, 0.001f);
             Assert.AreEqual(13.5f, helped.BlastRecharge, 0.001f);
             Assert.AreEqual(145f * 1.05f, NewSim("Maya").BlastReach, 0.01f);
@@ -74,7 +74,7 @@ namespace HappyHerd.Tests
         {
             config.hungerDrain = 3.5f;
             var plain = NewSim();
-            var helped = NewSim("Pip", "Nova", "Milo", "Fern");
+            var helped = NewSim("Tina", "Lucy", "Jane", "Grace");
             plain.Step(1f, Vector2.right);
             helped.Step(1f, Vector2.right);
             Assert.Greater(helped.PlayerPosition.x - 240f, plain.PlayerPosition.x - 240f);
@@ -85,7 +85,7 @@ namespace HappyHerd.Tests
         public void ThickSkinMakesStrikesHurtLess()
         {
             var plain = NewSim();
-            var helped = NewSim("Hazel", "Sage", "Storm");
+            var helped = NewSim("Hazel", "Sara", "Kate");
             foreach (var sim in new[] { plain, helped }) sim.AddButcher(sim.PlayerPosition + new Vector2(10, 0));
             Run(plain, 0.1f);
             Run(helped, 0.1f);
@@ -96,7 +96,7 @@ namespace HappyHerd.Tests
         [Test]
         public void BabyAndVisitorTimersStretch()
         {
-            var helped = NewSim("Willow", "Pearl", "Cedar");
+            var helped = NewSim("Lola", "Pearl", "Clara");
             helped.AddFarmer(helped.PlayerPosition + new Vector2(20, 0));
             Run(helped, 0.1f);
             Assert.AreEqual(90f * 1.12f, helped.BabyDuration, 0.001f);

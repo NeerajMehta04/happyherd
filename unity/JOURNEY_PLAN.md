@@ -47,11 +47,11 @@ The groundwork. After it the game plays exactly as now, but knows which place sh
   ended it. Old saves must still load (new fields start empty).
   - Files: `Quests.cs` (where `Progress` lives), `ProgressStore.cs`.
 - 1.4 **Quests by place.** New ages in the `QuestBook` so each pig appears in her place:
-  Shed: Maya 0.6, Hazel 1.4, Rosie 2.3, Cedar 3.2. Farm: Bella 4.7, Oink 5.5, Clover 6.3, Willow 7.2.
-  Getaway: River 8. Town: Pip 9.2, Sage 10, Pearl 10.8, Bruno 11.6, Acorn 12.3, Storm 13.
-  Forest: Fern 14.7, Ash 15.5, Milo 16.3, Bramble 17.7, Nova 18.8.
+  Shed: Maya 0.6, Hazel 1.4, Rosie 2.3, Clara 3.2. Farm: Bella 4.7, Nina 5.5, Dolly 6.3, Lola 7.2.
+  Getaway: Ruby 8. Town: Tina 9.2, Sara 10, Pearl 10.8, Eva 11.6, Amy 12.3, Kate 13.
+  Forest: Grace 14.7, Asha 15.5, Jane 16.3, Zoe 17.7, Lucy 18.8.
   The per-life choice of 7-8 quests becomes "up to 2 from each place", so every place has visitors.
-  `minLives` stays (Bruno after 1 life, Storm after 2).
+  `minLives` stays (Eva after 1 life, Kate after 2).
   - Files: `QuestBook.cs`, `Quests.cs`.
 - Tests: place by age, `PlaceChanged` fires once at each border, old save JSON loads, every quest's age
   falls inside a place, each life gets visitors in each place it reaches.
@@ -62,8 +62,8 @@ Step 1 of the build order. Useful at once, even before the new places exist.
 
 - 2.1 **Journey strip** on the Life Ended screen: Shed, Farm, Town, Forest, Sanctuary as a road, with
   a marker where she stopped and the best life so far as a faint marker.
-- 2.2 **The line under it**, for example "She reached the Town. 3 years from the Forest." and "Pip and
-  Sage are still waiting in the Town."
+- 2.2 **The line under it**, for example "She reached the Town. 3 years from the Forest." and "Tina and
+  Sara are still waiting in the Town."
 - 2.3 **Place banner** in the game when she enters a place: "The Farm, ages 4 to 8".
 - Files: `Screens.cs`, `Hud.cs`, `UiKit.cs`.
 - Tests: the line for each place and age, including age 20.
@@ -101,7 +101,7 @@ of the darkness's speed, Gemini pictures.
   for a few seconds he goes back to his round. When he catches her, the farrowing crate works as now.
 - 4.4 **Shed switches.** No butchers, no hay, no mud, food only at the troughs, seasons shown as light
   from the windows only.
-- 4.5 **Visitors come through the door**: Maya, Hazel, Rosie and Cedar.
+- 4.5 **Visitors come through the door**: Maya, Hazel, Rosie and Clara.
 - 4.6 **Break-out at age 4.** The door glows and the banner says "Oink at the door!". An Oink Blast near
   the door bursts the crates and the door; a short burst of effects, then the Farm. If she does not
   reach it in a few seconds, the door gives way anyway (no one is stuck).
@@ -130,7 +130,7 @@ A 30-second scene in side view, not a full level.
   up she loses some life and a bale, and the chase goes on. After 30 seconds he is lost and she
   arrives in the Town.
 - 6.2 **View**: reuse the drawn pickup from the sketch (painted in code), the sow pictures, the farmer.
-- 6.3 **River the filmmaker** films the chase: push 3 bales off while she films to free River.
+- 6.3 **The filmmaker** films the chase: push 3 bales off while she films to free Ruby.
 - Files: new `Scripts/Getaway.cs`, `Scripts/GetawayView.cs`, `HappyHerdGame.cs`.
 - Tests: bales slow him, catching up costs life but does not end the chase, it always ends at 30 s.
 - Pictures: the pickup from the side, the farmer's pickup.
@@ -139,7 +139,7 @@ A 30-second scene in side view, not a full level.
 Done (not yet committed): `TownMap` in the GameConfig, posters in `Hunters.cs`, hedges in `Terrain.cs`, painting in `PlaceArt.cs`, `TownTests.cs`. There is no farmer in the Town: CLAUDE.md rules out farmers from age 5, which wins over 7.3.
 - 7.1 Map grid with streets, shop fronts and hedges. Hedges are hiding spots that never run out (like hay).
 - 7.2 **Posters**: when a butcher sees her, hunters move faster for a while ("Seen! Posters are up").
-- 7.3 Two butchers and the farmer; six visitors (Pip, Sage, Pearl, Bruno, Acorn, Storm). Storm's quest
+- 7.3 Two butchers and the farmer; six visitors (Tina, Sara, Pearl, Eva, Amy, Kate). Kate's quest
   (walk up slowly, no Oink) is the Town's ending moment.
 - Pictures: a top-down town map, hedges, shop fronts.
 

@@ -397,7 +397,7 @@ namespace HappyHerd.Tests
         [Test]
         public void EachBreedsMarkingsLandOnHerShouldersFeetOrFace()
         {
-            var sow = Resources.Load<Texture2D>("Characters/sow-calm");
+            var sow = PigCoats.Drawing;
             var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
             try
             {
@@ -405,8 +405,8 @@ namespace HappyHerd.Tests
                 float Share(string quest, System.Func<Vector2, bool> inside)
                 {
                     var pig = book.quests.Find(q => q.id == quest);
-                    var coated = CharacterArt.Recoat(sow, pig, PigLayout.Standing, pig.pigName, readable: true);
-                    var plain = CharacterArt.Recoat(sow, new Quest { coat = pig.coat, marks = pig.marks, pattern = CoatPattern.Plain }, PigLayout.Standing, "", readable: true);
+                    var coated = CharacterArt.Recoat(sow, pig, PigLayout.Standing, pig.id, readable: true);
+                    var plain = CharacterArt.Recoat(sow, new Quest { coat = pig.coat, skin = pig.skin, pattern = CoatPattern.Plain }, PigLayout.Standing, "", readable: true);
                     var before = sow.GetPixels32();
                     var after = coated.GetPixels32();
                     var unmarked = plain.GetPixels32();
@@ -425,14 +425,107 @@ namespace HappyHerd.Tests
                     return skin == 0 ? 0f : marked / (float)skin;
                 }
                 var layout = PigLayout.Standing;
-                bool Band(Vector2 p) => layout.band.Contains(p);
-                Assert.Greater(Share("journalist", Band), 0.8f, "the Saddleback's band is white");
-                Assert.Less(Share("journalist", p => !Band(p)), 0.05f, "and the rest of her black");
-                Assert.Greater(Share("photographer", p => p.y > layout.feet), 0.8f, "the Berkshire has white feet");
-                Assert.Greater(Share("filmmaker", p => (p - layout.face).magnitude < layout.faceRadius * 0.8f), 0.8f, "the Hereford has a white face");
-                float spots = Share("investigator", p => true);
-                Assert.That(spots, Is.InRange(0.03f, 0.5f), "the Old Spots has spots, not a black coat");
+                float aspect = (float)sow.width / sow.height;
+                bool In(PigLayout.Oval oval, Vector2 p, float grown) =>
+                    new Vector2((p.x - oval.middle.x) * aspect / oval.half.x, (p.y - oval.middle.y) / oval.half.y).magnitude < grown;
+                bool OnBand(Vector2 p) => layout.band.Contains(p) && !In(layout.head, p, 1f);
+                bool Feet(Vector2 p) => p.y > layout.feet + 0.02f;
+                foreach (var belted in new[] { "journalist", "author" })
+                    Assert.Greater(Share(belted, OnBand), 0.9f, belted + ": the band is white");
+                Assert.Less(Share("author", p => !layout.band.Contains(p) && p.x < 0.95f && p.x > layout.band.xMax + 0.06f), 0.02f, "the Hampshire is black behind her belt");
+                Assert.AreEqual(0f, Share("author", p => In(layout.snout, p, 0.9f)), "with a black snout");
+                Assert.Greater(Share("journalist", p => In(layout.snout, p, 0.9f)), 0.95f, "the Saddleback's snout is white, so the two are told apart");
+                foreach (var socks in new[] { "photographer", "corp-ethics", "filmmaker" })
+                    Assert.Greater(Share(socks, Feet), 0.9f, socks + " has white feet");
+                Assert.Greater(Share("filmmaker", p => In(layout.face, p, 0.85f)), 0.9f, "the Hereford has a white face");
+                Assert.Greater(Share("chef", p => In(layout.snout, p, 0.9f)), 0.95f, "the Mangalica's snout is dark");
+                Assert.That(Share("investigator", p => true), Is.InRange(0.03f, 0.35f), "the Old Spots has a few spots, not a black coat");
+                Assert.AreEqual(0f, Share("child-bond", p => p.y < 0.6f), "the Red Wattle's flecks are only on her belly");
                 Assert.AreEqual(0f, Share("kind-vet", p => true), "the Tamworth is plain ginger");
+                Assert.That(Share("lawyer", p => true), Is.InRange(0.25f, 0.75f), "the Ossabaw is part black, part tan");
+                Assert.AreEqual(0f, Share("lawyer", p => p.x > 0.8f && Mathf.Abs(p.y - layout.tail.y) < 0.03f), "and her tail is black");
+            }
+            finally { Object.DestroyImmediate(book); }
+        }
+
+        [Test]
+        public void ThePigletsInTheCrateHaveMarkingsOfTheirOwn()
+        {
+            var shed = GameConfig.DefaultPlaces()[0];
+            var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                var rosie = book.quests.Find(q => q.id == "journalist");
+                foreach (var (piece, layout) in new[] { ("crate-sow", PigLayout.Lying), ("crate-sow-blink", PigLayout.Lying), ("crate-sow-up", PigLayout.LookingUp) })
+                {
+                    var picture = PlaceArt.Picture(shed, piece);
+                    var coated = CharacterArt.Recoat(picture, rosie, layout, rosie.id, readable: true);
+                    var before = picture.GetPixels32();
+                    var after = coated.GetPixels32();
+                    Object.DestroyImmediate(coated);
+                    int w = picture.width, h = picture.height;
+                    // How much of the pink in a box (in the picture's pixels, y down) turned white.
+                    float White(float left, float top, float right, float bottom)
+                    {
+                        int pink = 0, white = 0;
+                        for (int y = (int)top; y < bottom; y++)
+                            for (int x = (int)left; x < right; x++)
+                            {
+                                int i = (h - 1 - y) * w + x;
+                                if (!CharacterArt.IsSkin(before[i])) continue;
+                                pink++;
+                                if (after[i].r > 130) white++;
+                            }
+                        return pink == 0 ? -1f : white / (float)pink;
+                    }
+                    foreach (int x in new[] { 318, 352, 390, 422 })
+                    {
+                        Assert.That(White(x, 166, x + 20, 180), Is.InRange(0f, 0.15f), piece + ": the piglet at " + x + " has a black head");
+                        Assert.Greater(White(x, 192, x + 20, 201), 0.85f, piece + ": and a white belt");
+                    }
+                    var snout = layout.snout.middle;
+                    Assert.Greater(White(snout.x * w - 8, snout.y * h - 8, snout.x * w + 8, snout.y * h + 8), 0.9f, piece + ": the white is on her snout");
+                    for (int i = 0; i < before.Length; i++)
+                        if (!layout.OnPigs(new Vector2((i % w + 0.5f) / w, 1f - (i / w + 0.5f) / h)))
+                            Assert.IsTrue(before[i].Equals(after[i]), piece + ": the crate and its rust keep their colours");
+                }
+            }
+            finally { Object.DestroyImmediate(book); }
+        }
+
+        [Test]
+        public void TheBreedsShareOneDrawingAndNoTwoLookAlike()
+        {
+            var sow = PigCoats.Drawing;
+            Assert.Greater(sow.width, Resources.Load<Texture2D>("Characters/sow-calm").width, "cut out larger, so the markings are fine");
+            var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                var before = sow.GetPixels32();
+                var painted = new System.Collections.Generic.List<(string name, Color32[] pixels)>();
+                foreach (var pig in book.quests)
+                {
+                    var coated = CharacterArt.Recoat(sow, pig, PigLayout.Standing, pig.id, readable: true);
+                    var after = coated.GetPixels32();
+                    Object.DestroyImmediate(coated);
+                    int moved = 0;
+                    for (int i = 0; i < before.Length; i++) if (after[i].a != before[i].a) moved++;
+                    Assert.AreEqual(0, moved, pig.pigName + " keeps the drawing's shape");
+                    painted.Add((pig.pigName, after));
+                }
+                for (int a = 0; a < painted.Count; a++)
+                    for (int b = a + 1; b < painted.Count; b++)
+                    {
+                        long apart = 0; int seen = 0;
+                        for (int i = 0; i < before.Length; i += 7)
+                        {
+                            if (before[i].a < 200) continue;
+                            Color32 x = painted[a].pixels[i], y = painted[b].pixels[i];
+                            apart += Mathf.Abs(x.r - y.r) + Mathf.Abs(x.g - y.g) + Mathf.Abs(x.b - y.b);
+                            seen++;
+                        }
+                        Assert.Greater(apart / (float)seen, 8f, painted[a].name + " and " + painted[b].name + " look different");
+                    }
             }
             finally { Object.DestroyImmediate(book); }
         }

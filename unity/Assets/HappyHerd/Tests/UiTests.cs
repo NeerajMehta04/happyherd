@@ -11,6 +11,26 @@ namespace HappyHerd.Tests
         public void TearDown() => ProgressStore.Clear(Key);
 
         [Test]
+        public void ASaveFromBeforeTheRenamingKeepsEveryPig()
+        {
+            const string key = "hh_test_renamed";
+            var book = UnityEngine.ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                var old = new[] { "Maya", "Hazel", "Rosie", "Cedar", "Bella", "Oink", "Clover", "Willow", "River", "Pip", "Sage", "Pearl",
+                    "Bruno", "Acorn", "Storm", "Fern", "Ash", "Milo", "Bramble", "Nova" };
+                var progress = new Progress { livesLived = 4 };
+                foreach (var name in old) progress.freedPigs.Add(new FreedPig { name = name, story = "s", life = 1, age = 1f });
+                PlayerPrefs.SetString(key, JsonUtility.ToJson(progress));
+                var loaded = ProgressStore.Load(key);
+                CollectionAssert.AreEquivalent(book.quests.ConvertAll(q => q.pigName), loaded.freedPigs.ConvertAll(p => p.name), "all twenty, by their new names");
+                Assert.AreEqual("Clara", loaded.freedPigs[3].name, "in the order they were freed");
+                foreach (var quest in book.quests) Assert.LessOrEqual(quest.pigName.Length, 5, quest.pigName + " is a short name");
+            }
+            finally { ProgressStore.Clear(key); Object.DestroyImmediate(book); }
+        }
+
+        [Test]
         public void ProgressSurvivesSaveAndLoad()
         {
             var progress = new Progress { livesLived = 3 };

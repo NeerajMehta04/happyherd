@@ -188,10 +188,12 @@ namespace HappyHerd
                     image.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                     image.rectTransform.anchoredPosition += new Vector2(size, 0f);
                 }
-                NameTag(scene, spots[i].x + size / 2f, spots[i].y + size - 4, names[i]);
             }
             var sow = CharacterArt.Load("sow-happy", 70f, 20f);
             if (sow != null) Picture(scene, "Her", sow, SanctuaryArt.Width / 2f - 38f, SanctuaryArt.Height - 86f, 76, 76);
+            // The names last, so in a crowd no one in front hides them.
+            var (tagHeight, tagDown) = SanctuaryArt.Tag(names.Count, size);
+            for (int i = 0; i < names.Count; i++) NameTag(scene, spots[i].x + size / 2f, spots[i].y + tagDown, tagHeight, names[i]);
 
             Title(page, 234, "The " + Journey.End, 34, green);
             Body(page, 280, 44, $"She lived a full <b>{config.lifespanYears:0} years</b> and reached the {Journey.End}.\nShe is safe here for the rest of her life.", 15, UiKit.Ink);
@@ -201,11 +203,11 @@ namespace HappyHerd
         });
 
         /// <summary>A name on a small paper tag, so it can be read on the grass.</summary>
-        static void NameTag(Transform parent, float centre, float y, string name)
+        static void NameTag(Transform parent, float centre, float y, float height, string name)
         {
             float width = 14f + name.Length * 6f;
-            var tag = UiKit.Box(parent, centre - width / 2f, y, width, 14, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
-            UiKit.Label(tag.transform, 0, 0, width, 14, name, 10, UiKit.Ink, TextAnchor.MiddleCenter, true);
+            var tag = UiKit.Box(parent, centre - width / 2f, y, width, height, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
+            UiKit.Label(tag.transform, 0, 0, width, height, name, height < 14f ? 9 : 10, UiKit.Ink, TextAnchor.MiddleCenter, true);
         }
 
         /// <summary>The drawn Sanctuary meadow across the whole window, behind the title: where the road leads.</summary>

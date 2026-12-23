@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace HappyHerd
@@ -173,68 +172,10 @@ namespace HappyHerd
         public static bool IsSkin(Color c) => c.a > 0f && c.r > 0.55f && c.r - c.g > 0.05f && c.b > c.g * 0.82f;
 
         /// <summary>
-        /// A copy of a drawn pig picture in a freed pig's breed: her pink skin turned to its coat, with its markings
-        /// (spots, a band, white points or face) painted where <paramref name="layout"/> says her parts are, keeping the
-        /// picture's light and shade. <paramref name="seed"/> (her name) places her spots, the same every time.
+        /// A copy of a drawn pig picture in a freed pig's breed (see <see cref="CoatArt"/>): the same drawing, in her
+        /// real coat colours. <paramref name="seed"/> (her quest) places her spots, the same every time.
         /// </summary>
-        public static Texture2D Recoat(Texture2D source, Quest pig, PigLayout layout, string seed, bool readable = false)
-        {
-            if (source == null || !source.isReadable) return null;
-            const float skinLight = 0.74f;   // brightness of the sow's plain pink
-            int w = source.width, h = source.height;
-            float aspect = (float)w / h;
-            var spots = Spots(pig.pattern, seed);
-            var pixels = source.GetPixels32();
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color c = pixels[i];
-                if (!IsSkin(c)) continue;
-                float light = (c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) / skinLight;
-                var point = new Vector2((i % w + 0.5f) / w, 1f - (i / w + 0.5f) / h);
-                var colour = Marked(pig.pattern, layout, point, aspect, spots) ? pig.marks : pig.coat;
-                pixels[i] = new Color(Mathf.Clamp01(colour.r * light), Mathf.Clamp01(colour.g * light), Mathf.Clamp01(colour.b * light), c.a);
-            }
-            var texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
-            texture.SetPixels32(pixels);
-            texture.Apply(true, !readable);
-            return texture;
-        }
-
-        /// <summary>Distance in picture heights, from fractions of the picture (x stretched by its aspect).</summary>
-        static float Apart(Vector2 a, Vector2 b, float aspect) => new Vector2((a.x - b.x) * aspect, a.y - b.y).magnitude;
-
-        static bool Marked(CoatPattern pattern, PigLayout layout, Vector2 point, float aspect, List<Vector3> spots)
-        {
-            switch (pattern)
-            {
-                case CoatPattern.Band: return layout.band.Contains(point);
-                case CoatPattern.Points:
-                    return point.y > layout.feet || Apart(point, layout.snout, aspect) < layout.snoutRadius
-                        || Apart(point, layout.tail, aspect) < layout.tailRadius;
-                case CoatPattern.Face: return Apart(point, layout.face, aspect) < layout.faceRadius;
-                case CoatPattern.Spots: case CoatPattern.Patches: case CoatPattern.Speckled:
-                    // Her eyes and snout stay clear.
-                    if (Apart(point, layout.face, aspect) < layout.faceRadius * 0.6f) return false;
-                    foreach (var s in spots)
-                        if (Apart(point, new Vector2(s.x, s.y), aspect) < s.z) return true;
-                    return false;
-                default: return false;
-            }
-        }
-
-        /// <summary>The spots of a spotted coat: x, y (fractions of the picture) and radius (of its height).</summary>
-        static List<Vector3> Spots(CoatPattern pattern, string seed)
-        {
-            var spots = new List<Vector3>();
-            int count = pattern == CoatPattern.Spots ? 14 : pattern == CoatPattern.Patches ? 6 : pattern == CoatPattern.Speckled ? 90 : 0;
-            float small = pattern == CoatPattern.Spots ? 0.045f : pattern == CoatPattern.Patches ? 0.10f : 0.012f;
-            float big = pattern == CoatPattern.Spots ? 0.075f : pattern == CoatPattern.Patches ? 0.15f : 0.022f;
-            int hash = 17;
-            foreach (char c in seed ?? "") hash = hash * 31 + c;
-            var random = new System.Random(hash);
-            for (int i = 0; i < count; i++)
-                spots.Add(new Vector3((float)random.NextDouble(), (float)random.NextDouble(), Mathf.Lerp(small, big, (float)random.NextDouble())));
-            return spots;
-        }
+        public static Texture2D Recoat(Texture2D source, Quest pig, PigLayout layout, string seed, bool readable = false) =>
+            CoatArt.Paint(source, pig, layout, seed, readable);
     }
 }
