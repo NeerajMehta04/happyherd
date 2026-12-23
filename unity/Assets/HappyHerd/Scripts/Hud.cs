@@ -10,14 +10,18 @@ namespace HappyHerd
     {
         RectTransform first, second, field, card;
         Text age, lifeValue, happyValue, farm, lives, cardName, cardHint, cardTime, blastHint;
-        Text fed, days, mood, taken, message, freedText, visitorName;
+        Text fed, days, mood, taken, message, placeTitle, freedText, visitorName;
         Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
         Button blast;
         Text seasonLabel;
         readonly List<Text> babyLabels = new();
         readonly List<Text> friendLabels = new();
         readonly Text[] orbLabels = new Text[3];
-        float messageUntil, freedUntil;
+        float freedUntil, titleAge = TitleSeconds;
+        readonly NewsQueue news = new NewsQueue();
+        PopWords words;
+        bool wide;
+        const float TitleSeconds = 2.6f;
         Text place;
         Text cue;
         int lastCaptive = -1;
@@ -26,7 +30,7 @@ namespace HappyHerd
         /// <summary>The field's area of the interface, for things laid over the field.</summary>
         public RectTransform Field => field;
 
-        /// <summary>Hides the messages while a Freedom Moment has the screen.</summary>
+        /// <summary>Hides the news and words while a Freedom Moment has the screen.</summary>
         public bool Hush { get; set; }
 
         /// <summary>Seconds the arrival banner stays after the arrival moment.</summary>
@@ -130,8 +134,17 @@ namespace HappyHerd
 
             freedBox = UiKit.Box(field, 0, 0, 320, 84, Painter.Hex("#DDF0CE"));
             freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 76, "", 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
-            messageBox = UiKit.Box(field, 0, 0, 400, 44, UiKit.Panel);
-            message = UiKit.Label(messageBox.transform, 10, 2, 380, 40, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
+            words = new PopWords(field);
+            placeTitle = UiKit.Label(field, 0, 0, 420, 80, "", 34, Color.white, TextAnchor.MiddleCenter, true);
+            placeTitle.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
+            placeTitle.GetComponent<Outline>().effectDistance = new Vector2(2f, -2f);
+            // The news sits outside the field, so nothing in play is ever under it.
+            messageBox = UiKit.Box(transform, 0, 0, 400, 28, UiKit.Panel, UiKit.Shape.Pill);
+            message = UiKit.Label(messageBox.transform, 10, 2, 380, 24, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
+            message.resizeTextForBestFit = true;
+            message.resizeTextMinSize = 10;
+            message.resizeTextMaxSize = 15;
+            message.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
         public void Apply(ScreenLayout layout)
@@ -141,8 +154,11 @@ namespace HappyHerd
             Place(field, layout.field);
             float side = layout.field.width;
             fieldSide = side;
-            FitMessage();
-            freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side - 148));
+            newsAt = layout.news;
+            wide = !layout.portrait;
+            // The small card of the Getaway: up in its empty sky, clear of the road.
+            freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side * 0.19f));
+            placeTitle.rectTransform.anchoredPosition = new Vector2((side - 420) / 2f, -(side * 0.2f));
         }
 
         static void Place(RectTransform node, Rect rect)
@@ -151,24 +167,59 @@ namespace HappyHerd
             node.sizeDelta = rect.size;
         }
 
-        public void Say(string text, float seconds)
+        /// <summary>News for the line outside the field; it waits its turn behind what is there.</summary>
+        public void Say(string text, float seconds) => news.Say(text, seconds);
+
+        /// <summary>A short word on the field, where it happened.</summary>
+        public void Show(Pop pop)
         {
-            message.text = text;
-            messageUntil = Time.time + seconds;
-            FitMessage();
+            if (!Hush) words.Show(pop);
+        }
+
+        /// <summary>The next place's name, big over the field for a moment as she arrives; the old place's news is over.</summary>
+        public void ShowPlace(string text)
+        {
+            news.Clear();
+            int comma = text.IndexOf(", ", StringComparison.Ordinal);
+            placeTitle.text = comma < 0 ? text : $"{text.Substring(0, comma)}\n<size=17>{text.Substring(comma + 2)}</size>";
+            titleAge = 0f;
         }
 
         float fieldSide;
+        Rect newsAt;
 
-        /// <summary>The message box grows upwards to fit a long message, its bottom staying put near the field's foot.</summary>
-        void FitMessage()
+        /// <summary>The news in its place: on a phone a slim pill as wide as its words, on a wide screen a card under the quest panel.</summary>
+        void RefreshNews(float dt)
         {
-            var settings = message.GetGenerationSettings(new Vector2(380f, 0f));
-            float lines = message.cachedTextGeneratorForLayout.GetPreferredHeight(message.text, settings) / message.pixelsPerUnit;
-            float height = Mathf.Max(44f, lines + 10f);
-            messageBox.rectTransform.sizeDelta = new Vector2(400f, height);
-            message.rectTransform.sizeDelta = new Vector2(380f, height - 4f);
-            messageBox.rectTransform.anchoredPosition = new Vector2((fieldSide - 400f) / 2f, -(fieldSide - 12f - height));
+            if (!Hush) news.Tick(dt);
+            bool on = !Hush && news.Text.Length > 0;
+            messageBox.gameObject.SetActive(on);
+            if (!on) return;
+            message.text = news.Text;
+            float width = wide ? newsAt.width : Mathf.Min(newsAt.width, PreferredWidth(news.Text) + 30f);
+            messageBox.rectTransform.sizeDelta = new Vector2(width, newsAt.height);
+            message.rectTransform.sizeDelta = new Vector2(width - 20f, newsAt.height - 4f);
+            messageBox.rectTransform.anchoredPosition = new Vector2(newsAt.x + (newsAt.width - width) / 2f, -newsAt.y);
+            // It drops into place, so the corner of the eye catches it.
+            float t = Mathf.Clamp01(news.Shown / 0.22f);
+            messageBox.rectTransform.localScale = new Vector3(1f, 0.4f + 0.6f * Mathf.Sin(t * Mathf.PI * 0.5f), 1f);
+        }
+
+        /// <summary>How wide a line is at full size, so the pill fits it.</summary>
+        float PreferredWidth(string text)
+        {
+            var settings = message.GetGenerationSettings(Vector2.zero);
+            settings.resizeTextForBestFit = false;
+            settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return message.cachedTextGeneratorForLayout.GetPreferredWidth(text, settings) / message.pixelsPerUnit;
+        }
+
+        void RefreshTitle(float dt)
+        {
+            placeTitle.enabled = !Hush && titleAge < TitleSeconds;
+            if (!placeTitle.enabled) return;
+            placeTitle.color = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min(titleAge / 0.25f, (TitleSeconds - titleAge) / 0.6f)));
+            titleAge += dt;
         }
 
         public void ShowFreed(FreedPig pig, string perk)
@@ -178,10 +229,22 @@ namespace HappyHerd
             freedUntil = Time.time + 4.5f;
         }
 
-        public void ClearPopups() => messageUntil = freedUntil = 0f;
-
-        public void Refresh(HerdSim sim, int captive, float fieldSize)
+        public void ClearPopups()
         {
+            freedUntil = 0f;
+            titleAge = TitleSeconds;
+            news.Clear();
+            words.Clear();
+        }
+
+        /// <param name="sowAt">Where the words over the sow go, in field pixels.</param>
+        /// <param name="dt">Seconds since the last frame; 0 while the game is paused, so no news is missed.</param>
+        public void Refresh(HerdSim sim, int captive, float fieldSize, Vector2 sowAt, float dt)
+        {
+            RefreshNews(dt);
+            RefreshTitle(dt);
+            if (Hush) words.Clear();
+            else words.Tick(dt, sowAt, field.sizeDelta.x / fieldSize);
             age.text = sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0";
             place.text = sim.WhereLine;
             UiKit.SetBar(ageBar, sim.Age / 20f);
@@ -299,7 +362,6 @@ namespace HappyHerd
             mood.text = Mathf.RoundToInt(sim.Happy).ToString();
             taken.text = sim.BabiesTaken.ToString();
 
-            messageBox.gameObject.SetActive(!Hush && Time.time < messageUntil);
             freedBox.gameObject.SetActive(!Hush && Time.time < freedUntil);
 
             visitorName.text = waiting ? visitor.quest.label : "";

@@ -372,6 +372,7 @@ namespace HappyHerd
             sim.FoodSpawned += AddFoodView;
             sim.FoodEaten += RemoveFoodView;
             sim.Message += hud.Say;
+            sim.Popped += hud.Show;
             sim.FoodCleared += ClearFoodViews;
             sim.GetawayStarted += getaway =>
             {
@@ -386,7 +387,7 @@ namespace HappyHerd
             };
             sim.PlaceChanged += place =>
             {
-                hud.Say(Journey.Arrival(config, sim.PlaceIndex), 4f);
+                hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex));
                 veilTime = 0f;
                 lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
             };
@@ -405,26 +406,25 @@ namespace HappyHerd
             sim.Start();
             lastPosition = sim.PlayerPosition;
             int friends = progress.freedPigs.Count;
-            string born = $"Born in the {sim.Place.name}. ";
-            string gifts = GiftsFromLastLife();
-            hud.Say(born + (friends > 0
-                ? $"Live {config.lifespanYears} years to reach the {Journey.End}! {friends} freed friend{(friends > 1 ? "s are" : " is")} helping you."
-                : $"Live {config.lifespanYears} years to reach the {Journey.End}! Help every visitor you meet.")
-                + (gifts.Length > 0 ? "\n<size=13><color=#2F7D32>" + gifts + "</color></size>" : ""), gifts.Length > 0 ? 7f : 5f);
+            hud.Say($"Born in the {sim.Place.name}. Live {config.lifespanYears} years to reach the {Journey.End}!", 4f);
+            var gifts = GiftsFromLastLife();
+            foreach (var gift in gifts) hud.Say(gift, 3.5f);
+            if (gifts.Count == 0)
+                hud.Say(friends > 0 ? $"{friends} freed friend{(friends > 1 ? "s are" : " is")} helping her." : "Help every visitor she meets.", 3.5f);
             Sync();
         }
 
         /// <summary>The gifts of the pigs freed in the life just ended, named, so what she did links to what she gets.</summary>
-        string GiftsFromLastLife()
+        List<string> GiftsFromLastLife()
         {
             var parts = new List<string>();
             foreach (var pig in progress.freedPigs)
             {
                 if (pig.life != progress.livesLived) continue;
                 var quest = questBook.quests.Find(q => q.pigName == pig.name);
-                if (quest != null && quest.perk != PerkKind.None) parts.Add($"{pig.name}'s gift: {PerkTotals.Describe(quest)}");
+                if (quest != null && quest.perk != PerkKind.None) parts.Add($"<color=#2F7D32>{pig.name}'s gift: {PerkTotals.Describe(quest)}</color>");
             }
-            return string.Join(" · ", parts);
+            return parts;
         }
 
         /// <summary>Each part of a Freedom Moment brings its own sparkle and sound.</summary>
@@ -518,7 +518,9 @@ namespace HappyHerd
             getawayView.Sync(sim, paused ? 0f : dt);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Hush = moment.Active;
-            hud.Refresh(sim, questBook.quests.Count - progress.freedPigs.Count, config.fieldSize);
+            hud.Refresh(sim, questBook.quests.Count - progress.freedPigs.Count, config.fieldSize,
+                sim.Getaway != null ? getawayView.SowAt(sim.Getaway) : sim.PlayerPosition,
+                paused || screens.InMenu ? 0f : dt);
         }
 
         void BuildInterface()

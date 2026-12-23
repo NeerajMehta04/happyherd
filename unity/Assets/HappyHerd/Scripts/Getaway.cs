@@ -44,7 +44,8 @@ namespace HappyHerd
         public event Action<float> Caught;
         /// <summary>Enough bales went off while she filmed: her pig goes free.</summary>
         public event Action<Quest> FilmerFreed;
-        public event Action<string, float> Message;
+        /// <summary>A short word over the sow.</summary>
+        public event Action<string, PopKind> Said;
 
         /// <summary>A bale rolling back along the road towards the farmer.</summary>
         public class RoadBale
@@ -81,7 +82,7 @@ namespace HappyHerd
                 OnRoad.RemoveAt(i);
                 Gap = Mathf.Min(1f, Gap + config.getawayBaleKnockback);
                 BaleHit?.Invoke();
-                Message?.Invoke("He hit the bale! The farmer falls behind.", 2f);
+                Said?.Invoke("He hit the bale!", PopKind.Good);
             }
             if (Gap <= 0f)
             {
@@ -89,11 +90,11 @@ namespace HappyHerd
                 if (Bales > 0) Bales--;
                 Gap = config.getawayCatchKnockback;
                 Caught?.Invoke(damage);
-                Message?.Invoke($"He caught up! -{damage:0.#} life. Push the bales off!", 2.5f);
+                Said?.Invoke($"He caught up! -{damage:0} life", PopKind.Bad);
             }
             if (Filmer != null && !FilmerDone && Filmed < config.getawayFilmBales && Time >= config.getawayFilmStart + config.getawayFilmSeconds)
                 FilmerDone = true;   // she drove off without the shot; the filmmaker waits for another life
-            if (Done) Message?.Invoke("We lost him! On to the Town.", 3f);
+            if (Done) Said?.Invoke("We lost him!", PopKind.Good);
         }
 
         /// <summary>An Oink: at the back of the truck it pushes a bale off. Returns whether it was used.</summary>
@@ -101,8 +102,8 @@ namespace HappyHerd
         {
             if (Done || BlastCooldown > 0f) return false;
             BlastCooldown = config.getawayBlastCooldown;
-            if (Bales == 0) { Message?.Invoke("No bales left! Hold on!", 1.8f); return true; }
-            if (!AtBack) { Message?.Invoke("Get to the back of the truck to push a bale off!", 2f); return true; }
+            if (Bales == 0) { Said?.Invoke("No bales left!", PopKind.Bad); return true; }
+            if (!AtBack) { Said?.Invoke("Go to the back first!", PopKind.Plain); return true; }
             Bales--;
             OnRoad.Add(new RoadBale { start = Gap, left = Gap });   // it has as far to go as he is behind
             bool seen = Filming;
@@ -112,7 +113,7 @@ namespace HappyHerd
                 FilmerDone = true;
                 FilmerFreed?.Invoke(Filmer);
             }
-            else Message?.Invoke(seen ? $"The filmmaker got it! {Filmed} of {config.getawayFilmBales}" : "A bale tumbles onto the road!", 2f);
+            else Said?.Invoke(seen ? $"On film! {Filmed} of {config.getawayFilmBales}" : "Bale away!", PopKind.Good);
             return true;
         }
     }
@@ -142,7 +143,7 @@ namespace HappyHerd
             butchers.Clear();
             Hay = null;
             Hidden = false;
-            Getaway.Message += (text, seconds) => Message?.Invoke(text, seconds);
+            Getaway.Said += Shout;
             Getaway.Caught += damage =>
             {
                 Life = Mathf.Max(0f, Life - damage);
@@ -154,7 +155,8 @@ namespace HappyHerd
                 Free(quest);
             };
             GetawayStarted?.Invoke(Getaway);
-            Message?.Invoke("A rescuer smashed the gate and drives her away! The farmer is right behind: Oink at the back to push bales off.", 5f);
+            Message?.Invoke("A rescuer smashed the gate and drives her away!", 2.5f);
+            Message?.Invoke("The farmer is behind! Oink at the back to push bales off.", 5f);
         }
 
         /// <summary>The chase instead of the field. Her age and needs wait; only being caught costs life.</summary>

@@ -54,7 +54,7 @@ namespace HappyHerd
                 if ((spot - PlayerPosition).magnitude >= 90f) break;
             }
             AddHay(spot);
-            Message?.Invoke("A pile of hay appeared! Hide in it from the butcher.", 3.5f);
+            Tip("hay", "A pile of hay appeared! Hide in it from the butcher.", 3.5f, "A pile of hay appeared!");
         }
 
         void UpdateTerrain(float dt)
@@ -66,7 +66,8 @@ namespace HappyHerd
                 if (!toldAboutMud)
                 {
                     toldAboutMud = true;
-                    Message?.Invoke("Mud bath! It cheers her up, but she moves slowly.", 3f);
+                    Shout("Mud bath!", PopKind.Good);
+                    Tip("mud", "Mud cheers her up, but she moves slowly in it.", 3f);
                 }
             }
 
@@ -79,10 +80,12 @@ namespace HappyHerd
 
             bool inHay = Hay != null && (PlayerPosition - Hay.position).magnitude <= config.hayRadius;
             bool hidden = inHay || InHedge;
-            if (hidden && !Hidden && (butchers.Count > 0 || farmers.Count > 0))
-                Message?.Invoke($"Hidden in the {(inHay ? "hay" : Place.look == PlaceLook.Forest ? "ferns" : "hedge")}! They lose you and slowly walk away.", 2.5f);
-            else if (hidden && !Hidden && standHunters.Count > 0)
-                Message?.Invoke("Hidden in the ferns! The hunters can't see you here.", 2.5f);
+            if (hidden && !Hidden && (butchers.Count > 0 || farmers.Count > 0 || standHunters.Count > 0))
+            {
+                Shout("Hidden!", PopKind.Good);
+                if (standHunters.Count > 0) Tip("ferns", "The hunters can't see her in the ferns.", 2.5f);
+                else Tip("hidden", $"They lose her in the {(inHay ? "hay" : "hedge")} and slowly walk away.", 2.5f);
+            }
             Hidden = hidden;
         }
     }

@@ -118,7 +118,7 @@ namespace HappyHerd
             if (InWater && !toldAboutWater)
             {
                 toldAboutWater = true;
-                Message?.Invoke("The river is slow to wade. Cross on the log!", 3f);
+                Tip("river", "The river is slow to wade. Cross on the log!", 3f);
             }
             UpdateStands(dt);
             UpdateDeer(dt);
@@ -153,7 +153,7 @@ namespace HappyHerd
                 if (standHunters.Count == 0) return;
                 standHunters.Clear();
                 HuntersWentHome?.Invoke();
-                Message?.Invoke(IsNight ? "Night falls. The hunters climbed down and went home: safe till dawn." : "The hunters climbed down and went home.", 3f);
+                Message?.Invoke(IsNight ? "Night falls. The hunters went home: safe till dawn." : "The hunters went home.", 3f);
                 return;
             }
             if (mannedWindow != HuntingWindow && standCalm <= 0f) ClimbUp();
@@ -174,7 +174,8 @@ namespace HappyHerd
                 stands.RemoveAt(pick);
             }
             HuntersClimbedUp?.Invoke();
-            Message?.Invoke((IsDawn ? "Dawn" : "Dusk") + ": hunters are up in the tree stands. Listen for the jays, watch the deer, stay out of sight!", 4f);
+            Message?.Invoke((IsDawn ? "Dawn" : "Dusk") + ": hunters are up in the tree stands.", 3f);
+            Tip("stands", "The jays and the deer show where they are. Stay out of sight!", 4f);
         }
 
         /// <summary>A hunter up in this stand, looking towards the nearest corn.</summary>
@@ -225,7 +226,11 @@ namespace HappyHerd
                 return;
             }
             if (hunter.sees && !before && hunter.aim <= 0f)
-                Message?.Invoke("A hunter is aiming! Get out of his sight: behind a tree or into the ferns!", 2.5f);
+            {
+                Alarm(hunter.position);
+                Shout("Hide!", PopKind.Bad);
+                Tip("aim", "When a hunter aims, get behind a tree or into the ferns.", 2.5f);
+            }
             hunter.aim = hunter.sees
                 ? hunter.aim + dt / AimSeconds
                 : Mathf.Max(0f, hunter.aim - dt * 2f / AimSeconds);
@@ -241,7 +246,7 @@ namespace HappyHerd
             Life = Mathf.Max(0f, Life - damage);
             QuestHit();
             Shot?.Invoke(hunter, damage);
-            Message?.Invoke($"BANG! -{damage:0.#} life. Hide from his sight!", 2.5f);
+            Shout($"BANG! -{damage:0} life", PopKind.Bad);
             foreach (var d in deer) Bolt(d, hunter.position);   // every deer in the forest runs at a shot
             if (Life <= 0f) EndLife(Phase.GameOver, LifeEnd.Struck);
         }
@@ -380,7 +385,7 @@ namespace HappyHerd
         {
             if (toldAboutCorn) return;
             toldAboutCorn = true;
-            Message?.Invoke("Corn! It's the hunters' bait: eat it when the stands are empty.", 3.5f);
+            Tip("corn", "Corn is the hunters' bait: eat it when the stands are empty.", 3.5f);
         }
     }
 }

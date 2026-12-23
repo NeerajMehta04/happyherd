@@ -26,9 +26,9 @@ namespace HappyHerd
         {
             switch (season)
             {
-                case Season.Summer: return "Summer! Hot days make her hungrier, and hunters come more often.";
+                case Season.Summer: return "Summer! She gets hungrier, and hunters come more often.";
                 case Season.Autumn: return "Autumn harvest! Lots of food on the field.";
-                case Season.Winter: return "Winter. Food is scarce and hunger bites harder, but hunters are slower in the snow.";
+                case Season.Winter: return "Winter. Food is scarce, but snow slows the hunters.";
                 default: return "Spring! The farm wakes up.";
             }
         }

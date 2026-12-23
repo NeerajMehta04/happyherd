@@ -65,13 +65,15 @@ namespace HappyHerd.Tests
         {
             var layout = ScreenLayout.For(width, height);
             var screen = new Rect(-0.5f, -0.5f, layout.size.x + 1, layout.size.y + 1);
-            foreach (var rect in new[] { layout.field, layout.first, layout.second })
+            foreach (var rect in new[] { layout.field, layout.first, layout.second, layout.news })
             {
                 Assert.IsTrue(screen.Contains(rect.min) && screen.Contains(rect.max), rect.ToString());
                 Assert.GreaterOrEqual(rect.width, 250f);
             }
             Assert.IsFalse(layout.field.Overlaps(layout.first));
             Assert.IsFalse(layout.field.Overlaps(layout.second));
+            Assert.IsFalse(layout.news.Overlaps(layout.field), "the news never covers the field");
+            Assert.IsFalse(layout.news.Overlaps(layout.first) || layout.news.Overlaps(layout.second));
         }
     }
 }

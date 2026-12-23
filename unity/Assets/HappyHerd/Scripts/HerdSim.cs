@@ -49,8 +49,6 @@ namespace HappyHerd
 
         public event Action<Food> FoodSpawned;
         public event Action<Food> FoodEaten;
-        /// <summary>Text for the message banner and how many seconds to show it.</summary>
-        public event Action<string, float> Message;
 
         public HerdSim(GameConfig config, System.Random random = null, QuestBook book = null, Progress progress = null)
         {
@@ -159,7 +157,7 @@ namespace HappyHerd
                 : Mathf.Max(0f, Happy - config.happyLoss * dt);
 
             if (Hunger < config.starveWarningBelow && Mathf.FloorToInt(elapsed / 2f) % 2 == 0 && elapsed % 2f < 0.08f)
-                Message?.Invoke("Starving! Find food!", 1.5f);
+                Shout("Find food!", PopKind.Bad);
         }
 
         void UpdateDay(float dt)
@@ -234,10 +232,7 @@ namespace HappyHerd
                 Fed++;
                 Hunger = Mathf.Min(100f, Hunger + FoodValue);
                 FoodEaten?.Invoke(food);
-                var praise = food.type == FoodType.Golden ? "Golden food! +" : food.type == FoodType.Apple ? "Yummy! +"
-                    : food.type == FoodType.Berry ? "Berries! +" : food.type == FoodType.Mushroom ? "Mushroom! +"
-                    : food.type == FoodType.Corn ? "Corn! +" : "Crunch! +";
-                Message?.Invoke(praise + Mathf.RoundToInt(FoodValue), 2f);
+                Shout("+" + Mathf.RoundToInt(FoodValue), PopKind.Good);
                 if (food.type == FoodType.Corn) AteCorn();
                 QuestAte(food);
                 if (foods.Count < MinFood && !Bushes) SpawnFood(1);

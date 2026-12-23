@@ -33,8 +33,6 @@ namespace HappyHerd
         public event Action<Friend> FriendMet;
         public event Action SuperEnded;
 
-        string BlastName => IsSuper ? "SUPER OINK" : "OINK BLAST";
-
         public Friend AddFriend(string name, Color color, Vector2 at)
         {
             var friend = new Friend { name = name, color = color, position = at, target = at, pause = 0.6f };
@@ -45,7 +43,8 @@ namespace HappyHerd
             FriendArrived?.Invoke(friend);
             var breed = book?.quests.Find(q => q.pigName == name)?.breed;
             string who = string.IsNullOrEmpty(breed) ? name : $"{name} the {breed}";
-            Message?.Invoke($"{who} came to the {Place.name}! Walk up to her for a SUPER OINK.", 4f);
+            Message?.Invoke($"{who} came to the {Place.name}!", 3f);
+            Tip("friend", $"Walk up to {name} for a super Oink.", 3f);
             return friend;
         }
 
@@ -83,7 +82,7 @@ namespace HappyHerd
             if (SuperLeft > 0f) return;
             SuperLeft = 0f;
             SuperEnded?.Invoke();
-            Message?.Invoke("The super Oink faded.", 2.5f);
+            Shout("Super Oink faded");
         }
 
         Vector2 RandomFieldPoint()
@@ -97,7 +96,8 @@ namespace HappyHerd
             SuperLeft = config.superSeconds;
             BlastCooldown = 0f;
             FriendMet?.Invoke(friend);
-            Message?.Invoke($"SUPER PIG! {friend.name} gives you a super Oink for {Mathf.RoundToInt(config.superSeconds)}s!", 4f);
+            Shout("SUPER PIG!", PopKind.Good);
+            Tip("super", $"{friend.name} gives you a super Oink for {Mathf.RoundToInt(config.superSeconds)} seconds.", 3f);
         }
     }
 }

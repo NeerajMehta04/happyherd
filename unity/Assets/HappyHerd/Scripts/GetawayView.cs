@@ -70,6 +70,10 @@ namespace HappyHerd
         /// <summary>The bales pushed off fly back; called by the game when one goes.</summary>
         public void Oink() => oinking = 0.5f;
 
+        /// <summary>Where she stands on the truck, for the words over her head.</summary>
+        public Vector2 SowAt(Getaway getaway) =>
+            new Vector2(Mathf.Lerp(layout.bedBack + 26f, layout.bedFront - 18f, getaway.SowX), layout.sowFeet - 18f);
+
         void Build()
         {
             built = true;

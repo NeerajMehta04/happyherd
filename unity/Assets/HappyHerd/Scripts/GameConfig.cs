@@ -353,6 +353,10 @@ namespace HappyHerd
         [Tooltip("An arrow beside the sow points to the visitor when they are further than this (px).")]
         public float pointerDistance = 140f;
 
+        [Header("News")]
+        [Tooltip("A tip (such as crossing the river on the log) is shown only this many times, over all her lives.")]
+        public int tipTimes = 3;
+
         [Header("The Freedom Moment: when a pig is freed")]
         [Tooltip("Seconds of the deed: the world stops, the visitor's tool flashes and they say their line.")]
         public float momentDeedSeconds = 2f;

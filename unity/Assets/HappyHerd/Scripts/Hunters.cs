@@ -137,7 +137,9 @@ namespace HappyHerd
                 if ((butcher.position - PlayerPosition).magnitude > config.butcherSightRange || !Map.Clear(butcher.position, PlayerPosition)) continue;
                 PostersLeft = config.postersSeconds;
                 PostersWentUp?.Invoke();
-                Message?.Invoke("Seen! Posters are up: the hunters are faster for a while. Hide in a hedge!", 3.5f);
+                Alarm(butcher);
+                Shout("Seen!", PopKind.Bad);
+                Tip("posters", "Posters are up: hunters are faster for a while. Hide in a hedge!", 3.5f, "Posters are up: hunters are faster for a while.");
                 return;
             }
         }
@@ -159,8 +161,8 @@ namespace HappyHerd
                     if (Next() < Level.raidChance && Place.butchers)
                     {
                         AddButcher(Entrance ?? RandomEdgePoint());
+                        Message?.Invoke("Raiding party! A farmer and a butcher.", 2.5f);
                         SpawnHay();
-                        Message?.Invoke("Raiding party!", 2f);
                     }
                     farmerTimer = Level.respawn * 0.9f;
                 }
@@ -238,7 +240,8 @@ namespace HappyHerd
                 farmer.state = HunterState.Chasing;
                 farmer.lostFor = 0f;
                 Spotted?.Invoke(farmer);
-                Message?.Invoke("The farmer spotted you! Run!", 2f);
+                Alarm(farmer);
+                Shout("Run!", PopKind.Bad);
                 return;
             }
             var route = Place.patrolRoute;
@@ -275,7 +278,7 @@ namespace HappyHerd
                 {
                     farmer.state = HunterState.Patrolling;
                     farmer.waypoint = NearestWaypoint(farmer.position);
-                    Message?.Invoke("The farmer lost you.", 2f);
+                    Shout("He lost her", PopKind.Good);
                     return;
                 }
                 speed = Mathf.Max(speed, config.patrolSpeed * config.spottedSpeedFactor * SeasonRules.hunterSpeed);
@@ -351,7 +354,7 @@ namespace HappyHerd
             butcher.cooldown = 2.5f;
             QuestHit();
             Struck?.Invoke(damage, Mathf.Atan2(toPig.y, toPig.x));
-            Message?.Invoke($"Strike! -{damage:0.#} life", 2f);
+            Shout($"-{damage:0} life", PopKind.Bad);
             if (Life <= 0f) EndLife(Phase.GameOver, LifeEnd.Struck);
         }
 
@@ -417,13 +420,15 @@ namespace HappyHerd
             if (BlastCooldown > 0f || Phase != Phase.Playing) return false;
             if (CrateStage == CrateStage.Nursing)
             {
-                Message?.Invoke("The crate is locked while she nurses.", 1.8f);
+                Shout("Locked while she nurses");
                 return false;
             }
             bool breaksCrate = CrateStage == CrateStage.Weaned;
             BlastCooldown = IsSuper ? config.superCooldown : BlastRecharge;
             Blasted?.Invoke();
+            bool asked = Waiting;
             QuestBlast();
+            bool answered = asked && !Waiting;   // a visitor was waiting for it
 
             int scaredButchers = 0, scaredFarmers = 0;
             foreach (var butcher in butchers)
@@ -431,12 +436,15 @@ namespace HappyHerd
             foreach (var farmer in farmers)
                 if (Scare(farmer)) { farmer.blasted = true; scaredFarmers++; }
 
-            if (scaredButchers + scaredFarmers == 0 && StandWithinOink())
-                Message?.Invoke(BlastName + "! But he's up in his tree stand: hide from him instead!", 2.5f);
-            else if (scaredButchers + scaredFarmers == 0) Message?.Invoke(BlastName + "! No one in range.", 1.8f);
-            else if (scaredFarmers > 0 && scaredButchers > 0) Message?.Invoke(BlastName + "! Farmer and butcher ran away!", 3f);
-            else if (scaredFarmers > 0) Message?.Invoke(BlastName + "! Farmer got dizzy and ran away!", 3f);
-            else Message?.Invoke($"{BlastName}! {scaredButchers} butcher{(scaredButchers > 1 ? "s" : "")} fled!", 3f);
+            int scared = scaredButchers + scaredFarmers;
+            if (scared > 0) Shout(scared > 1 ? $"{scared} ran away!" : scaredFarmers > 0 ? "The farmer ran away!" : "The butcher ran away!", PopKind.Good);
+            else if (answered || breaksCrate || DoorInReach) { }   // it did something else
+            else if (StandWithinOink())
+            {
+                Shout("He's too high up!");
+                Tip("high", "An Oink can't scare a hunter in his tree stand. Hide from him.", 3f);
+            }
+            else Shout("No one in range");
             if (breaksCrate) BreakCrate();
             OinkAtDoor();
             return true;

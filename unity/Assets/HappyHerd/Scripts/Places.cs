@@ -200,7 +200,7 @@ namespace HappyHerd
                     BreakingOut = true;
                     BreakOutLeft = config.breakOutSeconds;
                     BreakOutStarted?.Invoke();
-                    Message?.Invoke("She is strong enough now! Oink at the door to break out!", 4.5f);
+                    Message?.Invoke("She is strong enough now! Oink at the door to break out.", 4.5f);
                 }
                 BreakOutLeft -= dt;
                 if (BreakOutLeft > 0f) return;
@@ -251,9 +251,10 @@ namespace HappyHerd
         /// <summary>An Oink near the glowing door breaks it.</summary>
         void OinkAtDoor()
         {
-            if (BreakingOut && Door is Vector2 door && (PlayerPosition - door).magnitude <= config.breakOutRange)
-                BurstDoor(door, true);
+            if (DoorInReach) BurstDoor(Door.Value, true);
         }
+
+        bool DoorInReach => BreakingOut && Door is Vector2 door && (PlayerPosition - door).magnitude <= config.breakOutRange;
 
         void BurstDoor(Vector2 door, bool byOink)
         {
@@ -261,7 +262,7 @@ namespace HappyHerd
             doorOpen = true;
             BreakingOut = false;
             DoorBroken?.Invoke(door, byOink);
-            Message?.Invoke(byOink ? "CRASH! She burst the door open!" : "The old door gave way!", 3f);
+            Shout(byOink ? "CRASH!" : "The door gave way!", PopKind.Good);
         }
 
         /// <summary>"Shed · 2 years to the Farm", for the line under her age.</summary>

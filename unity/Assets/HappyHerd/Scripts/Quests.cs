@@ -28,6 +28,8 @@ namespace HappyHerd
         public int lastPlace;
         public float lastAge;
         public LifeEnd lastEnd;
+        /// <summary>The tips already shown, one entry each time, so each is shown only the first few times.</summary>
+        public List<string> tips = new List<string>();
     }
 
     public class Visitor
@@ -314,7 +316,7 @@ namespace HappyHerd
             if (!Waiting) return;
             Visitor.leaving = true;
             orbs.Clear();
-            Message?.Invoke("They couldn't wait - they'll come back next life.", 3f);
+            Message?.Invoke("They couldn't wait. They'll come back next life.", 3f);
         }
 
         void QuestBlast()
@@ -339,7 +341,7 @@ namespace HappyHerd
             if (Visitor.quest.action == QuestAction.Survive)
             {
                 Visitor.surviveTime = 0f;
-                Message?.Invoke("Timer reset - avoid hunters!", 1.8f);
+                Shout("Start again!", PopKind.Bad);
             }
         }
     }

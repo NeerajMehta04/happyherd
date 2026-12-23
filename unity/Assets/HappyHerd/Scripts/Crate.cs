@@ -40,7 +40,7 @@ namespace HappyHerd
             CrateStage = CrateStage.Nursing;
             NursingLeft = config.farrowSeconds;
             CrateClosed?.Invoke();
-            Message?.Invoke("Locked in a farrowing crate. She can't move while her piglet nurses.", 4f);
+            Message?.Invoke("Locked in a farrowing crate while her piglet nurses.", 4f);
         }
 
         void UpdateCrate(float dt)
@@ -51,14 +51,14 @@ namespace HappyHerd
             NursingLeft = 0f;
             CrateStage = CrateStage.Weaned;
             CrateWeaned?.Invoke();
-            Message?.Invoke("The piglet is weaned. Oink Blast to break out of the crate!", 5f);
+            Message?.Invoke("The piglet is weaned. Oink to break out of the crate!", 5f);
         }
 
         void BreakCrate()
         {
             CrateStage = CrateStage.None;
             CrateBroken?.Invoke();
-            Message?.Invoke("CRASH! She broke out of the crate!", 3f);
+            Shout("CRASH! She broke out!", PopKind.Good);
         }
     }
 }
