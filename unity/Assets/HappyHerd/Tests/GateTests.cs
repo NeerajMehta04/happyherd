@@ -149,6 +149,33 @@ namespace HappyHerd.Tests
             Assert.IsNotNull(sim.Getaway);
         }
 
+        [TestCase(Difficulty.Easy)]
+        [TestCase(Difficulty.Medium)]
+        [TestCase(Difficulty.Hard)]
+        public void SheCanAlwaysOutrunThem(Difficulty level)
+        {
+            var saved = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/HappyHerd/Data/GameConfig.asset");
+            foreach (var tuning in new[] { config, saved })
+            {
+                float most = tuning.For(level).chaseMost, before = 0f;
+                Assert.That(most, Is.InRange(0.6f, 0.9f));
+                // The Town at its worst: old, and hunters as alert as they get.
+                foreach (float age in new[] { 1f, 3f, 5f, 8f, 11f, 14f, 20f })
+                {
+                    var town = new HerdSim(tuning, new System.Random(3), book, new Progress()) { Difficulty = level, StartPlace = 2 };
+                    town.Start();
+                    typeof(HerdSim).GetProperty("Age").SetValue(town, age);
+                    typeof(HerdSim).GetProperty("FreedThisLife").SetValue(town, tuning.alertMostPigs);
+                    float speed = town.ChaseSpeed();
+                    Assert.Greater(speed, before, "older is still harder");
+                    before = speed;
+                    foreach (var shop in tuning.Place(2).shops)
+                        Assert.Less(town.ChaseSpeed(shop.speed), tuning.playerSpeed * most, $"{shop.name} at {age}");
+                    if (age <= 1f) Assert.AreEqual(town.HunterSpeed, speed, 0.001f, "a young pig's hunters are as they were");
+                }
+            }
+        }
+
         [Test]
         public void PassingByDoesNotTakeHerAndNeitherDoesAStepWhileAVisitorWaits()
         {

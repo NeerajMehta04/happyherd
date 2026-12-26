@@ -9,7 +9,7 @@ namespace HappyHerd.EditorTools
     class CharacterImport : AssetPostprocessor
     {
         /// <summary>Raise this when the settings below change, so every picture is brought in again.</summary>
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
@@ -29,7 +29,7 @@ namespace HappyHerd.EditorTools
             // from it, and the walls are cut from the wall piece.
             // The crated sows are recoloured to each pig's coat, so they must be readable.
             importer.isReadable = assetPath.Contains("/Resources/Characters/sow-") || (place && (assetPath.EndsWith("-wall.png") || assetPath.Contains("-crate-sow")));
-            Shrink(importer, place, floorOrWall);
+            Shrink(importer);
         }
 
         /// <summary>
@@ -38,17 +38,28 @@ namespace HappyHerd.EditorTools
         /// block, the finer: 4x4 for faces and icons, 5x5 for the pieces of a place, 6x6 for whole backgrounds. Pictures
         /// the game repaints are kept as they were drawn.
         /// </summary>
-        void Shrink(TextureImporter importer, bool place, bool floorOrWall)
+        void Shrink(TextureImporter importer)
         {
             var web = importer.GetPlatformTextureSettings("WebGL");
-            web.overridden = true;
+            web.overridden = !importer.isReadable;
             web.maxTextureSize = 2048;
             web.compressionQuality = 100;
-            bool background = floorOrWall || assetPath.EndsWith("-winter.png") && assetPath.Contains("floor") || assetPath.EndsWith("-sky.png") || assetPath.EndsWith("-meadow.png") || assetPath.EndsWith("-green-room.png");
-            web.format = importer.isReadable ? TextureImporterFormat.RGBA32
-                : !place ? TextureImporterFormat.ASTC_4x4
-                : background ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_5x5;
+            // Unity's own import only compresses a picture of any size without its smaller copies (mipmaps); those that
+            // have them are compressed in OnPostprocessTexture.
+            web.format = importer.mipmapEnabled ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_6x6;
             importer.SetPlatformTextureSettings(web);
         }
+
+        void OnPostprocessTexture(UnityEngine.Texture2D texture)
+        {
+            var importer = (TextureImporter)assetImporter;
+            if (!Drawn || importer.isReadable || !importer.mipmapEnabled || context.selectedBuildTarget != BuildTarget.WebGL) return;
+            bool background = assetPath.Contains("floor") || assetPath.EndsWith("-sky.png") || assetPath.EndsWith("-meadow.png") || assetPath.EndsWith("-green-room.png");
+            EditorUtility.CompressTexture(texture, background ? UnityEngine.TextureFormat.ASTC_6x6
+                : assetPath.Contains("/Resources/Places/") ? UnityEngine.TextureFormat.ASTC_5x5 : UnityEngine.TextureFormat.ASTC_4x4, 100);
+        }
+
+        /// <summary>One of the game's drawn pictures.</summary>
+        bool Drawn => assetPath.Contains("/HappyHerd/Resources/") && assetPath.EndsWith(".png");
     }
 }

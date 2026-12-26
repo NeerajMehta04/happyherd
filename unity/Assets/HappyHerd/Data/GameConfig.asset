@@ -514,6 +514,7 @@ MonoBehaviour:
   easy:
     foodInit: 7
     speedMultiplier: 0.5
+    chaseMost: 0.7
     blastCooldown: 8
     respawn: 20
     damage: 8
@@ -522,6 +523,7 @@ MonoBehaviour:
   medium:
     foodInit: 5
     speedMultiplier: 0.5
+    chaseMost: 0.8
     blastCooldown: 15
     respawn: 12
     damage: 15
@@ -530,6 +532,7 @@ MonoBehaviour:
   hard:
     foodInit: 4
     speedMultiplier: 0.5
+    chaseMost: 0.9
     blastCooldown: 22
     respawn: 7
     damage: 22

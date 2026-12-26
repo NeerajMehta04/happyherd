@@ -14,6 +14,8 @@ namespace HappyHerd
         {
             public int foodInit;
             public float speedMultiplier;
+            [Tooltip("However old she is, a chasing hunter never quite runs at more than this share of her own speed (0.8 is 80%), so she can always get away.")]
+            public float chaseMost;
             public float blastCooldown;
             public float respawn;
             public float damage;
@@ -555,11 +557,11 @@ namespace HappyHerd
 
         [Header("Difficulty")]
         public DifficultySettings easy = new DifficultySettings
-            { foodInit = 7, speedMultiplier = 0.5f, blastCooldown = 8, respawn = 20, damage = 8, maxFarmers = 1, raidChance = 0.12f };
+            { foodInit = 7, speedMultiplier = 0.5f, chaseMost = 0.7f, blastCooldown = 8, respawn = 20, damage = 8, maxFarmers = 1, raidChance = 0.12f };
         public DifficultySettings medium = new DifficultySettings
-            { foodInit = 5, speedMultiplier = 0.5f, blastCooldown = 15, respawn = 12, damage = 15, maxFarmers = 2, raidChance = 0.25f };
+            { foodInit = 5, speedMultiplier = 0.5f, chaseMost = 0.8f, blastCooldown = 15, respawn = 12, damage = 15, maxFarmers = 2, raidChance = 0.25f };
         public DifficultySettings hard = new DifficultySettings
-            { foodInit = 4, speedMultiplier = 0.5f, blastCooldown = 22, respawn = 7, damage = 22, maxFarmers = 3, raidChance = 0.45f };
+            { foodInit = 4, speedMultiplier = 0.5f, chaseMost = 0.9f, blastCooldown = 22, respawn = 7, damage = 22, maxFarmers = 3, raidChance = 0.45f };
 
         public DifficultySettings For(Difficulty level) =>
             level == Difficulty.Easy ? easy : level == Difficulty.Hard ? hard : medium;

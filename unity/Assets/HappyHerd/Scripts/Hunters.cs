@@ -125,6 +125,17 @@ namespace HappyHerd
 
         public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier * SeasonRules.hunterSpeed * AlertSpeed * (PostersUp ? config.postersSpeed : 1f);
 
+        /// <summary>
+        /// How fast a hunter really runs after her. Up to a point it is <see cref="HunterSpeed"/>; from there it rises ever
+        /// more slowly and never reaches <c>chaseMost</c> of her own speed, so whoever keeps running gets away.
+        /// </summary>
+        /// <param name="own">How quick this one is (1 is normal).</param>
+        public float ChaseSpeed(float own = 1f)
+        {
+            float speed = HunterSpeed * own, most = config.playerSpeed * (Level.chaseMost > 0f ? Level.chaseMost : 0.8f), easy = most * 0.6f;
+            return speed <= easy ? speed : most - (most - easy) * Mathf.Exp(-(speed - easy) / (most - easy));
+        }
+
         /// <summary>Seconds the posters stay up (0 when they are down).</summary>
         public float PostersLeft { get; private set; }
         public bool PostersUp => PostersLeft > 0f;
@@ -282,7 +293,7 @@ namespace HappyHerd
             if (BackAway(farmer, dt)) return;
             var toPig = PlayerPosition - farmer.position;
             float distance = toPig.magnitude;
-            float speed = HunterSpeed;
+            float speed = ChaseSpeed();
             if (Place.patrol && Place.patrolRoute.Length > 0)
             {
                 // Out of sight too long, he goes back to his round.
@@ -362,7 +373,7 @@ namespace HappyHerd
                 Walk(butcher, -heading * (18f * dt));
                 return;
             }
-            if (distance > 2f) Walk(butcher, Map.Toward(butcher.position, PlayerPosition) * (HunterSpeed * (butcher.shop?.settings.speed ?? 1f) * dt));
+            if (distance > 2f) Walk(butcher, Map.Toward(butcher.position, PlayerPosition) * (ChaseSpeed(butcher.shop?.settings.speed ?? 1f) * dt));
             if (distance >= config.hunterRadius + config.playerRadius) return;
 
             float damage = Level.damage * (1f - Perks[PerkKind.ThickSkin]);
