@@ -152,7 +152,7 @@ namespace HappyHerd
             {
                 // Not in front of the barn door or at the way out, where coming close would take her away.
                 var spot = Map.NearestOpen(RandomVisitorPoint(), Body);
-                for (int tries = 0; tries < 12 && OnTheWay(spot, 110f, 100f); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
+                for (int tries = 0; tries < 12 && (OnTheWay(spot, 110f, 100f) || AtTheFence(spot)); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
                 Visit(quest, spot);
             }
         }
@@ -164,6 +164,13 @@ namespace HappyHerd
             var inward = middle - door;
             inward = inward.sqrMagnitude > 0f ? inward.normalized : Vector2.up;
             return Map.NearestOpen(door + inward * config.visitorWalkIn, Body);
+        }
+
+        /// <summary>Squeezed against the fence, where a snowy rock can push someone and leave them no way out.</summary>
+        bool AtTheFence(Vector2 point)
+        {
+            float min = config.fenceMargin + 6f, max = config.fieldSize - min;
+            return point.x < min || point.x > max || point.y < min || point.y > max;
         }
 
         Vector2 RandomVisitorPoint()

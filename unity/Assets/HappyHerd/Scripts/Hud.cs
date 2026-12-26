@@ -393,7 +393,7 @@ namespace HappyHerd
             }
             for (int i = 0; i < friendLabels.Count; i++)
             {
-                friendLabels[i].enabled = !Hush && sim.Room == null && i < sim.Friends.Count;
+                friendLabels[i].enabled = !Hush && sim.Room == null && sim.Getaway == null && i < sim.Friends.Count;
                 if (!friendLabels[i].enabled) continue;
                 friendLabels[i].text = sim.Friends[i].name;
                 PlaceOverField(friendLabels[i], sim.Friends[i].position + new Vector2(0, 30), fieldSize);

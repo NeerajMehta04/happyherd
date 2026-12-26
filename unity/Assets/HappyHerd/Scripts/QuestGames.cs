@@ -233,6 +233,9 @@ namespace HappyHerd
         {
             const float ahead = 55f;
             float min = config.fenceMargin + 6f, max = config.fieldSize - config.fenceMargin - 6f;
+            float Outside(Vector2 p) => Mathf.Max(0f, min - p.x) + Mathf.Max(0f, p.x - max) + Mathf.Max(0f, min - p.y) + Mathf.Max(0f, p.y - max);
+            // A rock or a wall can leave them standing by the fence: then every way that leads back in will do.
+            float now = Outside(v.position);
             var middle = Vector2.one * (config.fieldSize / 2f);
             var going = v.run.sqrMagnitude > 0f ? v.run.normalized : Vector2.zero;
             var best = Vector2.zero;
@@ -242,8 +245,12 @@ namespace HappyHerd
                 float angle = i / 24f * Mathf.PI * 2f;
                 var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                 var next = v.position + way * 12f;
-                if (next.x < min || next.x > max || next.y < min || next.y > max || !Map.Fits(next, Body)) continue;
-                var there = v.position + way * ahead;
+                float outside = Outside(next);
+                if (outside > 0f && outside >= now || !Map.Fits(next, Body)) continue;
+                // Only as far as this way is open: a rock across it makes it a poor one.
+                float open = 12f;
+                while (open < ahead && Map.Fits(v.position + way * Mathf.Min(ahead, open + 10f), Body)) open += 10f;
+                var there = v.position + way * Mathf.Min(ahead, open);
                 there = new Vector2(Mathf.Clamp(there.x, min, max), Mathf.Clamp(there.y, min, max));
                 float score = (there - PlayerPosition).magnitude - (there - middle).magnitude * 0.18f + Vector2.Dot(way, going) * 14f;
                 if (score > most) { most = score; best = way; }

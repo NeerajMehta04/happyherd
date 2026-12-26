@@ -60,7 +60,7 @@ namespace HappyHerd.Tests
         public void EveryCharacterPictureLoads()
         {
             foreach (var name in new[] { "sow-calm", "sow-happy", "sow-scared", "sow-sleepy", "sow-oink", "sow-sneak", "sow-charge",
-                "farmer-lantern", "farmer-spotted", "investigator", "vet", "journalist", "whistleblower", "sow-super", "sow-super-up", "sow-super-down", "piglet-face", "piglet-face-newborn", "piglet-face-worried", "piglet-face-lost", "ear-tag", "crate-empty", "butcher-raised", "butcher", "farmer", "chef", "child", "piglet",
+                "farmer-lantern", "farmer-spotted", "investigator", "vet", "journalist", "whistleblower", "sow-super", "sow-super-up", "sow-super-down", "piglet-face", "piglet-face-newborn", "piglet-face-worried", "piglet-face-lost", "ear-tag", "crate-empty", "butcher-raised", "butcher", "farmer", "chef", "child", "child-run-1", "child-run-2", "piglet",
                 "hunter-stand", "hunter-aim", "deer-graze", "deer-alert", "jay", "jay-scold" })
                 Assert.IsNotNull(CharacterArt.Load(name, 40f, 16f), name);
         }
@@ -136,6 +136,16 @@ namespace HappyHerd.Tests
             Assert.AreEqual(3, door.frames.Length);
             foreach (var frame in door.frames) Assert.IsNotNull(frame);
             Assert.AreEqual(192f, door.centre.x, 0.01f, "centred on the door squares");
+        }
+
+        [Test]
+        public void TheRescuersTruckWaitsLoadedAndTheSnowLiesOnIt()
+        {
+            var truck = RoadOutView.Loaded("farm-truck", HappyHerdGame.PixelsPerUnit);
+            var snow = RoadOutView.Loaded("farm-truck-snow", HappyHerdGame.PixelsPerUnit);
+            Assert.IsNotNull(truck, "farm-truck");
+            Assert.IsNotNull(snow, "farm-truck-snow");
+            Assert.AreEqual(truck.rect.size, snow.rect.size, "the snow lies where it should");
         }
 
         [Test]

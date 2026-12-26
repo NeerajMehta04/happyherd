@@ -185,7 +185,7 @@ namespace HappyHerd
             float leanTo = runs ? Mathf.Clamp(-v.run.x * 0.1f, -9f, 9f) : 0f;
             lean = Mathf.MoveTowards(lean, leanTo, Time.deltaTime * 90f);
             body.localRotation = Quaternion.Euler(0f, 0f, lean);
-            if (picture != null && running != null) picture.sprite = runs && step > 0f ? running[CharacterArt.WalkFrame(step)] : standing;
+            if (picture != null && running != null) picture.sprite = (runs || !v.Arrived && !v.leaving) && step > 0f ? running[CharacterArt.WalkFrame(step)] : standing;
             body.localScale = new Vector3(pose.scaleX, pose.scaleY, 1f);
             bool waiting = !v.leaving, alive = v.quest.action == QuestAction.Alive;
             float alpha = waiting ? 1f : Mathf.Clamp01(1f - v.leavingTime / 1.2f);
@@ -280,7 +280,7 @@ namespace HappyHerd
             var ground = HappyHerdGame.Make("Shadow", shadow, 0, parent);
             ground.position = HappyHerdGame.ToWorld(v.position + new Vector2(2, 16), fieldSize);
             var drawn = Picture(v.quest.id);
-            body = HappyHerdGame.Make("Body", drawn ?? VisitorSprite(v.quest.bodyColor), 1, parent);
+            body = HappyHerdGame.Make("Body", drawn ?? VisitorSprite(v.quest.bodyColor), 3, parent);
             picture = drawn != null ? body.GetComponent<SpriteRenderer>() : null;
             lastAt = v.position;
             step = lean = 0f;
@@ -291,8 +291,9 @@ namespace HappyHerd
                 var frames = new[] { CharacterArt.Load(who.picture + "-run-1", who.height, 19f), CharacterArt.Load(who.picture + "-run-2", who.height, 19f) };
                 if (frames[0] != null && frames[1] != null) running = frames;
             }
-            timer = HappyHerdGame.Make("Timer", null, 2, parent).GetComponent<SpriteRenderer>();
-            progress = HappyHerdGame.Make("Progress", null, 3, parent).GetComponent<SpriteRenderer>();
+            // The rings lie behind them, so nothing crosses their face.
+            timer = HappyHerdGame.Make("Timer", null, 1, parent).GetComponent<SpriteRenderer>();
+            progress = HappyHerdGame.Make("Progress", null, 2, parent).GetComponent<SpriteRenderer>();
             // The rings go around a taller picture.
             if (drawn != null) timer.transform.localScale = progress.transform.localScale = Vector3.one * 1.35f;
             parts = new[] { ground.GetComponent<SpriteRenderer>(), body.GetComponent<SpriteRenderer>() };

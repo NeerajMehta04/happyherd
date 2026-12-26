@@ -14,22 +14,36 @@ namespace HappyHerd
 
         float fieldSize, shown;
         int place = -1;
-        SpriteRenderer truck, truckShadow, post, circle, pool;
+        /// <summary>Snow lies on the truck in winter (0-1), like on the trees and the barn.</summary>
+        float snowy;
+        SpriteRenderer truck, truckSnow, truckShadow, post, circle, pool;
 
         /// <summary>Where its name goes, in field pixels.</summary>
-        public static Vector2 LabelAt(HerdSim sim) => sim.RoadOut - new Vector2(0f, sim.Place.getaway ? 92f : 74f);
+        public static Vector2 LabelAt(HerdSim sim) => sim.RoadOut - new Vector2(0f, sim.Place.getaway ? 99f : 74f);
 
         public void Init(float size)
         {
             fieldSize = size;
             float ppu = HappyHerdGame.PixelsPerUnit;
-            truckShadow = HappyHerdGame.Make("Truck Shadow", PlaceholderArt.Shadow(TruckWidth * 0.46f, 7f, ppu, 0.28f), 3, transform).GetComponent<SpriteRenderer>();
-            truck = HappyHerdGame.Make("Truck", GetawayArt.Drawn("pickup", TruckWidth, ppu) ?? GetawayArt.Pickup(ppu), 25, transform).GetComponent<SpriteRenderer>();
+            truckShadow = HappyHerdGame.Make("Truck Shadow", PlaceholderArt.Shadow(TruckWidth * 0.47f, 8f, ppu, 0.45f), 3, transform).GetComponent<SpriteRenderer>();
+            truck = HappyHerdGame.Make("Truck", Loaded("farm-truck", ppu) ?? GetawayArt.Drawn("pickup", TruckWidth, ppu) ?? GetawayArt.Pickup(ppu), 24, transform).GetComponent<SpriteRenderer>();
             truck.flipX = true;   // it comes in from the right
+            truckSnow = HappyHerdGame.Make("Truck Snow", Loaded("farm-truck-snow", ppu), 25, truck.transform).GetComponent<SpriteRenderer>();
+            truckSnow.flipX = true;
             post = HappyHerdGame.Make("Signpost", Post(ppu), 25, transform).GetComponent<SpriteRenderer>();
             circle = HappyHerdGame.Make("Way Out", QuestViews.ReachSprite(CircleRadius), 5, transform).GetComponent<SpriteRenderer>();
             pool = HappyHerdGame.Make("Way Out Light", Pool(ppu), 4, transform).GetComponent<SpriteRenderer>();
             Show(false, false);
+        }
+
+        /// <summary>
+        /// The rescuer's truck as it waits on the Farm: the pickup of the Getaway with its straw already on, or the
+        /// snow that lies on it (both pictures are the same size). Null when there is none.
+        /// </summary>
+        public static Sprite Loaded(string name, float ppu)
+        {
+            var texture = Resources.Load<Texture2D>("Places/" + name);
+            return texture == null ? null : Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width * ppu / TruckWidth);
         }
 
         /// <summary>A soft pool of light in the circle, white so it can be tinted.</summary>
@@ -43,7 +57,7 @@ namespace HappyHerd
 
         void Show(bool on, bool byTruck)
         {
-            truck.enabled = truckShadow.enabled = on && byTruck;
+            truck.enabled = truckSnow.enabled = truckShadow.enabled = on && byTruck;
             post.enabled = on && !byTruck;
             circle.enabled = pool.enabled = on;
         }
@@ -66,7 +80,9 @@ namespace HappyHerd
 
         public void Sync(HerdSim sim, float dt)
         {
-            if (place != sim.PlaceIndex) { place = sim.PlaceIndex; shown = 0f; }
+            float winter = sim.Season == Season.Winter ? 1f : 0f;
+            if (place != sim.PlaceIndex) { place = sim.PlaceIndex; shown = 0f; snowy = winter; }
+            snowy = Mathf.MoveTowards(snowy, winter, dt / 2f);
             if (!sim.RoadOpen) shown = 0f;
             bool byTruck = sim.Place.getaway;
             Show(sim.RoadOpen, byTruck);
@@ -81,6 +97,7 @@ namespace HappyHerd
                 float x = foot.x + (1f - there) * 150f;
                 float seen = Mathf.Clamp01(shown / 0.35f);   // it comes in from beyond the field
                 truck.color = truckShadow.color = new Color(1f, 1f, 1f, seen);
+                truckSnow.color = new Color(1f, 1f, 1f, seen * snowy);
                 // Bumping along as it comes, then the engine shakes it a little.
                 float bump = drive < 1f ? Mathf.Abs(Mathf.Sin(shown * 13f)) * 3f * (1f - drive) : 0f;
                 float shake = 1f + 0.01f * Mathf.Sin(shown * 22f);
@@ -88,7 +105,8 @@ namespace HappyHerd
                 truck.transform.localScale = new Vector3(1f, shake, 1f);
                 truckShadow.transform.position = HappyHerdGame.ToWorld(new Vector2(x, foot.y - 2f), fieldSize);
                 // Behind it she is hidden by it, in front she stands over it.
-                truck.sortingOrder = sim.PlayerPosition.y < foot.y - 30f ? 33 : 25;
+                truck.sortingOrder = sim.PlayerPosition.y < foot.y - 30f ? 33 : 24;
+                truckSnow.sortingOrder = truck.sortingOrder + 1;
             }
             else
             {

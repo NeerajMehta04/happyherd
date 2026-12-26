@@ -57,6 +57,42 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void AChildWhoArrivesRightByTheFenceStillRuns()
+        {
+            foreach (var corner in new[] { new Vector2(36f, 420f), new Vector2(444f, 444f), new Vector2(240f, 36f) })
+            {
+                sim = New(new Progress());
+                var child = Play(corner);
+                var middle = Vector2.one * (config.fieldSize / 2f);
+                sim.PlayerPosition = corner + (middle - corner).normalized * 60f;
+                for (float t = 0f; t < 2f; t += 0.05f) sim.Step(0.05f, Vector2.zero);
+                Assert.Greater((child.position - corner).magnitude, 40f, "off they go");
+                Assert.That(child.position.x, Is.InRange(config.fenceMargin, config.fieldSize - config.fenceMargin), "inside the fence");
+                Assert.That(child.position.y, Is.InRange(config.fenceMargin, config.fieldSize - config.fenceMargin), "inside the fence");
+            }
+        }
+
+        [Test]
+        public void InWinterNoVisitorArrivesPinnedBetweenARockAndTheFence()
+        {
+            for (int seed = 0; seed < 150; seed++)
+            {
+                sim = New(new Progress(), seed);
+                sim.Start();
+                sim.BeginIn(Season.Winter);
+                for (int i = 0; i < 200 && sim.Visitor == null; i++) sim.Step(0.05f, Vector2.zero);
+                var child = sim.Visitor;
+                Assert.That(child.position.x, Is.InRange(config.fenceMargin, config.fieldSize - config.fenceMargin), $"seed {seed}");
+                Assert.That(child.position.y, Is.InRange(config.fenceMargin, config.fieldSize - config.fenceMargin), $"seed {seed}");
+                var from = child.position;
+                sim.PlayerPosition = from + (Vector2.one * (config.fieldSize / 2f) - from).normalized * 60f;
+                float gone = 0f;
+                for (int i = 0; i < 60; i++) { sim.Step(0.05f, Vector2.zero); gone = Mathf.Max(gone, (child.position - from).magnitude); }
+                Assert.Greater(gone, 40f, $"seed {seed}: they run from {from}");
+            }
+        }
+
+        [Test]
         public void TheChildOpensEveryLifeUntilBellaIsFree()
         {
             for (int seed = 0; seed < 25; seed++)
