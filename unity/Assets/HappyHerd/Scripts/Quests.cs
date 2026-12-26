@@ -30,6 +30,8 @@ namespace HappyHerd
         public int startPlace;
         public float lastAge;
         public LifeEnd lastEnd;
+        /// <summary>A sow has got to the Sanctuary at the end of the road.</summary>
+        public bool reachedSanctuary;
         /// <summary>The tips already shown, one entry each time, so each is shown only the first few times.</summary>
         public List<string> tips = new List<string>();
         /// <summary>A sow has been inside the Shed. Until then nothing speaks of captivity.</summary>
@@ -78,7 +80,7 @@ namespace HappyHerd
     {
         public const float OrbRadius = 11f;
 
-        class Planned { public Quest quest; public bool triggered, done; /* the age they come at */ public float due; }
+        class Planned { public Quest quest; public bool done; /* in the Shed: has had their turn */ public bool triggered; }
 
         readonly QuestBook book;
         readonly List<Planned> lifeQuests = new List<Planned>();
@@ -87,7 +89,7 @@ namespace HappyHerd
         public Progress Progress { get; }
         public Visitor Visitor { get; private set; }
         public IReadOnlyList<Orb> Orbs => orbs;
-        /// <summary>The quests that can turn up in this life, youngest first.</summary>
+        /// <summary>The quests that can turn up in this life, in the order their visitors come, place by place.</summary>
         public IEnumerable<Quest> LifeQuests
         {
             get { foreach (var planned in lifeQuests) yield return planned.quest; }
@@ -101,7 +103,7 @@ namespace HappyHerd
         void SelectLifeQuests()
         {
             if (book == null) return;
-            // Each place gets its own few visitors, so every stretch of the road has someone to meet.
+            // Everyone who still waits can turn up, the road's places first and the Shed last.
             var byPlace = new List<Quest>[config.PlaceCount];
             for (int p = 0; p < byPlace.Length; p++) byPlace[p] = new List<Quest>();
             foreach (var quest in book.quests)
@@ -110,8 +112,10 @@ namespace HappyHerd
                     byPlace[config.PlaceOf(quest)].Add(quest);
 
             var chosen = new List<Quest>();
-            foreach (var pool in byPlace)
+            for (int p = 0; p < byPlace.Length; p++)
             {
+                if (config.Place(p).captive) continue;
+                var pool = byPlace[p];
                 for (int i = pool.Count - 1; i > 0; i--)
                 {
                     int j = Mathf.Min(i, (int)(Next() * (i + 1)));
@@ -120,27 +124,23 @@ namespace HappyHerd
                 // The child's game of tag opens the road, in every life until their pig is free.
                 int tag = pool.FindIndex(q => q.action == QuestAction.Tag);
                 if (tag > 0) (pool[0], pool[tag]) = (pool[tag], pool[0]);
-                int place = System.Array.IndexOf(byPlace, pool);
-                int count = config.Place(place).visitors > 0 ? config.Place(place).visitors : config.questsPerPlace;
-                chosen.AddRange(pool.GetRange(0, Mathf.Min(pool.Count, Mathf.Max(0, count))));
+                chosen.AddRange(pool);
             }
-            chosen.Sort((a, b) => a.age.CompareTo(b.age));
-            foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest, due = quest.age });
+            if (config.CaptivePlace >= 0)
+            {
+                // One for each crate, in the order of the crates.
+                var shed = byPlace[config.CaptivePlace];
+                shed.Sort((a, b) => a.age.CompareTo(b.age));
+                chosen.AddRange(shed);
+            }
+            foreach (var quest in chosen) lifeQuests.Add(new Planned { quest = quest });
         }
 
         void UpdateQuests(float dt, Vector2 direction)
         {
             CheckSpin(direction);
             if (Place.captive) UpdateInside(dt);
-            else if (Visitor == null)
-                foreach (var planned in lifeQuests)
-                {
-                    if (planned.done || planned.triggered || Age < planned.due || Age >= planned.due + 0.5f) continue;
-                    if (planned.quest.captive && config.CaptivePlace >= 0) continue;   // they come to the Shed
-                    planned.triggered = true;
-                    SendVisitor(planned.quest);
-                    break;
-                }
+            else UpdateCallers(dt);
             UpdateVisitor(dt);
             CollectOrbs();
         }
@@ -150,9 +150,9 @@ namespace HappyHerd
             if (Entrance is Vector2 door) Visit(quest, door, VisitorSpot(door));
             else
             {
-                // Not in front of the barn door, where coming close would take her in.
+                // Not in front of the barn door or at the way out, where coming close would take her away.
                 var spot = Map.NearestOpen(RandomVisitorPoint(), Body);
-                for (int tries = 0; tries < 12 && NearBarnDoor(spot, 110f); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
+                for (int tries = 0; tries < 12 && OnTheWay(spot, 110f, 100f); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
                 Visit(quest, spot);
             }
         }
@@ -275,8 +275,6 @@ namespace HappyHerd
             else if (v.intro >= config.questIntroSeconds) v.timer -= dt;
             if (v.timer <= 0f)
             {
-                foreach (var planned in lifeQuests)
-                    if (planned.quest == v.quest && !Place.captive) planned.triggered = false;   // in the Shed each comes once
                 Fail();
                 return;
             }
@@ -349,7 +347,11 @@ namespace HappyHerd
             if (Progress.freedPigs.Exists(p => p.name == quest.pigName)) return false;
             var pig = new FreedPig { name = quest.pigName, story = quest.pigStory, life = Progress.livesLived + 1, age = Age };
             Progress.freedPigs.Add(pig);
+            FreedThisLife++;
             PigFreed?.Invoke(pig);
+            int left = PigsToGo;
+            if (left > 0 && Getaway == null) Message?.Invoke($"{Gate.More(left)} open{(left == 1 ? "s" : "")} the road to the {RoadLeadsTo}.", 3.5f);
+            Tip("alert", "Word gets round: hunters are more alert with each pig she frees.", 3.5f);
             return true;
         }
 
@@ -358,7 +360,9 @@ namespace HappyHerd
             if (!Waiting) return;
             Visitor.leaving = true;
             orbs.Clear();
-            Message?.Invoke("They couldn't wait. They'll come back next life.", 3f);
+            // In the Shed each has one turn; outside they come again when the others have been.
+            if (!Place.captive) BackOfTheLine(Visitor.quest);
+            Message?.Invoke(Place.captive ? "They couldn't wait. They'll come back next life." : "They couldn't wait. They'll be back a little later.", 3f);
         }
 
         void QuestBlast()

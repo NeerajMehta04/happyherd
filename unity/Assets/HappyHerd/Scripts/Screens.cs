@@ -21,7 +21,7 @@ namespace HappyHerd
             "All 20 pigs are free — the story must be told.",
         };
 
-        enum Screen_ { None, LifeEnded, Nirvana, Journal, TrueEnd, Title, Menu }
+        enum Screen_ { None, LifeEnded, Nirvana, Journal, TrueEnd, Title, Menu, Road }
 
         Action reincarnate, newJourney;
         CanvasGroup group;
@@ -80,6 +80,12 @@ namespace HappyHerd
             back = goBack;
             content = build;
             Build();
+            // Its buttons pop up one after another.
+            if (Application.isPlaying)
+            {
+                float wait = 0.05f;
+                foreach (var button in group.GetComponentsInChildren<ButtonFeel>()) { button.PopIn(wait); wait += 0.04f; }
+            }
             group.alpha = screen == Screen_.Title || shaded ? 1f : 0f;   // the title is there at once: no glimpse of the game first
         }
 
@@ -95,15 +101,15 @@ namespace HappyHerd
             var shade = dusk ? PauseShade : Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
                 : current == Screen_.Nirvana ? "#E4F1D6"
                 : current == Screen_.TrueEnd ? "#DDF0CE"
-                : "#F4E6CC", current == Screen_.Title ? 1f : 0.97f);
+                : "#F4E6CC");
             var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, UiKit.Shape.Plain);
             back.raycastTarget = true;
             group = back.gameObject.AddComponent<CanvasGroup>();
             group.alpha = alpha;
 
             if (current == Screen_.Title) MeadowBehind(back.transform, size);
-            var area = current == Screen_.Journal ? new Vector2(portrait ? 520 : 1000, portrait ? 920 : 540) : new Vector2(500, 500);
-            var corner = (size - area) / 2f;
+            var area = current == Screen_.Journal ? new Vector2(portrait ? 520 : 1000, portrait ? 920 : 540) : current == Screen_.Road ? (size.x > 0f ? size : new Vector2(540, 960)) : new Vector2(500, 500);
+            var corner = current == Screen_.Road ? Vector2.zero : (size - area) / 2f;
             // The pause buttons stand at one side of the field, so she and the middle stay in sight.
             if (dusk && bare && field.width > 0f)
                 corner = field.center - area / 2f + new Vector2((besideLeft ? -1f : 1f) * (field.width / 2f - PauseWidth / 2f - 14f), 0f);
@@ -113,8 +119,8 @@ namespace HappyHerd
             content(page);
         }
 
-        static void Title(RectTransform page, float y, string text, int size, Color color) =>
-            UiKit.Label(page, 0, y, page.sizeDelta.x, size + 16, text, size, color, TextAnchor.MiddleCenter, true);
+        static void Title(RectTransform page, float y, string text, int size, Look look) =>
+            UiKit.Word(page, 0, y, page.sizeDelta.x, size + 16, text, size + 8, look);
 
         static void Body(RectTransform page, float y, float height, string text, int size, Color color) =>
             UiKit.Label(page, 40, y, page.sizeDelta.x - 80, height, text, size, color, TextAnchor.MiddleCenter);
@@ -144,9 +150,9 @@ namespace HappyHerd
                 picture.color = new Color(0.82f, 0.84f, 0.88f);   // drained of warmth
                 top = 122;
             }
-            Title(page, top, "Life Ended", 38, Painter.Hex("#B91C1C"));
-            Body(page, top + 54, 26, Journey.HowFar(config, sim.PlaceIndex, sim.Age), 15, UiKit.Ink);
-            Road(page, top + 92, config, sim.Age, sim.Progress.bestAge);
+            Title(page, top, "Life Ended", 38, Look.Sorrow);
+            Body(page, top + 54, 26, Journey.HowFar(config, sim.PlaceIndex, sim.PigsToGo), 15, UiKit.Ink);
+            Road(page, top + 100, config, quests, sim.Progress, sim.PlaceIndex);
             Body(page, top + 160, 22, Journey.StillWaiting(config, quests, sim.Progress, sim.PlaceIndex), 14, UiKit.Dim);
             Numbers(page, top + 192, (sim.Age.ToString("0.0", CultureInfo.InvariantCulture), "YEARS"),
                 (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"));
@@ -154,34 +160,30 @@ namespace HappyHerd
             UiKit.Button(page, 170, top + 334, 160, 38, "The Herd", UiKit.Panel, UiKit.Ink, openJournal, 16);
         });
 
-        /// <summary>The road of one life: how far she got, the best life so far, and the places along it.</summary>
-        static void Road(RectTransform page, float y, GameConfig config, float age, float best)
+        /// <summary>The road: as golden as the friends she has made have opened it, and where this life ended.</summary>
+        static void Road(RectTransform page, float y, GameConfig config, IReadOnlyList<Quest> quests, Progress progress, int endedIn)
         {
             const float left = 40f, width = 420f;
-            float life = Mathf.Max(0.01f, config.lifespanYears);
-            float X(float years) => left + width * Mathf.Clamp01(years / life);
+            var stops = new List<int>();
+            for (int p = config.PlaceIndexAt(0f); p < config.PlaceCount; p = config.NextOnRoad(p)) stops.Add(p);
+            if (config.Place(endedIn).captive) endedIn = stops[0];
 
-            var reached = UiKit.Bar(page, left, y, width, 16, Painter.Hex("#3F9D4B"));
-            UiKit.SetBar(reached, age / life);
-            if (best > age + 0.05f)
+            float each = width / stops.Count, open = 0f;
+            foreach (int p in stops)
             {
-                UiKit.Box(page, X(best) - 2, y - 6, 4, 28, Painter.Hex("#7A5A48", 0.6f), UiKit.Shape.Fill);
-                UiKit.Label(page, X(best) - 30, y - 22, 60, 16, "Best", 11, UiKit.Dim, TextAnchor.MiddleCenter, true);
+                int toGo = Gate.ToGo(config, quests, progress, p), needed = Mathf.Max(1, Gate.Needed(config, quests, p));
+                open += 1f - toGo / (float)needed;
+                if (toGo > 0) break;   // the road goes no further yet
             }
-            UiKit.Box(page, X(age) - 9, y - 1, 18, 18, Painter.Hex("#E0456B"));   // where she stopped
-
-            for (int i = 0; i < config.PlaceCount; i++)
+            UiKit.SetBar(UiKit.Bar(page, left, y, width, 16, Painter.Hex("#F7B733")), open / stops.Count);
+            for (int i = 0; i < stops.Count; i++)
             {
-                var place = config.Place(i);
-                if (place.captive) continue;   // the Shed is off the road
-                float from = X(place.startAge), to = X(config.EndAge(i));
-                if (place.startAge > 0f) UiKit.Box(page, from - 1, y + 18, 2, 10, UiKit.Dim, UiKit.Shape.Plain);
-                UiKit.Label(page, from, y + 26, to - from, 18, place.name, 13,
-                    age >= place.startAge ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, age >= place.startAge);
+                bool been = open >= i, here = stops[i] == endedIn;
+                if (i > 0) UiKit.Box(page, left + each * i - 1, y - 2, 3, 20, UiKit.Dim, UiKit.Shape.Plain);
+                if (here) UiKit.Box(page, left + each * (i + 0.5f) - 9, y - 1, 18, 18, Painter.Hex("#E0456B"));   // where she stopped
+                UiKit.Label(page, left + each * i, y + 22, each, 18, config.Place(stops[i]).name, 13, been ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, been);
             }
-            // Under the end of the road, beside the places: above the bar it ran into the sentence there.
-            UiKit.Label(page, left + width - 32, y + 27, 80, 16, Journey.End, 12,
-                age >= life ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
+            UiKit.Label(page, left + width - 32, y + 23, 80, 16, Journey.End, 12, open >= stops.Count ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
         }
 
         /// <summary>
@@ -215,12 +217,12 @@ namespace HappyHerd
             var (tagHeight, tagDown) = SanctuaryArt.Tag(names.Count, size);
             for (int i = 0; i < names.Count; i++) NameTag(scene, spots[i].x + size / 2f, spots[i].y + tagDown, tagHeight, names[i]);
 
-            Title(page, 234, "The " + Journey.End, 34, green);
-            Body(page, 280, 44, $"She lived a full <b>{config.lifespanYears:0} years</b> and reached the {Journey.End}.\nShe is safe here for the rest of her life.", 15, UiKit.Ink);
+            Title(page, 234, "The " + Journey.End, 34, Look.Leaf);
+            Body(page, 280, 44, $"A pig can live <b>{config.lifespanYears:0} years</b>. Here, she will.\nHer friends opened the road, and she is safe.", 15, UiKit.Ink);
             Body(page, 326, 40, Journey.LivingHere(names), 13, UiKit.Dim);
             Numbers(page, 368, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"), (names.Count.ToString(), "FRIENDS"));
             // After the end of the road the next life begins where a pig still waits, or where she picks.
-            UiKit.Button(page, 50, 436, 195, 44, "Live again", UiKit.Accent, UiKit.OnAccent, () => ShowWhereTo(() => ShowSanctuary(sim, config, openJournal)), 18);
+            UiKit.Button(page, 50, 436, 195, 44, "Live again", UiKit.Go, UiKit.OnAccent, () => ShowWhereTo(() => ShowSanctuary(sim, config, openJournal)), 18);
             UiKit.Button(page, 255, 436, 195, 44, "The Herd", UiKit.Panel, UiKit.Ink, openJournal, 18);
         });
 
@@ -254,12 +256,12 @@ namespace HappyHerd
         public void ShowTrueEnd() => Show(Screen_.TrueEnd, page =>
         {
             var green = Painter.Hex("#2F7D32");
-            Title(page, 30, "All 20 Pigs Free", 34, green);
+            Title(page, 30, "All 20 Pigs Free", 38, Look.Gold);
             Body(page, 100, 70, "Because one pig lived its full life — again, and again — humanity finally listened.", 18, UiKit.Ink);
             Body(page, 180, 50, "This is a story that could be true.\nIt isn't yet.", 15, UiKit.Dim);
             Body(page, 250, 24, "<b>Real sanctuaries that make it possible:</b>", 14, green);
             Body(page, 280, 50, "Farm Sanctuary · The Gentle Barn\nEdgar's Mission · Pigs Peace Sanctuary", 13, UiKit.Dim);
-            UiKit.Button(page, 150, 360, 200, 46, "Begin Again", green, UiKit.OnAccent, newJourney, 18);
+            UiKit.Button(page, 150, 360, 200, 46, "Begin Again", Painter.Hex("#6CC04A"), UiKit.OnAccent, newJourney, 18);
         });
 
         /// <param name="leave">From a menu: a Back button that goes here, in place of Reincarnate and New Journey.</param>
@@ -270,7 +272,7 @@ namespace HappyHerd
             {
                 float width = page.sizeDelta.x;
                 int freed = progress.freedPigs.Count;
-                Title(page, 0, "The Herd", 30, UiKit.Accent);
+                Title(page, 0, "The Herd", 30, Look.Gold);
                 Body(page, 46, 22, JournalLines[Mathf.Min(freed, 20)], 13, UiKit.Dim);
 
                 float statWidth = (width - 16) / 3f;
@@ -316,10 +318,10 @@ namespace HappyHerd
                     SoundCredit, 10, UiKit.Dim, TextAnchor.UpperCenter);
                 if (leave != null)
                 {
-                    UiKit.Button(page, width / 2f - 90, buttons, 180, 40, "Back", UiKit.Accent, UiKit.OnAccent, leave);
+                    UiKit.Button(page, width / 2f - 90, buttons, 180, 40, "Back", UiKit.Go, UiKit.OnAccent, leave);
                     return;
                 }
-                UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Accent, UiKit.OnAccent, reincarnate);
+                UiKit.Button(page, width / 2f - 190, buttons, 180, 40, "Reincarnate (R)", UiKit.Go, UiKit.OnAccent, reincarnate);
                 Text label = null;
                 var erase = UiKit.Button(page, width / 2f + 10, buttons, 180, 40,
                     confirming ? EraseAgain : "New Journey", UiKit.Panel, UiKit.Dim, () =>

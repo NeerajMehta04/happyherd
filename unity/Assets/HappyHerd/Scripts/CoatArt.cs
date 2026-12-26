@@ -111,6 +111,9 @@ namespace HappyHerd
                 float eye = p.y < eyesTop || p.y > eyesEnd ? -1f : Mathf.Max(Inside(layout.leftEye, p, aspect), Inside(layout.rightEye, p, aspect));
                 if (eye > -0.012f && c.r > 0.5f && c.r - c.g < 0.14f) continue;
                 if (eye > 0f && (c.g < 0.22f || c.b < c.g * 0.82f)) continue;
+                // Her tongue and the inside of her mouth are redder than any skin.
+                float mouth = Inside(layout.mouth, p, aspect);
+                if (mouth > 0.02f || mouth > 0f && (c.r - c.g > 0.33f || c.r < 0.62f)) continue;
                 // On a black pig the drawing's red-brown lines turn nearly black with her.
                 if (ink > 0f && c.b > c.g * 0.6f) c = Color.Lerp(c, new Color(c.r * 0.38f, c.g * 0.75f, c.b * 0.85f, c.a), ink * Mathf.Clamp01((0.6f - c.r) / 0.15f));
                 float skin = Skin(pixels[i]);

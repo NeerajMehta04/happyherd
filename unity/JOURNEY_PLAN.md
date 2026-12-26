@@ -8,6 +8,16 @@ The design is in three pages (private links, kept by the owner):
 This file turns them into steps. Each step ends with something you can try in the Unity editor.
 Nothing is committed, built or published without your go-ahead.
 
+## Changed: helping opens the road
+Her age no longer moves her along. Each place's gate opens once about half of its pigs are free, over all her
+lives (Farm with the Shed 4 of 8, Town 4 of 7, Forest 3 of 5), and she chooses when to leave.
+1. **Built, to be tried:** the gates, visitors one after another, the truck and the signposts, the signs on the road map.
+2. Farmers grow more alert with each freed pig, and a new Life Ended page: what she leaves behind.
+3. The Town's escape by night and the Forest's at dawn. The Town itself is in `TOWN_PLAN.md`.
+4. The Sanctuary as a home that fills with friends.
+
+What follows is the first plan; where it speaks of moving on by age, the above holds.
+
 ## The design in one paragraph
 A life lasts up to 20 years (30 seconds a year, about 10 minutes). Her age moves her along a road:
 Shed (0-4), Farm (4-8), a 30-second Getaway chase at 8, Town (8-14) and Forest (14-20). Living to 20

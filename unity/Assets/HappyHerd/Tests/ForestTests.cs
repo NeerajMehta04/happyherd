@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HappyHerd.Tests
 {
-    /// <summary>The Forest, ages 14 to 20, and the Sanctuary at the end of the road.</summary>
+    /// <summary>The Forest, the last place on the road, and the Sanctuary at the end of the road.</summary>
     public class ForestTests
     {
         GameConfig config;
@@ -179,7 +179,7 @@ namespace HappyHerd.Tests
             Assert.AreEqual(config.huntersInStands, sim.StandHunters.Count, "hunters up in the stands at dawn");
             Run(config.dayLength * 0.3f - 0.1f);
             Assert.IsFalse(sim.HuntingHours);
-            Assert.AreEqual(0, sim.StandHunters.Count, "home by the middle of the day");
+            foreach (var hunter in sim.StandHunters) Assert.IsTrue(hunter.onFoot, "the stands are empty by the middle of the day");
             Run(config.dayLength * 0.15f);
             Assert.IsTrue(sim.HuntingHours, "dusk");
             Assert.AreEqual(config.huntersInStands, sim.StandHunters.Count, "back for dusk");
@@ -261,13 +261,76 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void HerOinkCannotReachAHunterInAStand()
+        public void HerOinkSpoilsTheAimOfAHunterInAStand()
         {
             var hunter = HunterOverCorn(out var corn);
             sim.PlayerPosition = sim.Map.NearestOpen(hunter.position + new Vector2(0f, 30f), config.bodyRadius);
+            hunter.aim = 0.9f;
             Assert.IsTrue(sim.Blast());
-            sim.Step(0.05f, Vector2.zero);
-            CollectionAssert.Contains(new List<StandHunter>(sim.StandHunters), hunter, "he stays up his tree");
+            Assert.AreEqual(0f, hunter.aim, "he jumped");
+            sim.PlayerPosition = corn;
+            Run(config.standStartleSeconds * 0.5f);
+            Assert.AreEqual(0f, hunter.aim, "he can't aim for a while, even with her in front of him");
+            CollectionAssert.Contains(new List<StandHunter>(sim.StandHunters), hunter, "but he stays up his tree");
+            Run(config.standStartleSeconds * 0.5f + 0.3f);
+            Assert.Greater(hunter.aim, 0f, "then he takes aim again");
+        }
+
+        [Test]
+        public void HeLooksOneWayAndThenTheOther()
+        {
+            var hunter = HunterOverCorn(out var corn);
+            config.standSearchSeconds = 0f;   // he stays up
+            sim.PlayerPosition = InAFern();
+            Assert.IsTrue(hunter.turns, "there are open squares on the other side");
+            float first = Mathf.Sign(hunter.facing.x);
+            Run(config.standTurnSeconds + 0.1f);
+            Assert.AreEqual(-first, Mathf.Sign(hunter.facing.x), "no blind side for ever");
+            Run(config.standTurnSeconds);
+            Assert.AreEqual(first, Mathf.Sign(hunter.facing.x), "and back");
+        }
+
+        [Test]
+        public void SittingInOneFernIsNotSafeForEver()
+        {
+            config.dayLength = 200f;   // a long dawn
+            var hunter = HunterOverCorn(out var corn);
+            sim.PlayerPosition = InAFern();
+            Run(config.standSearchSeconds + 0.2f);
+            Assert.IsTrue(hunter.onFoot, "no one has seen her: he climbs down to look");
+            bool shot = false;
+            sim.Shot += (h, damage) => shot = true;
+            for (int i = 0; i < 600 && !shot; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.IsTrue(shot, "her tracks lead him to the fern");
+        }
+
+        [Test]
+        public void AnOinkSendsTheHunterOnFootHome()
+        {
+            config.dayLength = 200f;
+            var hunter = HunterOverCorn(out var corn);
+            sim.SendOnFoot(hunter);
+            sim.PlayerPosition = sim.Map.NearestOpen(hunter.position + new Vector2(30f, 0f), config.bodyRadius);
+            float before = (hunter.position - sim.PlayerPosition).magnitude;
+            Assert.IsTrue(sim.Blast());
+            Run(1f);
+            Assert.Greater((hunter.position - sim.PlayerPosition).magnitude, before, "he runs");
+            Run(1f);
+            CollectionAssert.DoesNotContain(new List<StandHunter>(sim.StandHunters), hunter, "and is gone");
+        }
+
+        [Test]
+        public void HeCannotSeeHerInAFernUntilHeIsRightBesideIt()
+        {
+            config.dayLength = 200f;
+            var hunter = HunterOverCorn(out var corn);
+            sim.SendOnFoot(hunter);
+            sim.PlayerPosition = InAFern();
+            hunter.position = sim.Map.NearestOpen(sim.PlayerPosition + new Vector2(60f, 0f), config.bodyRadius);
+            hunter.tracks = hunter.position;
+            Run(0.2f);
+            Assert.IsTrue(sim.Hidden);
+            Assert.IsFalse(hunter.sees);
         }
 
         [Test]
@@ -337,12 +400,17 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void LivingToTheEndReachesTheSanctuary()
+        public void TheWayOutOfTheForestLeadsToTheSanctuary()
         {
-            config.lifespanYears = 0.02f;   // a short life: under a second
-            Run(1f);
+            Run(config.roadOpenSeconds + 0.2f);
+            Assert.IsTrue(sim.RoadOpen);
+            Assert.AreEqual("Sanctuary", sim.RoadLeadsTo);
+            Assert.IsTrue(sim.Map.Fits(sim.RoadOut, config.bodyRadius));
+            Assert.GreaterOrEqual(sim.Map.Steps(sim.RoadOut, config.playerStart), 0, "she can walk there");
+            TestWorld.GoOn(sim);
             Assert.AreEqual(Phase.Nirvana, sim.Phase);
-            Assert.That(Journey.HowFar(config, sim.PlaceIndex, sim.Age), Does.Contain(Journey.End));
+            Assert.IsTrue(sim.Progress.reachedSanctuary);
+            Assert.That(Journey.HowFar(config, sim.PlaceIndex, 0, sanctuary: true), Does.Contain(Journey.End));
         }
 
         [Test]

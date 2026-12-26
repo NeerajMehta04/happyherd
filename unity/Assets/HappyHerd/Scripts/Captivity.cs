@@ -37,11 +37,10 @@ namespace HappyHerd
         float atBarnDoor;
 
         /// <summary>
-        /// The barn door stands open: she has not been in the Shed yet this life, a pig there still waits, and
-        /// there is time left on the Farm.
+        /// The barn door stands open: she has not been in the Shed yet this life, and a pig there still waits.
         /// </summary>
         public bool BarnOpen => Place.barnDoor != Vector2.zero && !takenIn && config.CaptivePlace >= 0 && Age >= config.barnOpenAge
-            && Age < config.EndAge(PlaceIndex) - config.barnShutYears && NextInside() != null;
+            && NextInside() != null;
 
         /// <summary>How far she is through the barn door, 0 to 1.</summary>
         public float BarnShare => config.barnEnterSeconds > 0f ? Mathf.Clamp01(atBarnDoor / config.barnEnterSeconds) : 0f;
@@ -114,8 +113,6 @@ namespace HappyHerd
         void ComeBackLater()
         {
             if (Visitor == null) return;
-            foreach (var planned in lifeQuests)
-                if (planned.quest == Visitor.quest && !planned.done) planned.triggered = false;
             Visitor = null;
             orbs.Clear();
             marks.Clear();
@@ -144,7 +141,7 @@ namespace HappyHerd
             SendVisitor(next.quest);
         }
 
-        /// <summary>Back outside: her friends are there, and the visitors who came while she was away come again.</summary>
+        /// <summary>Back outside: her friends are there.</summary>
         void BackOutside()
         {
             for (int i = 0; i < leftOutside.Count; i++)
@@ -156,14 +153,6 @@ namespace HappyHerd
                 friends.Add(friend);
             }
             leftOutside.Clear();
-            float due = Age + 0.2f;
-            foreach (var planned in lifeQuests)
-            {
-                if (planned.done || planned.triggered || planned.quest.captive || planned.due >= due) continue;
-                if (config.PlaceOf(planned.quest) != PlaceIndex || due > config.EndAge(PlaceIndex) - 0.6f) continue;
-                planned.due = due;
-                due += 0.9f;
-            }
         }
     }
 }

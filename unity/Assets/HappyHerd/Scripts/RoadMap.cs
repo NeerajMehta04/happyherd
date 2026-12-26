@@ -1,0 +1,418 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HappyHerd
+{
+    /// <summary>
+    /// Where the next life begins, as a picture of the road: the Farm, the Town, the Forest and the Sanctuary in its
+    /// clouds, which clear once she has got there. Each place has a wooden sign with its pigs under it: the freed ones
+    /// in their coats, the others as pale shapes. A tap on a place she has reached sends her walking there along the
+    /// road, and Play begins there.
+    /// </summary>
+    public class RoadMap : MonoBehaviour
+    {
+        /// <summary>One place's spots on the picture, as shares of the window: its picture's foot, its sign, and where she stops on the road.</summary>
+        struct Spot
+        {
+            public string picture;
+            public Vector2 foot, sign, stop;
+            public float width, signWidth, turned;
+            public Spot(string picture, float fx, float fy, float width, float sx, float sy, float signWidth, float turned, float x, float y)
+            {
+                this.picture = picture; this.width = width; this.signWidth = signWidth; this.turned = turned;
+                foot = new Vector2(fx, fy); sign = new Vector2(sx, sy); stop = new Vector2(x, y);
+            }
+        }
+
+        // Upright, the road climbs the window; on a wide one it runs from left to right.
+        static readonly Spot[] Tall =
+        {
+            new Spot("farm-barn", 0.270f, 0.790f, 208, 0.275f, 0.816f, 190, 2f, 0.60f, 0.806f),
+            new Spot("town-shopfront", 0.745f, 0.607f, 190, 0.745f, 0.635f, 180, -2f, 0.42f, 0.572f),
+            new Spot("forest-stand", 0.800f, 0.325f, 112, 0.290f, 0.385f, 190, 2f, 0.66f, 0.366f),
+        };
+        static readonly Vector2[] TallRoad =
+        {
+            new Vector2(0.33f, 0.745f), new Vector2(0.60f, 0.806f), new Vector2(0.84f, 0.715f), new Vector2(0.72f, 0.620f), new Vector2(0.42f, 0.572f),
+            new Vector2(0.25f, 0.490f), new Vector2(0.44f, 0.420f), new Vector2(0.66f, 0.366f), new Vector2(0.67f, 0.270f), new Vector2(0.50f, 0.200f), new Vector2(0.50f, 0.110f),
+        };
+        static readonly int[] TallStops = { 1, 4, 7 };
+        static readonly Spot[] Wide =
+        {
+            new Spot("farm-barn", 0.155f, 0.575f, 228, 0.155f, 0.625f, 200, 2f, 0.285f, 0.755f),
+            new Spot("town-shopfront", 0.450f, 0.405f, 220, 0.450f, 0.455f, 190, -2f, 0.500f, 0.700f),
+            new Spot("forest-stand", 0.700f, 0.440f, 122, 0.700f, 0.490f, 200, 2f, 0.775f, 0.765f),
+        };
+        static readonly Vector2[] WideRoad =
+        {
+            new Vector2(0.185f, 0.490f), new Vector2(0.285f, 0.755f), new Vector2(0.390f, 0.790f), new Vector2(0.500f, 0.700f), new Vector2(0.590f, 0.620f),
+            new Vector2(0.670f, 0.720f), new Vector2(0.775f, 0.765f), new Vector2(0.880f, 0.660f), new Vector2(0.860f, 0.480f), new Vector2(0.860f, 0.330f), new Vector2(0.860f, 0.150f),
+        };
+        static readonly int[] WideStops = { 1, 3, 6 };
+
+        /// <summary>Trees and such: picture, x, y (shares of the window) and width.</summary>
+        static readonly (string picture, float x, float y, float width)[] TallTrees =
+        {
+            ("forest-tree", 0.09f, 0.315f, 86), ("forest-tree", 0.90f, 0.235f, 92), ("forest-tree", 0.22f, 0.265f, 72), ("forest-tree", 0.36f, 0.310f, 60), ("forest-tree", 0.95f, 0.425f, 80),
+            ("farm-tree", 0.07f, 0.605f, 72), ("farm-tree", 0.93f, 0.840f, 80), ("farm-hay", 0.60f, 0.845f, 74), ("town-hedge", 0.80f, 0.500f, 56), ("town-hedge", 0.90f, 0.512f, 50),
+        };
+        static readonly (string picture, float x, float y, float width)[] WideTrees =
+        {
+            ("forest-tree", 0.600f, 0.300f, 92), ("forest-tree", 0.955f, 0.470f, 100), ("forest-tree", 0.940f, 0.780f, 92), ("forest-tree", 0.655f, 0.200f, 76), ("forest-tree", 0.965f, 0.300f, 80),
+            ("farm-tree", 0.040f, 0.700f, 84), ("farm-tree", 0.280f, 0.330f, 84), ("farm-tree", 0.060f, 0.200f, 80), ("farm-hay", 0.215f, 0.905f, 84), ("town-hedge", 0.345f, 0.520f, 58), ("town-hedge", 0.690f, 0.930f, 58),
+        };
+
+        const float SowSize = 108f, WalkSeconds = 1.1f;
+        const int Between = 24;   // points of the road between two corners
+
+        RectTransform sow;
+        Image sowPicture;
+        Sprite happy;
+        Sprite[] steps;
+        List<Vector2> path;
+        int[] stops;
+        readonly List<RectTransform> clouds = new List<RectTransform>();
+        float at, from, to, walked = 1f, time;
+
+        /// <summary>The place Play begins in, by its number along the road.</summary>
+        public int Chosen { get; private set; }
+
+        /// <param name="chosen">The place she stands at; she comes walking from the one before it.</param>
+        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave)
+        {
+            var map = page.gameObject.AddComponent<RoadMap>();
+            map.Paint(page, road, sanctuary, choose, play, leave);
+            map.Chosen = chosen;
+            map.to = map.at = map.StopOf(chosen);
+            if (!arrived && Application.isPlaying)
+            {
+                map.at = map.from = chosen > 0 ? map.StopOf(chosen - 1) : 0f;
+                map.walked = 0f;
+            }
+            map.Stand();
+            return map;
+        }
+
+        float StopOf(int place) => stops[Mathf.Min(place, stops.Length - 1)] * Between;
+
+        /// <summary>Sends her to another place along the road.</summary>
+        public void WalkTo(int place)
+        {
+            Chosen = place;
+            from = at;
+            to = StopOf(place);
+            walked = 0f;
+            if (!Application.isPlaying) { walked = 1f; at = to; }
+            Stand();
+        }
+
+        static Texture2D Load(string name) => Resources.Load<Texture2D>("Places/" + name);
+
+        static Image Picture(Transform parent, string name, float x, float foot, float width, bool shade = true)
+        {
+            var texture = Load(name);
+            if (texture == null) return null;
+            float height = width * texture.height / texture.width;
+            if (shade) UiKit.Node("Shade", parent, x - width * 0.52f, foot - width * 0.16f, width * 1.04f, width * 0.26f).gameObject.AddComponent<Image>().sprite = UiKit.Shadow;
+            var image = UiKit.Node(name, parent, x - width / 2f, foot - height, width, height).gameObject.AddComponent<Image>();
+            image.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            return image;
+        }
+
+        /// <summary>A smooth way through every corner of the road.</summary>
+        static List<Vector2> Smooth(IReadOnlyList<Vector2> corners, Vector2 size)
+        {
+            var path = new List<Vector2>();
+            Vector2 At(int i) => Vector2.Scale(corners[Mathf.Clamp(i, 0, corners.Count - 1)], size);
+            for (int i = 0; i < corners.Count - 1; i++)
+                for (int k = 0; k < Between; k++)
+                {
+                    float u = k / (float)Between;
+                    Vector2 a = At(i - 1), b = At(i), c = At(i + 1), d = At(i + 2);
+                    path.Add(0.5f * (2f * b + (c - a) * u + (2f * a - 5f * b + 4f * c - d) * u * u + (3f * b - a - 3f * c + d) * u * u * u));
+                }
+            path.Add(At(corners.Count - 1));
+            return path;
+        }
+
+        static Texture2D dirt, gold;
+
+        static Texture2D RoadProfile(string middle, string side) => MeshPicture.Profile(off =>
+            off > 0.88f ? Painter.Hex("#4A2A20") : Color.Lerp(Painter.Hex(middle), Painter.Hex(side), Mathf.SmoothStep(0f, 1f, (off - 0.70f) / 0.06f)));
+
+        void Paint(RectTransform page, IReadOnlyList<StartChoice> road, bool sanctuary, Action<int> choose, Action play, Action leave)
+        {
+            Vector2 size = page.sizeDelta;
+            float w = size.x, h = size.y;
+            bool tall = h > w;
+            var spots = tall ? Tall : Wide;
+            stops = tall ? TallStops : WideStops;
+            path = Smooth(tall ? TallRoad : WideRoad, size);
+
+            // The land: meadow, and the woods' floor where the Forest is.
+            const float tile = 480f;
+            MeshPicture.Ground("Meadow", page, Load("farm-floor"), new Rect(0, 0, w, h), tile);
+            var woods = tall ? new Rect(0, h * 0.10f, w, h * 0.38f) : new Rect(w * 0.54f, 0, w * 0.46f, h);
+            MeshPicture.Ground("Woods", page, Load("forest-floor"), woods, tile, p => tall
+                ? Mathf.Min((p.y - woods.y) / 60f, (woods.yMax - p.y) / 70f) + 0.25f * Mathf.Sin(p.x / 47f)
+                : (p.x - woods.x) / 90f + 0.25f * Mathf.Sin(p.y / 47f));
+            var meadow = Load("sanctuary-meadow");
+            if (sanctuary && meadow != null)
+            {
+                // The clouds have cleared: there it is.
+                float high = tall ? h * 0.17f : h * 0.30f, wide = high * meadow.width / meadow.height;
+                float mx = Mathf.Clamp(path[path.Count - 1].x - wide / 2f, w - wide, 0f);
+                if (!tall) mx = w - wide;
+                MeshPicture.Ground("Sanctuary", page, meadow, new Rect(mx, 0, wide, high), wide, p =>
+                    Mathf.Min((high - p.y) / 36f, tall ? 1f : (p.x - mx) / 60f));
+            }
+
+            int furthest = 0;
+            for (int i = 0; i < road.Count; i++) if (road[i].reached) furthest = i;
+            if (dirt == null) dirt = RoadProfile("#F3D294", "#DDB273");
+            if (gold == null) gold = RoadProfile("#FFE36B", "#F7C343");
+            MeshPicture.Band("Road", page, path, 62f, dirt);
+            int been = sanctuary ? path.Count : (int)StopOf(furthest) + 1;
+            MeshPicture.Band("Road Walked", page, path.GetRange(0, been), 62f, gold);
+            for (int i = 8; i < path.Count; i += 7)
+                UiKit.Box(page, path[i].x - 4f, path[i].y - 3f, 8, 6, i < been ? Painter.Hex("#FFFBE6") : Painter.Hex("#C99D60"), UiKit.Shape.Fill);
+
+            foreach (var (picture, x, y, width) in tall ? TallTrees : WideTrees) Picture(page, picture, x * w, y * h + width / 2f, width);
+
+            for (int i = 0; i < road.Count && i < spots.Length; i++) PlaceButton(page, road[i], spots[i], size, i, choose, i > 0 && !road[i].reached && road[i - 1].reached ? ToOpen(road[i - 1].toGo) : "");
+
+            // The Sanctuary at the end of the road.
+            var end = path[path.Count - 1];
+            if (!sanctuary) Clouds(page, tall, w, h, end);
+            float signY = end.y - (tall ? 0f : 24f);
+            UiKit.Sign(page, end.x - 122, signY, 244, 48, "The " + Journey.End, 29, -2f);
+            var last = road[road.Count - 1];
+            string gate = sanctuary ? "" : !last.reached ? "friends open the road" : last.toGo > 0 ? ToOpen(last.toGo) : "the road is open!";
+            if (gate.Length > 0) UiKit.Word(page, end.x - 110, signY + 48, 220, 24, gate, 19, Look.Cream, tilt: 0f);
+
+            // A plate at every place, golden where she can begin; she stands on one.
+            for (int i = 0; i < road.Count && i < stops.Length; i++)
+            {
+                var stop = path[(int)StopOf(i)];
+                var plate = UiKit.Node("Plate", page, stop.x - 46f, stop.y - 20f, 92, 40).gameObject.AddComponent<Image>();
+                plate.sprite = PlateSprite();
+                plate.raycastTarget = false;
+                if (!road[i].reached) plate.color = Painter.Hex("#C9C3BA");
+            }
+            sow = UiKit.Node("Her", page, 0, 0, SowSize, SowSize);
+            UiKit.Pivot(sow, 0.5f, 0.02f);
+            sowPicture = sow.gameObject.AddComponent<Image>();
+            sowPicture.preserveAspect = true;
+            sowPicture.raycastTarget = false;
+            happy = CharacterArt.Load("sow-happy", 70f, 20f);
+            steps = new[] { CharacterArt.Load("sow-walk-1", 70f, 20f), CharacterArt.Load("sow-walk-2", 70f, 20f) };
+
+            float bottom = h - (tall ? 16f : 22f);
+            UiKit.Button(page, w / 2f - 125, bottom - 62, 250, 62, "Play!", UiKit.Go, UiKit.OnAccent, play, 40);
+            UiKit.Button(page, tall ? 20 : 26, bottom - 54, 78, 50, "Back", UiKit.Panel, UiKit.Ink, leave, 18);
+        }
+
+        /// <summary>"2 more to open": the friends still missing before the road goes on to a place.</summary>
+        static string ToOpen(int friends) => $"{friends} more to open";
+
+        /// <summary>A place on the road: its picture, its sign and its pigs, all of it one button.</summary>
+        void PlaceButton(RectTransform page, StartChoice stop, Spot spot, Vector2 size, int index, Action<int> choose, string gate)
+        {
+            Vector2 foot = Vector2.Scale(spot.foot, size), sign = Vector2.Scale(spot.sign, size);
+            const float signHeight = 44f, trayHeight = 50f;
+            float pitch = Mathf.Min(36f, 224f / Mathf.Max(1, stop.pigs.Count)), tray = pitch * stop.pigs.Count + 20f;
+            float half = Mathf.Max(spot.signWidth, tray) / 2f + 2f;
+            sign.x = Mathf.Clamp(sign.x, half + 4f, size.x - half - 4f);
+            var picture = Load(spot.picture);
+            bool above = picture != null && Mathf.Abs(foot.x - sign.x) < 60f;
+            // The button is the sign and the pigs, and the picture too when it stands right over them.
+            float top = above ? foot.y - spot.width * picture.height / picture.width : sign.y;
+            if (above) half = Mathf.Max(half, spot.width / 2f);
+            var area = new Rect(sign.x - half, top, half * 2f, sign.y + signHeight + trayHeight - 2f - top);
+            if (!above && picture != null) Shade(Picture(page, spot.picture, foot.x, foot.y, spot.width), stop.reached);
+
+            var root = UiKit.Node(stop.name, page, area.x, area.y, area.width, area.height);
+            var face = UiKit.Centre(UiKit.Node("Face", root, 0, 0, area.width, area.height));
+            face.gameObject.AddComponent<Image>().color = Color.clear;   // takes the press
+            if (above) Shade(Picture(face, spot.picture, foot.x - area.x, foot.y - area.y, spot.width), stop.reached);
+
+            var pigs = UiKit.Sheet("Pigs", face, area.width / 2f - tray / 2f, sign.y - area.y + signHeight - 6f, tray, trayHeight, UiKit.Tray).transform;
+            for (int i = 0; i < stop.pigs.Count; i++)
+            {
+                var (name, free) = stop.pigs[i];
+                float side = Mathf.Min(32f, pitch + 4f);
+                var pig = UiKit.Node(name, pigs, 10f + (i + 0.5f) * pitch - side / 2f, (trayHeight - UiKit.BoardLip - side) / 2f + 4f, side, side).gameObject.AddComponent<Image>();
+                pig.preserveAspect = true;
+                pig.raycastTarget = false;
+                pig.sprite = (free ? PigCoats.Standing(name, 51f, 14f) : null) ?? Shape();
+                if (!free) pig.color = Painter.Hex("#A98560", 0.78f);
+            }
+            var words = UiKit.Sign(face, area.width / 2f - spot.signWidth / 2f, sign.y - area.y, spot.signWidth, signHeight, "The " + stop.name, 30, spot.turned);
+            var board = words.transform.parent.GetComponent<Image>();
+            if (!stop.reached) board.color = Painter.Hex("#B9B0A8");
+
+            if (gate.Length > 0) UiKit.Word(face, area.width / 2f - 100f, sign.y - area.y - 24f, 200, 26, gate, 21, Look.Gold, tilt: 0f);
+
+            var button = root.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = board;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.interactable = stop.reached;
+            button.onClick.AddListener(() => choose(index));
+            ButtonFeel.On(root.gameObject, face);
+        }
+
+        static void Shade(Image picture, bool reached)
+        {
+            if (picture != null && !reached) picture.color = Painter.Hex("#C9C3BA");
+        }
+
+        static Sprite shape, cloud, platePicture;
+
+        /// <summary>A pig as a plain white shape, for the ones still waiting: tint it.</summary>
+        static Sprite Shape()
+        {
+            if (shape != null) return shape;
+            var drawn = Resources.Load<Texture2D>("Characters/sow-calm");
+            if (drawn == null || !drawn.isReadable) return null;
+            var pixels = drawn.GetPixels32();
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, pixels[i].a);
+            var texture = new Texture2D(drawn.width, drawn.height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return shape = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+        }
+
+        static Sprite PlateSprite()
+        {
+            if (platePicture != null) return platePicture;
+            var p = new Painter(new Rect(0, 0, 92, 40));
+            p.Ellipse(46, 22, 46, 18, Painter.Hex("#4A2A20"));
+            p.Ellipse(46, 21.5f, 43, 15.5f, Painter.Hex("#E8862B"));
+            p.Ellipse(46, 17, 43, 14, Painter.Hex("#FFCE54"));
+            p.Ellipse(46, 17, 34, 10, Painter.Hex("#FFE07F"));
+            return platePicture = p.ToSprite(1f);
+        }
+
+        /// <summary>One storybook cloud: puffs with a pale blue edge and underside.</summary>
+        static Sprite CloudSprite()
+        {
+            if (cloud != null) return cloud;
+            const int w = 320, h = 180;
+            var puffs = new[] { new Vector3(70, 112, 48), new Vector3(118, 78, 58), new Vector3(182, 66, 60), new Vector3(240, 96, 54), new Vector3(180, 122, 50), new Vector3(120, 124, 46), new Vector3(272, 128, 36), new Vector3(46, 134, 32) };
+            var pixels = new Color32[w * h];
+            Color edge = Painter.Hex("#A9CBE0"), under = Painter.Hex("#D5E7F0"), white = Painter.Hex("#FFFEFA");
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float inside = -99f, lit = -99f;
+                    foreach (var puff in puffs)
+                    {
+                        float dx = x - puff.x;
+                        inside = Mathf.Max(inside, puff.z - Mathf.Sqrt(dx * dx + (y - puff.y) * (y - puff.y)));
+                        lit = Mathf.Max(lit, puff.z - 7f - Mathf.Sqrt(dx * dx + (y - puff.y + 9f) * (y - puff.y + 9f)));
+                    }
+                    var c = Color.Lerp(edge, Color.Lerp(under, white, Mathf.Clamp01(lit / 3f + 0.5f)), Mathf.Clamp01(inside - 4f));
+                    c.a = Mathf.Clamp01(inside + 0.5f);
+                    pixels[(h - 1 - y) * w + x] = c;
+                }
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return cloud = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+        }
+
+        void Clouds(RectTransform page, bool tall, float w, float h, Vector2 end)
+        {
+            // Rows from the back to the front, thickest at the top of the window.
+            var puffs = new List<Vector3>();
+            if (tall)
+            {
+                for (float x = -70f, i = 0; x < w; x += 120f, i++) puffs.Add(new Vector3(x, end.y - 175f - (i % 2) * 26f, 230f));
+                for (float x = -110f, i = 0; x < w; x += 135f, i++) puffs.Add(new Vector3(x, end.y - 105f + (i % 2) * 18f, 220f));
+                puffs.Add(new Vector3(-90f, end.y - 40f, 210f));
+                puffs.Add(new Vector3(w - 125f, end.y - 34f, 215f));
+                puffs.Add(new Vector3(w / 2f - 190f, end.y - 48f, 200f));
+                puffs.Add(new Vector3(w / 2f - 10f, end.y - 44f, 200f));
+            }
+            else
+            {
+                for (int i = 0; i < 4; i++) puffs.Add(new Vector3(end.x - 260f + i * 118f, end.y - 190f - (i % 2) * 16f, 240f));
+                for (int i = 0; i < 4; i++) puffs.Add(new Vector3(end.x - 290f + i * 128f, end.y - 112f + (i % 2) * 14f, 230f));
+                puffs.Add(new Vector3(end.x - 210f, end.y - 58f, 210f));
+                puffs.Add(new Vector3(end.x + 6f, end.y - 54f, 210f));
+            }
+            foreach (var puff in puffs)
+            {
+                var image = UiKit.Node("Cloud", page, puff.x, puff.y, puff.z, puff.z * 0.5625f).gameObject.AddComponent<Image>();
+                image.sprite = CloudSprite();
+                image.raycastTarget = false;
+                clouds.Add(image.rectTransform);
+                drift.Add(puff.x);
+            }
+        }
+
+        readonly List<float> drift = new List<float>();
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            time += dt;
+            if (walked < 1f)
+            {
+                walked = Mathf.Min(1f, walked + dt / WalkSeconds);
+                at = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, walked));
+            }
+            for (int i = 0; i < clouds.Count; i++)
+                clouds[i].anchoredPosition = new Vector2(drift[i] + 7f * Mathf.Sin(time * 0.35f + i * 1.7f), clouds[i].anchoredPosition.y);
+            Stand();
+        }
+
+        /// <summary>Puts her where she is on the road: walking, or happy on her plate.</summary>
+        void Stand()
+        {
+            int i = Mathf.Clamp(Mathf.FloorToInt(at), 0, path.Count - 2);
+            var p = Vector2.Lerp(path[i], path[i + 1], at - i);
+            bool walking = walked < 1f && steps[0] != null && steps[1] != null;
+            sowPicture.sprite = walking ? steps[Mathf.FloorToInt(time * 9f) % 2] : happy;
+            // She faces the way she goes (the drawing looks to the left).
+            float ahead = (path[i + 1].x - path[i].x) * Mathf.Sign(to - from);
+            float facing = walking && ahead > 0.2f ? -1f : 1f;
+            float hop = walking ? Mathf.Abs(Mathf.Sin(time * 9f * Mathf.PI)) * 5f : 0f;
+            float breath = walking ? 0f : 0.02f * Mathf.Sin(time * 3f);
+            sow.anchoredPosition = new Vector2(p.x, -(p.y + 6f) + hop);
+            sow.localScale = new Vector3(facing * (1f - breath), 1f + breath, 1f);
+        }
+    }
+
+    public partial class Screens
+    {
+        /// <summary>Where the next life begins: the road she has walked, with her standing where the last one got to.</summary>
+        public void ShowWhereTo(Action leave)
+        {
+            overGame = bare = false;
+            int chosen = -1;
+            Show(Screen_.Road, page =>
+            {
+                var road = menu.road != null ? menu.road() : menu.starts();
+                bool first = chosen < 0;
+                if (first)
+                {
+                    chosen = 0;
+                    for (int i = 0; i < road.Count; i++) if (road[i].picked) chosen = i;
+                }
+                RoadMap map = null;
+                map = RoadMap.Build(page, road, chosen, !first, menu.sanctuary != null && menu.sanctuary(),
+                    place =>
+                    {
+                        // A tap where she already stands begins there; anywhere else she walks over first.
+                        if (place == chosen) menu.startAt(road[place].place);
+                        else map.WalkTo(chosen = place);
+                    },
+                    () => menu.startAt(road[chosen].place), leave);
+            }, leave);
+        }
+    }
+}

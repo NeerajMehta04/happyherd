@@ -95,11 +95,11 @@ namespace HappyHerd.Tests
         public void TheFreedomMomentPlaysItsDeedReleaseAndMeaning()
         {
             Assert.AreEqual(2f, config.momentDeedSeconds);
-            Assert.AreEqual(2f, config.momentReleaseSeconds);
+            Assert.AreEqual(1.4f, config.momentReleaseSeconds);
             Assert.AreEqual(FreedomMoment.Part.Deed, FreedomMoment.PartAt(0.5f, 2, 2).part);
             Assert.AreEqual(FreedomMoment.Part.Release, FreedomMoment.PartAt(2.5f, 2, 2).part);
             Assert.AreEqual(FreedomMoment.Part.Meaning, FreedomMoment.PartAt(5f, 2, 2).part);
-            Assert.AreEqual(FreedomMoment.Part.Meaning, FreedomMoment.PartAt(600f, 2, 2).part, "her card stays until it is closed");
+            Assert.AreEqual(FreedomMoment.Part.Meaning, FreedomMoment.PartAt(600f, 2, 2).part, "her rescue stays until it is closed");
         }
 
         [Test]
@@ -171,7 +171,7 @@ namespace HappyHerd.Tests
             sim.Start();
             var shed = sim.LifeQuests.Where(q => config.PlaceOf(q) == 0).Select(q => q.id).ToArray();
             CollectionAssert.AreEquivalent(new[] { "investigator", "kind-vet", "journalist", "whistleblower" }, shed);
-            Assert.AreEqual(3, sim.LifeQuests.Count(q => config.PlaceOf(q) == 1), "the Farm is twice as long now, so it has one more");
+            CollectionAssert.AreEqual(sim.LifeQuests.Where(q => config.PlaceOf(q) == 0).OrderBy(q => q.age), sim.LifeQuests.Where(q => config.PlaceOf(q) == 0), "in the order of their crates");
         }
 
         [Test]
@@ -318,16 +318,13 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void EachLifeGetsItsPlacesVisitorsInAgeOrder()
+        public void EveryoneWhoStillWaitsCanTurnUp()
         {
             sim.Start();
             var quests = sim.LifeQuests.ToList();
-            Assert.AreEqual(11, quests.Count);
-            // The Shed has one visitor for each of its crates, the Farm three; the other places the usual two.
-            for (int place = 0; place < 4; place++)
-                Assert.AreEqual(place == 0 ? 4 : place == 1 ? 3 : 2, quests.Count(q => config.PlaceOf(q) == place), $"place {place}");
-            CollectionAssert.AreEqual(quests.OrderBy(q => q.age), quests);
-            Assert.IsFalse(quests.Any(q => q.minLives > 0));
+            // All but the filmmaker, who is met on the road, and the two who want an older herd.
+            CollectionAssert.AreEquivalent(book.quests.Where(q => q.action != QuestAction.Getaway && q.minLives == 0), quests);
+            Assert.AreEqual(QuestAction.Tag, quests[0].action, "the child first");
         }
 
         [Test]
@@ -341,15 +338,12 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void VisitorArrivesAtTheirAge()
+        public void TheFirstVisitorComesAfterAFewSeconds()
         {
-            var progress = new Progress();
-            progress.completedQuests.AddRange(book.quests.Skip(1).Select(q => q.id));
-            sim = New(progress);
             sim.Start();
-            Run(Quest("child-bond").age * config.dayLength * config.daysPerYear - 0.2f);
+            Run(config.childFirstSeconds - 0.3f);
             Assert.IsNull(sim.Visitor);
-            Run(0.4f);
+            Run(0.6f);
             Assert.AreEqual("child-bond", sim.Visitor.quest.id);
         }
 

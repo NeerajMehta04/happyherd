@@ -133,6 +133,7 @@ namespace HappyHerd
         static readonly Dictionary<string, Quest> byName = new Dictionary<string, Quest>();
         static readonly Dictionary<string, Sprite> pictures = new Dictionary<string, Sprite>();
         static readonly Dictionary<string, Texture2D> painted = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Texture2D> laughing = new Dictionary<string, Texture2D>();
         static readonly Dictionary<string, Texture2D[]> walks = new Dictionary<string, Texture2D[]>();
         static readonly Quest Unknown = new Quest { coat = Painter.Hex("#FFF2D8"), marks = Color.white, size = 1f };
 
@@ -142,6 +143,7 @@ namespace HappyHerd
             pictures.Clear();
             painted.Clear();
             walks.Clear();
+            laughing.Clear();
             if (book == null) return;
             foreach (var quest in book.quests)
                 if (!string.IsNullOrEmpty(quest.pigName)) byName[quest.pigName] = quest;
@@ -179,6 +181,18 @@ namespace HappyHerd
             return sprite;
         }
 
+        /// <summary>Her, laughing with her eyes shut, in her breed's coat, for her rescue; null without the picture.</summary>
+        public static Sprite Laughing(string name)
+        {
+            var quest = Of(name);
+            string id = quest.id ?? "";
+            if (!laughing.TryGetValue(id, out var texture) || texture == null)
+                laughing[id] = texture = CoatArt.Paint(Laugh, quest, PigLayout.Laughing, quest.id, false);
+            return texture == null ? null : CharacterArt.Sized(texture, 51f, 14f);
+        }
+
+        static Texture2D Laugh => Resources.Load<Texture2D>("Characters/sow-happy-large");
+
         /// <summary>
         /// Her two walking pictures in her breed's coat, sized like <see cref="Standing"/>: the same pig with her legs
         /// stepping. Null without the pictures. Painted when first asked for: only pigs on the field walk.
@@ -202,15 +216,23 @@ namespace HappyHerd
         {
             var quest = Of(name);
             string id = quest.id ?? "";
-            if (walks.ContainsKey(id)) return Nothing();
-            return CoatArt.WalkSlowly(Drawing, Steps(), WalkLine, quest, PigLayout.Standing, quest.id, false, (standing, steps) =>
+            if (!walks.ContainsKey(id))
             {
-                if (!painted.ContainsKey(id)) painted[id] = standing();
-                if (!walks.ContainsKey(id)) walks[id] = steps;
+                var walk = CoatArt.WalkSlowly(Drawing, Steps(), WalkLine, quest, PigLayout.Standing, quest.id, false, (standing, steps) =>
+                {
+                    if (!painted.ContainsKey(id)) painted[id] = standing();
+                    if (!walks.ContainsKey(id)) walks[id] = steps;
+                });
+                while (walk.MoveNext()) yield return null;
+            }
+            if (laughing.ContainsKey(id)) yield break;
+            // The same way for her laughing picture: with no legs to step, only the whole of it is painted.
+            var laugh = CoatArt.WalkSlowly(Laugh, new Texture2D[0], 0f, quest, PigLayout.Laughing, quest.id, false, (whole, _) =>
+            {
+                if (!laughing.ContainsKey(id)) laughing[id] = whole();
             });
+            while (laugh.MoveNext()) yield return null;
         }
-
-        static System.Collections.IEnumerator Nothing() { yield break; }
 
         static Texture2D[] Steps() => new[] { Resources.Load<Texture2D>("Characters/sow-walk-1-large"), Resources.Load<Texture2D>("Characters/sow-walk-2-large") };
 
@@ -232,6 +254,8 @@ namespace HappyHerd
         }
 
         public Oval head, face, snout, belly, leftEye, rightEye;
+        /// <summary>An open mouth: its red inside and her tongue keep the drawing's colours.</summary>
+        public Oval mouth;
         /// <summary>Below this line are her feet; right of <see cref="hind"/> (a fraction of the width) the back ones.</summary>
         public float feet, hind;
         /// <summary>The band over the shoulders and front legs (her head stays in front of it).</summary>
@@ -260,6 +284,17 @@ namespace HappyHerd
             feet = 0.875f, hind = 0.600f,
             band = new Rect(0.285f, 0.60f, 0.305f, 0.45f),
             tail = new Vector2(0.83f, 0.64f), tailRadius = 0.05f,
+        };
+
+        /// <summary><c>sow-happy</c>: the same pose, her eyes shut and her mouth open.</summary>
+        public static readonly PigLayout Laughing = new PigLayout
+        {
+            head = Standing.head, face = Standing.face, belly = Standing.belly, band = Standing.band, tail = Standing.tail, tailRadius = Standing.tailRadius,
+            feet = Standing.feet, hind = Standing.hind,
+            snout = new Oval(0.379f, 0.460f, 0.113f, 0.088f),
+            leftEye = new Oval(0.268f, 0.347f, 0.052f, 0.026f),
+            rightEye = new Oval(0.603f, 0.354f, 0.064f, 0.030f),
+            mouth = new Oval(0.426f, 0.600f, 0.098f, 0.050f),
         };
 
         /// <summary><c>shed-crate-sow</c>: lying on her side in the crate, head on the left.</summary>

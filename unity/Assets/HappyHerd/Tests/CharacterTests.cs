@@ -214,20 +214,19 @@ namespace HappyHerd.Tests
             var streets = new MapGrid(town.map, config.fieldSize);
             var townPieces = PlaceArt.Pieces(streets, town, ppu);
             Assert.AreEqual(0, townPieces.FindAll(p => p.kind == MapGrid.Wall).Count, "the Town's roofs stay painted");
-            var shops = townPieces.FindAll(p => p.kind == PlaceArt.Shop);
-            Assert.AreEqual(10, shops.Count, "a shop front on every house");
+            // Its shop fronts are ShopViews' (they change); every shop has its own picture and people to buy there.
+            Assert.AreEqual(0, townPieces.FindAll(p => p.kind == PlaceArt.Shop).Count);
+            foreach (var shop in town.shops) Assert.IsNotNull(Resources.Load<Texture2D>("Places/town-shop-" + shop.key), shop.name);
+            foreach (var piece in new[] { "shop-green-open", "parcel", "soldout", "closed", "doorway", "green-room", "green-bag" })
+                Assert.IsNotNull(Resources.Load<Texture2D>("Places/town-" + piece), piece);
+            Assert.GreaterOrEqual(ShopViews.Looks("shopper-").Count, 4, "the butchers' customers");
+            Assert.GreaterOrEqual(ShopViews.Looks("shopper-kind-").Count, 2, "the green shop's own, kind customers");
+            Assert.IsNotNull(ShopViews.OwnerFace(17f));
+            Assert.IsNotNull(Resources.Load<Texture2D>("Characters/butcher-serving"), "he smiles as he serves");
+            Assert.AreNotSame(ShopViews.SellerFace(20f).texture, ShopViews.CrossFace(18f).texture, "and not once all is sold");
             var roofs = townPieces.FindAll(p => p.kind == PlaceArt.RoofPiece);
-            Assert.AreEqual(10, roofs.Count, "a roof on every house");
-            Assert.Less(roofs[0].order, shops[0].order, "the shop front stands in front of its roof");
+            Assert.AreEqual(town.shops.Length, roofs.Count, "a roof on every shop");
             Assert.AreNotEqual(roofs[0].tint, roofs[1].tint, "each house its own colour");
-            foreach (var shop in shops)
-            {
-                float height = shop.frames[0].bounds.size.y * shop.tall * ppu;
-                var below = new Vector2Int(Mathf.FloorToInt(shop.centre.x / 24f), Mathf.FloorToInt((shop.centre.y + height / 2f + 2f) / 24f));
-                Assert.IsFalse(streets.SolidAt(below.x, below.y), "it stands on the street");
-                var top = new Vector2Int(below.x, Mathf.FloorToInt((shop.centre.y - height / 2f - 4f) / 24f));
-                Assert.IsTrue(streets.SolidAt(top.x, top.y), "with roof above it");
-            }
             Assert.IsNotNull(PlaceArt.FloorPicture(town, config.fieldSize, ppu), "town-floor");
         }
 

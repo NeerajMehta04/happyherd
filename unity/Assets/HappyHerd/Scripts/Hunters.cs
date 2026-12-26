@@ -15,7 +15,13 @@ namespace HappyHerd
         public Vector2 fleeVelocity;
     }
 
-    public class Butcher : Hunter { }
+    public class Butcher : Hunter
+    {
+        /// <summary>The shop he came out of (null: he came from beyond the fence).</summary>
+        public Shop shop;
+        /// <summary>How long he has been out, and how long she has been hidden from him.</summary>
+        public float outFor, lostFor;
+    }
 
     public class Farmer : Hunter
     {
@@ -110,7 +116,14 @@ namespace HappyHerd
             Difficulty == Difficulty.Medium && Age >= 15f ? 2 :
             Difficulty == Difficulty.Hard && Age >= 10f ? 2 : 1;
 
-        public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier * SeasonRules.hunterSpeed * (PostersUp ? config.postersSpeed : 1f);
+        /// <summary>Pigs freed so far in this life.</summary>
+        public int FreedThisLife { get; private set; }
+        int Alert => Mathf.Min(FreedThisLife, config.alertMostPigs);
+        /// <summary>How much faster hunters are, and how much sooner they come back, for the pigs she has freed in this life (1: none yet).</summary>
+        public float AlertSpeed => 1f + config.alertSpeedPerPig * Alert;
+        public float AlertRate => 1f + config.alertRatePerPig * Alert;
+
+        public float HunterSpeed => (15f + Age * 18f) * Level.speedMultiplier * SeasonRules.hunterSpeed * AlertSpeed * (PostersUp ? config.postersSpeed : 1f);
 
         /// <summary>Seconds the posters stay up (0 when they are down).</summary>
         public float PostersLeft { get; private set; }
@@ -149,7 +162,7 @@ namespace HappyHerd
             // The sow can't conceive from farmerMaxAge on, so farmers only come before it.
             if (HuntersEnabled && !Playing && Place.farmers && !LeftInPeace && Age >= config.farmerMinAge && Age < config.farmerMaxAge)
             {
-                farmerTimer -= dt * SeasonRules.hunterRate;
+                farmerTimer -= dt * SeasonRules.hunterRate * AlertRate;
                 if (farmers.Count < (Place.maxFarmers > 0 ? Place.maxFarmers : Level.maxFarmers) && farmerTimer <= 0f)
                 {
                     var farmer = AddFarmer(Entrance ?? RandomEdgePoint());
@@ -304,9 +317,10 @@ namespace HappyHerd
 
         void UpdateButchers(float dt)
         {
-            if (HuntersEnabled && !Playing && Place.butchers && Age >= config.butcherMinAge)
+            // On a street with shops they come out of those that have sold out (UpdateShops).
+            if (HuntersEnabled && !Playing && Place.butchers && !HasShops && Age >= config.butcherMinAge)
             {
-                butcherTimer -= dt * SeasonRules.hunterRate;
+                butcherTimer -= dt * SeasonRules.hunterRate * AlertRate;
                 if (butchers.Count < MaxButchers && butcherTimer <= 0f)
                 {
                     bool lone = Age >= config.farmerMaxAge;
@@ -333,6 +347,7 @@ namespace HappyHerd
 
         void Chase(Butcher butcher, float dt)
         {
+            if (TiresOut(butcher, dt)) return;
             var toPig = PlayerPosition - butcher.position;
             float distance = toPig.magnitude;
             var heading = distance > 0f ? toPig / distance : Vector2.zero;
@@ -347,7 +362,7 @@ namespace HappyHerd
                 Walk(butcher, -heading * (18f * dt));
                 return;
             }
-            if (distance > 2f) Walk(butcher, Map.Toward(butcher.position, PlayerPosition) * (HunterSpeed * dt));
+            if (distance > 2f) Walk(butcher, Map.Toward(butcher.position, PlayerPosition) * (HunterSpeed * (butcher.shop?.settings.speed ?? 1f) * dt));
             if (distance >= config.hunterRadius + config.playerRadius) return;
 
             float damage = Level.damage * (1f - Perks[PerkKind.ThickSkin]);
@@ -370,6 +385,7 @@ namespace HappyHerd
 
         void Flee(Hunter hunter, float dt)
         {
+            if (hunter is Butcher shopkeeper && shopkeeper.shop != null) { WalkBack(shopkeeper, dt); return; }
             if (Entrance is Vector2 exit)
             {
                 // Indoors he leaves the way he came in.
@@ -411,6 +427,7 @@ namespace HappyHerd
         /// <summary>Oink Blast: scares off every chasing hunter in range.</summary>
         public bool Blast()
         {
+            if (Room != null) return false;   // she eats in peace
             if (Getaway != null && Phase == Phase.Playing)
             {
                 // On the road an Oink pushes a bale off the back of the truck.
@@ -439,13 +456,15 @@ namespace HappyHerd
             foreach (var farmer in farmers)
                 if (Scare(farmer)) { farmer.blasted = true; scaredFarmers++; }
 
+            var (trackers, startled) = ScareForestHunters();
             int scared = scaredButchers + scaredFarmers;
-            if (scared > 0) Shout(scared > 1 ? $"{scared} ran away!" : scaredFarmers > 0 ? "The farmer ran away!" : "The butcher ran away!", PopKind.Good);
+            if (trackers > 0) Shout("He ran away!", PopKind.Good);
+            else if (scared > 0) Shout(scared > 1 ? $"{scared} ran away!" : scaredFarmers > 0 ? "The farmer ran away!" : "The butcher ran away!", PopKind.Good);
             else if (answered || breaksCrate || DoorInReach) { }   // it did something else
-            else if (StandWithinOink())
+            else if (startled > 0)
             {
-                Shout("He's too high up!");
-                Tip("high", "An Oink can't scare a hunter in his tree stand. Hide from him.", 3f);
+                Shout("He lost his aim!", PopKind.Good);
+                Tip("startle", "An Oink spoils the aim of a hunter up a tree. Now run!", 3f);
             }
             else Shout("No one in range");
             if (breaksCrate) BreakCrate();

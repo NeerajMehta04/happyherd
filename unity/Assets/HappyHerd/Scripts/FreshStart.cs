@@ -15,28 +15,38 @@ namespace HappyHerd
         /// <summary>Where the last life got to: chosen unless she picks another.</summary>
         public bool picked;
 
+        /// <summary>How many more of its pigs open the road on from here; 0 once it is open.</summary>
+        public int toGo;
+        /// <summary>The road is open as far as here, so a life can begin here.</summary>
+        public bool reached = true;
+        /// <summary>Every pig of this stretch of the road, and whether she is free.</summary>
+        public List<(string name, bool free)> pigs = new List<(string name, bool free)>();
+
         public string WaitingLine => waiting.Count == 0 ? "All free" : $"{waiting.Count} waiting";
     }
 
     /// <summary>
-    /// No life has to begin all over again: a new one can start in any place on the road that a sow has reached before,
+    /// No life has to begin all over again: a new one can start in any place on the road whose gate has opened,
     /// at that place's age, in a season of its own and with a freed friend come to greet her.
     /// </summary>
     public static class FreshStart
     {
-        /// <summary>The places on the road a sow has reached; the Farm always.</summary>
-        public static List<int> Reached(GameConfig config, Progress progress)
+        /// <summary>The places on the road that are open to her: the Farm always, and each next one once the gate before it is open.</summary>
+        public static List<int> Reached(GameConfig config, IReadOnlyList<Quest> quests, Progress progress)
         {
             var reached = new List<int>();
             for (int p = config.PlaceIndexAt(0f); p < config.PlaceCount; p = config.NextOnRoad(p))
-                if (reached.Count == 0 || p <= progress.furthestPlace) reached.Add(p);
+            {
+                reached.Add(p);
+                if (!Gate.IsOpen(config, quests, progress, p)) break;
+            }
             return reached;
         }
 
         /// <summary>Where the next life begins if she picks nothing: where the last one got to.</summary>
-        public static int Usual(GameConfig config, Progress progress)
+        public static int Usual(GameConfig config, IReadOnlyList<Quest> quests, Progress progress)
         {
-            var reached = Reached(config, progress);
+            var reached = Reached(config, quests, progress);
             // A save from before the choice knows only where its last life ended.
             int place = progress.startPlace > 0 ? progress.startPlace : progress.lastPlace;
             return reached.Contains(place) ? place : reached[0];
@@ -45,7 +55,7 @@ namespace HappyHerd
         /// <summary>The first place on the road where a pig still waits (after a life that reached the Sanctuary), or the Farm.</summary>
         public static int FirstWaiting(GameConfig config, IReadOnlyList<Quest> quests, Progress progress)
         {
-            foreach (int place in Reached(config, progress))
+            foreach (int place in Reached(config, quests, progress))
                 if (Waiting(config, quests, progress, place).Count > 0) return place;
             return config.PlaceIndexAt(0f);
         }
@@ -55,22 +65,38 @@ namespace HappyHerd
         {
             var names = new List<string>();
             foreach (var quest in quests)
-            {
-                int at = config.PlaceOf(quest);
-                if (config.Place(at).captive) at = config.PlaceIndexAt(0f);
-                if (at == place && !progress.freedPigs.Exists(p => p.name == quest.pigName)) names.Add(quest.pigName);
-            }
+                if (Gate.Home(config, quest) == place && !progress.freedPigs.Exists(p => p.name == quest.pigName)) names.Add(quest.pigName);
             return names;
         }
 
         public static List<StartChoice> Choices(GameConfig config, IReadOnlyList<Quest> quests, Progress progress)
         {
-            int usual = Usual(config, progress);
-            return Reached(config, progress).ConvertAll(p => new StartChoice
+            int usual = Usual(config, quests, progress);
+            return Reached(config, quests, progress).ConvertAll(p => new StartChoice
             {
                 place = p, name = config.Place(p).name, age = Mathf.RoundToInt(config.Place(p).startAge),
-                waiting = Waiting(config, quests, progress, p), picked = p == usual,
+                waiting = Waiting(config, quests, progress, p), picked = p == usual, toGo = Gate.ToGo(config, quests, progress, p),
             });
+        }
+
+        /// <summary>Every place on the road, for the map: those she has reached as in <see cref="Choices"/>, and those still ahead.</summary>
+        public static List<StartChoice> Road(GameConfig config, IReadOnlyList<Quest> quests, Progress progress)
+        {
+            var road = Choices(config, quests, progress);
+            for (int p = config.NextOnRoad(road[road.Count - 1].place); p < config.PlaceCount; p = config.NextOnRoad(p))
+                road.Add(new StartChoice
+                {
+                    place = p, name = config.Place(p).name, age = Mathf.RoundToInt(config.Place(p).startAge),
+                    waiting = Waiting(config, quests, progress, p), reached = false, toGo = Gate.ToGo(config, quests, progress, p),
+                });
+            foreach (var stop in road)
+            {
+                // The freed ones first, so the row fills up from the left.
+                foreach (var quest in quests)
+                    if (Gate.Home(config, quest) == stop.place && !stop.waiting.Contains(quest.pigName)) stop.pigs.Add((quest.pigName, true));
+                foreach (var name in stop.waiting) stop.pigs.Add((name, false));
+            }
+            return road;
         }
 
         /// <summary>One of <paramref name="count"/>, but not the last one again when there is another. <paramref name="roll"/> is 0 to 1.</summary>
@@ -110,6 +136,7 @@ namespace HappyHerd
             if (config.Place(before).getaway && filmerWaits)
             {
                 PlaceIndex = before;
+                leavingFor = place;
                 StartGetaway();
                 return;
             }

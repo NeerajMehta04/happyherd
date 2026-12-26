@@ -17,7 +17,7 @@ namespace HappyHerd
         public static Sprite Apple() => FromTexture(Resources.Load<Texture2D>("Food/apple"));
         public static Sprite Heart() => FromTexture(Resources.Load<Texture2D>("Effects/heart"));
 
-        static Sprite FromTexture(Texture2D texture) => texture == null ? null :
+        public static Sprite FromTexture(Texture2D texture) => texture == null ? null :
             Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f);
 
         /// <summary>An icon in a square <paramref name="size"/> wide at (x, y) of the panel, keeping its shape.</summary>

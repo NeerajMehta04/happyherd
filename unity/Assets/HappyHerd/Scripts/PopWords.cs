@@ -14,7 +14,7 @@ namespace HappyHerd
         class Word
         {
             public Text label;
-            public Outline outline;
+            public Lettering lettering;
             public Pop pop;
             public Vector2 last;
             public float age, life, lift;
@@ -49,25 +49,23 @@ namespace HappyHerd
             bool alarm = pop.kind == PopKind.Alarm;
             word.label.text = pop.text;
             word.label.fontSize = alarm ? 44 : pop.kind == PopKind.Plain ? 19 : 24;
-            // Red words get a cream edge: on her pink and on dark planks a brown one is lost.
-            word.outline.effectColor = alarm || pop.kind == PopKind.Bad ? new Color(1f, 0.98f, 0.94f, 1f) : new Color(0.23f, 0.14f, 0.11f, 0.95f);
+            word.lettering.Dress(LookOf(pop.kind));
         }
 
         Word Add()
         {
-            var word = new Word { label = UiKit.Label(field, 0, 0, 260, 50, "", 20, Color.white, TextAnchor.MiddleCenter, true) };
-            word.outline = word.label.gameObject.AddComponent<Outline>();
-            word.outline.effectDistance = new Vector2(2f, -2f);
+            var word = new Word { label = UiKit.Word(field, 0, 0, 260, 50, "", 20, Look.Cream) };
+            word.lettering = word.label.GetComponent<Lettering>();
             words.Add(word);
             return word;
         }
 
-        static Color Colour(PopKind kind) => kind switch
+        static Look LookOf(PopKind kind) => kind switch
         {
-            PopKind.Good => Painter.Hex("#FFE27A"),
-            PopKind.Bad => Painter.Hex("#FF4B36"),
-            PopKind.Alarm => Painter.Hex("#E02D22"),
-            _ => Color.white,
+            PopKind.Good => Look.Gold,
+            PopKind.Bad => Look.Alarm,
+            PopKind.Alarm => Look.Alarm,
+            _ => Look.Cream,
         };
 
         public void Clear()
@@ -100,9 +98,7 @@ namespace HappyHerd
                 at.x = Mathf.Clamp(at.x, half, Mathf.Max(half, field.sizeDelta.x - half));
                 float pop = word.age < 0.18f ? Mathf.Lerp(0.5f, 1.2f, word.age / 0.18f) : Mathf.Lerp(1.2f, 1f, (word.age - 0.18f) / 0.12f);
                 if (alarm) pop *= 1f + 0.08f * Mathf.Sin(word.age * 22f);
-                var colour = Colour(word.pop.kind);
-                colour.a = Mathf.Clamp01((1f - t) / 0.35f);
-                word.label.color = colour;
+                word.label.color = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - t) / 0.35f));
                 var rect = word.label.rectTransform;
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.localScale = Vector3.one * pop;

@@ -108,15 +108,15 @@ namespace HappyHerd.Tests
         [Test]
         public void HerAgeGoesSlowlyInside()
         {
-            Run(Years(4.8f));   // as late as a farmer still comes
+            Run(Years(9f));   // a long stay on the Farm
             Catch();
             float age = sim.Age;
             for (int i = 0; i < 1000 && sim.CrateStage != CrateStage.Weaned; i++) sim.Step(0.05f, Vector2.zero);
             Run(8f);
             Assert.IsTrue(sim.Blast());
             RunOut();
-            Assert.Less(sim.Age - age, 1.6f, "the Farm still has time left for her");
-            Assert.Less(sim.Age, 6.5f);
+            Assert.Less(sim.Age - age, 0.5f);
+            Assert.Less(sim.Age, config.farmerMaxAge, "however long it takes, farmers still come on the Farm");
         }
 
         [Test]
@@ -146,9 +146,9 @@ namespace HappyHerd.Tests
             RunOut();
             var came = new List<string>();
             sim.VisitorArrived += v => came.Add(v.quest.id);
-            Run(Years(6f));
+            Run(Years(8f));
             CollectionAssert.Contains(came, id);
-            Assert.AreEqual(3, came.Distinct().Count(), "and the Farm's others come too");
+            Assert.AreEqual(4, came.Distinct().Count(), "and the Farm's others come too");
         }
 
         [Test]
@@ -169,9 +169,13 @@ namespace HappyHerd.Tests
         {
             var places = new List<string>();
             sim.PlaceChanged += place => places.Add(place.name);
-            for (int i = 0; i < 20 * 400 && sim.PlaceIndex < 2; i++) sim.Step(0.05f, Vector2.zero);
+            foreach (var id in new[] { "child-bond", "chef", "schoolteacher", "photographer" })
+                if (book.quests.Exists(q => q.id == id)) sim.Progress.completedQuests.Add(id);
+            TestWorld.OpenGate(config, book, sim.Progress, 1);
+            for (int i = 0; i < 400 && sim.Visitor == null; i++) sim.Step(0.05f, Vector2.zero);
+            TestWorld.GoOn(sim, 200f);
             CollectionAssert.AreEqual(new[] { "Town" }, places);
-            Assert.IsEmpty(sim.Progress.freedPigs.Where(p => p.name == "Maya"));
+            Assert.IsFalse(sim.Progress.seenShed);
         }
 
         [Test]
@@ -180,7 +184,7 @@ namespace HappyHerd.Tests
             StringAssert.StartsWith("Farm", sim.WhereLine);
             TestWorld.LockIn(sim);
             Assert.AreEqual("Locked in the Shed", sim.WhereLine);
-            Assert.AreEqual("She was locked in the Shed. 5 years from the Town.", Journey.HowFar(config, 0, 2.5f));
+            Assert.AreEqual("She was locked in the Shed. 4 more friends open the way to the Town.", Journey.HowFar(config, 0, sim.PigsToGo));
         }
 
         [Test]
@@ -195,9 +199,10 @@ namespace HappyHerd.Tests
                 Assert.AreEqual(config.Place(i).captive, saved.Place(i).captive);
                 Assert.AreEqual(config.Place(i).agePace, saved.Place(i).agePace);
                 Assert.AreEqual(config.Place(i).crateSpot, saved.Place(i).crateSpot);
-                Assert.AreEqual(config.Place(i).visitors, saved.Place(i).visitors);
+                Assert.AreEqual((config.Place(i).gatePigs, config.Place(i).roadOut, config.Place(i).ageTo), (saved.Place(i).gatePigs, saved.Place(i).roadOut, saved.Place(i).ageTo));
             }
             Assert.AreEqual(config.farmerMinAge, saved.farmerMinAge);
+            Assert.AreEqual((config.childFirstSeconds, config.visitorFirstSeconds, config.visitorEverySeconds, config.visitorGapSeconds), (saved.childFirstSeconds, saved.visitorFirstSeconds, saved.visitorEverySeconds, saved.visitorGapSeconds));
             foreach (var quest in book.quests)
             {
                 var other = quests.quests.Find(q => q.id == quest.id);

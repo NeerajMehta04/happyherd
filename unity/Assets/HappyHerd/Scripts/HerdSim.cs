@@ -61,6 +61,7 @@ namespace HappyHerd
             Difficulty = config.difficulty;
             PlaceIndex = config.PlaceIndexAt(0f);
             PlayerPosition = Map.NearestOpen(PlayerPosition, Body);
+            ResetRoad();
             ResetHunterTimers();
         }
 
@@ -68,6 +69,7 @@ namespace HappyHerd
         {
             if (!BeginsLater) SpawnFood(Level.foodInit);
             SelectLifeQuests();
+            ResetRoad();   // the child, if they still come, comes soon
             if (BeginsLater) BeginAt(StartPlace);
             if (Getaway == null) Greet();   // else she is waiting where the road ends
         }
@@ -82,13 +84,14 @@ namespace HappyHerd
             Progress.lastPlace = PlaceIndex;
             Progress.lastAge = Age;
             Progress.lastEnd = cause;
+            if (phase == Phase.Nirvana) Progress.reachedSanctuary = true;
             // The next life goes on from here; after the Sanctuary, from where a pig still waits.
             if (phase == Phase.Nirvana && book != null) Progress.startPlace = FreshStart.FirstWaiting(config, book.quests, Progress);
             else
             {
                 int next = config.NextOnRoad(PlaceIndex);
                 Progress.startPlace = Place.captive ? config.PlaceIndexAt(Age)
-                    : Getaway != null && next <= Progress.furthestPlace ? next   // lost on a road she has driven before
+                    : Getaway != null ? next   // lost on the road: the next life begins with it
                     : PlaceIndex;
             }
         }
@@ -98,6 +101,7 @@ namespace HappyHerd
         {
             if (Phase != Phase.Playing) return;
             if (Getaway != null) { StepGetaway(dt, direction); return; }   // on the road, the field waits
+            if (Room != null) { StepRoom(dt, direction); return; }   // in the green shop, the street waits
             if (CaughtLeft > 0f) { StepCaught(dt); return; }   // he is carrying her off
             float real = dt;
             // A visitor has just arrived: the world slows while their task is shown.
@@ -108,9 +112,9 @@ namespace HappyHerd
             if (CrateStage == CrateStage.None) Move(dt, direction);
             else PlayerPosition = CratePosition;
             Grow(dt);
-            if (Phase != Phase.Playing) return;
+            UpdateRoad(dt);
             UpdatePlace(dt);
-            if (Getaway != null) return;
+            if (Phase != Phase.Playing || Getaway != null) return;
             UpdateNeeds(dt);
             if (Phase != Phase.Playing) return;
             UpdateDay(dt);
@@ -119,6 +123,8 @@ namespace HappyHerd
             UpdateBarn(dt);
             if (CaughtLeft > 0f) return;   // she slips into the barn
             UpdateForest(dt);
+            UpdateShops(dt);
+            if (Room != null) return;   // she slips into the green shop
             EatFood();
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
             UpdateQuests(dt, direction);
@@ -152,10 +158,16 @@ namespace HappyHerd
             return months == 0 ? $"Year {years}" : $"Year {years}, {months}mo";
         }
 
+        /// <summary>
+        /// She grows older, more and more slowly towards the age she can reach in this place: age tells the story of a
+        /// life, but it doesn't carry her along the road, and a long stay on the Farm never makes her too old for it.
+        /// </summary>
         void Grow(float dt)
         {
-            Age = Mathf.Min(config.lifespanYears, Age + dt * Place.agePace / (config.daysPerYear * config.dayLength));
-            if (Age >= config.lifespanYears) EndLife(Phase.Nirvana, LifeEnd.Safe);
+            int road = !Place.captive ? PlaceIndex : cameFrom >= 0 ? cameFrom : config.PlaceIndexAt(Age);
+            float from = config.Place(road).startAge, to = config.AgeTo(road);
+            float left = to > from ? Mathf.Clamp01((to - Age) / (to - from)) : 0f;
+            Age += dt * left * Place.agePace / (config.daysPerYear * config.dayLength);
         }
 
         void UpdateNeeds(float dt)
@@ -171,7 +183,7 @@ namespace HappyHerd
                 : Mathf.Max(0f, Happy - config.happyLoss * dt);
 
             if (Hunger < config.starveWarningBelow && CrateStage == CrateStage.None &&   // locked in, she can't look for any
-                Mathf.FloorToInt(elapsed / 2f) % 2 == 0 && elapsed % 2f < 0.08f)
+                Mathf.FloorToInt(elapsed / 4f) != Mathf.FloorToInt((elapsed - dt) / 4f))   // every 4 seconds, once
                 Shout("Find food!", PopKind.Bad);
         }
 
@@ -216,8 +228,8 @@ namespace HappyHerd
             }
             // Not under a hedge, where she could not see it.
             var spot = Map.RandomPoint(Next, margin, margin + span, Body);
-            // Nor on the barn's doorstep, where fetching it would take her in.
-            for (int tries = 0; tries < 8 && (Map.KindAt(spot) == MapGrid.Hide || NearBarnDoor(spot, 48f)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
+            // Nor on the barn's doorstep or at the way out, where fetching it would take her away.
+            for (int tries = 0; tries < 8 && (Map.KindAt(spot) == MapGrid.Hide || OnTheWay(spot, 48f, 48f)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
             return spot;
         }
 

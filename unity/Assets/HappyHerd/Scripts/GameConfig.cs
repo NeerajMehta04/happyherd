@@ -73,10 +73,19 @@ namespace HappyHerd
         public float lifespanYears = 20f;
 
         [Header("The road out")]
-        [Tooltip("The places of one life, youngest first. She moves on when she reaches a place's start age.")]
+        [Tooltip("The places of the road, youngest first. She moves on once enough of a place's pigs are free (gatePigs).")]
         public PlaceSettings[] places = DefaultPlaces();
-        [Tooltip("How many visitors each place gets in one life, unless the place sets its own (visitors).")]
-        public int questsPerPlace = 2;
+        [Tooltip("Seconds until the child comes to play at the start of a life, or the next visitor once she is back from the Shed.")]
+        public float childFirstSeconds = 7.5f;
+        [Tooltip("Seconds until the first visitor of a place comes when it is not the child, and from one visitor coming to the next.")]
+        public float visitorFirstSeconds = 45f;
+        public float visitorEverySeconds = 60f;
+        [Tooltip("However long a visitor stayed, at least this many seconds pass before the next one.")]
+        public float visitorGapSeconds = 10f;
+        [Tooltip("Seconds in a place before its way out can show, how close to it she must stand (px) and for how long, to leave.")]
+        public float roadOpenSeconds = 4f;
+        public float leaveReach = 26f;
+        public float leaveSeconds = 1.2f;
         [Tooltip("Seconds after she arrives somewhere before any hunter can turn up.")]
         public float arrivalCalmSeconds = 4f;
         [Tooltip("In a place with a door, how far into the room a visitor walks before waiting (px), so she isn't met where the farmers come in.")]
@@ -91,17 +100,31 @@ namespace HappyHerd
                 captive = true, agePace = 0.25f, crateSpot = new Vector2(204f, 318f),
                 map = ShedMap, butchers = false, hay = false, mud = false,
                 indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
-                sowTint = new Color(0.97f, 0.9f, 0.8f), visitors = 4, maxFarmers = 1,
+                sowTint = new Color(0.97f, 0.9f, 0.8f), maxFarmers = 1,
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
-            new PlaceSettings("Farm", 0f) { map = FarmMap, barnDoor = new Vector2(98f, 113f), getaway = true, floorShade = 0.94f, visitors = 3, winterRocks = FarmRocks() },
-            new PlaceSettings("Town", 8f) { map = TownMap, look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, posters = true, floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
+            new PlaceSettings("Farm", 0f) { map = FarmMap, barnDoor = new Vector2(98f, 113f), getaway = true, gatePigs = 4, roadOut = new Vector2(352f, 398f), ageTo = 5f, floorShade = 0.94f, winterRocks = FarmRocks() },
+            new PlaceSettings("Town", 8f) { map = TownMap, gatePigs = 4, roadOut = new Vector2(404f, 396f), look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, shops = TownShops(), floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
             new PlaceSettings("Forest", 14f)
             {
-                map = ForestMap, look = PlaceLook.Forest, farmers = false, butchers = false, hay = false, mud = false,
+                map = ForestMap, gatePigs = 3, roadOut = new Vector2(306f, 86f), look = PlaceLook.Forest, farmers = false, butchers = false, hay = false, mud = false,
                 regrowSeconds = 30f, nightShare = 0.4f, nightDarkness = 0.62f, treeStands = true, deer = 3, floorShade = 0.84f,
                 sowTint = new Color(0.94f, 0.97f, 0.92f),
             },
+        };
+
+        /// <summary>
+        /// The Town's shops, on the houses of its map: each butcher's different, none selling out at the same time, and
+        /// the green shop in the middle of the upper street.
+        /// </summary>
+        static ShopSettings[] TownShops() => new[]
+        {
+            new ShopSettings("Family Butcher", "family", 3, 3, 7f, speed: 0.85f, patience: 22f),
+            new ShopSettings("Green Shop", "green", 8, 3, 13f, plant: true),
+            new ShopSettings("Prime Cuts", "prime", 13, 3, 9f, speed: 1.15f, patience: 11f),
+            new ShopSettings("Meat Mart", "mart", 3, 10, 5f, patience: 15f),
+            new ShopSettings("Pig Grill", "grill", 8, 10, 8f, patience: 15f),
+            new ShopSettings("Sausages", "sausage", 13, 10, 10.5f, speed: 0.95f, patience: 18f),
         };
 
         /// <summary>The snowy rocks drawn in farm-floor-winter.</summary>
@@ -146,28 +169,28 @@ namespace HappyHerd
             "####################";
 
         /// <summary>
-        /// The Town: rows of houses all round, blocks of houses with shops on the streets between them, a square
-        /// in the middle, and hedges (H) to hide in that never run out.
+        /// The Town: two rows of three shops (<see cref="TownShops"/>), each with a wide street in front of it, a lane
+        /// behind the upper row, alleys between, and hedges (H) to hide in that never run out.
         /// </summary>
         public const string TownMap =
             "####################\n" +
             "####################\n" +
-            "##......H.....H...##\n" +
-            "##.###..###...###.##\n" +
-            "##.###..###.H.###.##\n" +
-            "##.###..###...###.##\n" +
-            "##H...............##\n" +
-            "##....H......HH...##\n" +
-            "##.###.........##.##\n" +
-            "##.###..H......##.##\n" +
-            "##.......HH.......##\n" +
-            "##.###.........##.##\n" +
-            "##.###......H..##.##\n" +
             "##................##\n" +
-            "##H.......H.....H.##\n" +
-            "##.###..###...###.##\n" +
-            "##.###..###.H.###.##\n" +
-            "##......H.........##\n" +
+            "##.####.####.####.##\n" +
+            "##.####.####.####.##\n" +
+            "##.####.####.####.##\n" +
+            "##................##\n" +
+            "##................##\n" +
+            "##..H...........H.##\n" +
+            "##.....H....H.....##\n" +
+            "##.####.####.####.##\n" +
+            "##.####.####.####.##\n" +
+            "##.####.####.####.##\n" +
+            "##................##\n" +
+            "##................##\n" +
+            "##..H....H.....H..##\n" +
+            "##......H.....H...##\n" +
+            "##H...............##\n" +
             "####################\n" +
             "####################";
 
@@ -225,7 +248,7 @@ namespace HappyHerd
             return next;
         }
 
-        /// <summary>The place on the road she is in at this age: the last one whose start age she has reached.</summary>
+        /// <summary>The place on the road where a pig of this age waits: the last one whose start age is not above it.</summary>
         public int PlaceIndexAt(float age)
         {
             int found = Mathf.Max(0, NextOnRoad(-1));
@@ -235,8 +258,11 @@ namespace HappyHerd
             return found;
         }
 
-        /// <summary>The age she leaves this place: the next one's start, or the end of her life.</summary>
+        /// <summary>The next place's start age, or a pig's full life.</summary>
         public float EndAge(int index) => NextOnRoad(index) < PlaceCount ? Place(NextOnRoad(index)).startAge : lifespanYears;
+
+        /// <summary>The age she comes close to but never passes in this place, however long she stays.</summary>
+        public float AgeTo(int index) => Place(index).ageTo > 0f ? Place(index).ageTo : EndAge(index);
 
         [Header("Caught on the Farm: into the Shed and out again")]
         [Tooltip("Seconds the field stands still and goes dark as the farmer carries her off to the Shed.")]
@@ -254,8 +280,6 @@ namespace HappyHerd
         [Header("The barn on the Farm: she can sneak into the Shed by herself")]
         [Tooltip("Her age when the barn door is first left open, if a pig in the Shed still waits.")]
         public float barnOpenAge = 1.5f;
-        [Tooltip("The barn door is shut again this long before she leaves the Farm, in years.")]
-        public float barnShutYears = 0.5f;
         [Tooltip("How near the open door she must stand to slip in (px).")]
         public float barnReach = 24f;
         [Tooltip("Seconds she must stay at the open door, so walking past doesn't take her in.")]
@@ -317,7 +341,47 @@ namespace HappyHerd
         [Tooltip("Bales to push off while she films to free her pig.")]
         public int getawayFilmBales = 3;
 
-        [Header("The Town: posters")]
+        [Header("The Town: the shops")]
+        [Tooltip("Wrapped parcels on a full counter: each customer takes one, and at none the butcher comes out.")]
+        public int shopParcels = 5;
+        [Tooltip("Most people in one queue.")]
+        public int shopQueue = 3;
+        [Tooltip("Seconds a customer stands at the counter.")]
+        public float shopServeSeconds = 1.2f;
+        [Tooltip("How fast people walk, in pixels a second.")]
+        public float shopperSpeed = 46f;
+        [Tooltip("Seconds between the sign turning to SOLD OUT and the butcher stepping out.")]
+        public float shopStepOutSeconds = 2f;
+        [Tooltip("At least this many seconds between two butchers stepping out.")]
+        public float shopGapSeconds = 7f;
+        [Tooltip("A butcher who can't see her for this long (she hides) goes back in.")]
+        public float shopLoseSeconds = 3f;
+        [Tooltip("How fast he walks back, in pixels a second.")]
+        public float shopGoHomeSpeed = 70f;
+        [Tooltip("Seconds a shop stays shut after its butcher came back, until the farm's van has brought more.")]
+        public float shopDeliverySeconds = 18f;
+
+        [Header("The Town: the green shop")]
+        [Tooltip("The owner looks out for so many seconds, then not for as long.")]
+        public float greenLookSeconds = 2.5f;
+        [Tooltip("How far from the door they see her.")]
+        public float greenSeeRange = 120f;
+        [Tooltip("Seconds the door stands open for her.")]
+        public float greenOpenSeconds = 6f;
+        [Tooltip("Seconds before it can open again.")]
+        public float greenRestSeconds = 45f;
+        [Tooltip("How near the door she must come to go in.")]
+        public float greenDoorReach = 20f;
+        [Tooltip("Plant foods inside: she can take each once.")]
+        public int greenFoods = 10;
+        [Tooltip("Life each of them gives.")]
+        public float greenFoodLife = 1f;
+        [Tooltip("How much each fills her.")]
+        public float greenFoodHunger = 4f;
+        [Tooltip("Seconds she can stay inside.")]
+        public float greenRoomSeconds = 12f;
+
+        [Header("The Town: posters (off for now: the counters do their job)")]
         [Tooltip("How far a butcher sees her down a street (no wall between) to put the posters up.")]
         public float butcherSightRange = 170f;
         [Tooltip("How long the posters stay up.")]
@@ -344,6 +408,22 @@ namespace HappyHerd
         public float standAimSeconds = 1.6f;
         [Tooltip("Seconds after a shot before he can aim again.")]
         public float standReload = 4f;
+        [Tooltip("Seconds a hunter in a stand looks one way before he turns to look the other way.")]
+        public float standTurnSeconds = 2.5f;
+        [Tooltip("Seconds an Oink within reach spoils the aim of a hunter in his stand.")]
+        public float standStartleSeconds = 4f;
+        [Tooltip("When no hunter has seen her for this long, the nearest climbs down and comes looking on foot. 0: they never do.")]
+        public float standSearchSeconds = 3f;
+        [Tooltip("How fast he walks on foot, in pixels a second.")]
+        public float trackerSpeed = 46f;
+        [Tooltip("How far he sees on foot, all round.")]
+        public float trackerRange = 120f;
+        [Tooltip("This close he finds her even in the ferns.")]
+        public float trackerFindRange = 28f;
+        [Tooltip("Seconds between his looks at her tracks: he walks to where she was then.")]
+        public float trackerTrackSeconds = 2.5f;
+        [Tooltip("Seconds after an Oink has sent one home before another climbs down.")]
+        public float trackerRestSeconds = 8f;
         [Tooltip("Seconds for the corn under a stand to be put out again after she eats it.")]
         public float baitSeconds = 8f;
         [Tooltip("Deer this close to a hunter in his stand bolt away.")]
@@ -362,6 +442,12 @@ namespace HappyHerd
         public float farmerMinAge = 1f;
         public float farmerMaxAge = 5f;
         public float blastRange = 145f;
+        [Tooltip("Each pig freed in this life makes the hunters this much faster (and quicker to aim) for the rest of it: 0.06 is 6%.")]
+        public float alertSpeedPerPig = 0.06f;
+        [Tooltip("And makes them come back this much sooner.")]
+        public float alertRatePerPig = 0.08f;
+        [Tooltip("Pigs freed after this many make no more difference, so helping never becomes hopeless.")]
+        public int alertMostPigs = 6;
 
         [Header("Taken babies")]
         public float babySeconds = 90f;
@@ -451,8 +537,8 @@ namespace HappyHerd
         [Header("The Freedom Moment: when a pig is freed")]
         [Tooltip("Seconds of the deed: the world stops, the visitor's tool flashes and they say their line.")]
         public float momentDeedSeconds = 2f;
-        [Tooltip("Seconds of the release: her crate opens and she steps out, her name and breed shown.")]
-        public float momentReleaseSeconds = 2f;
+        [Tooltip("Seconds of the release: her crate opens and she steps out, before her rescue fills the screen.")]
+        public float momentReleaseSeconds = 1.4f;
         [Tooltip("Seconds the hunters hold back afterwards, so watching never costs her.")]
         public float momentCalmSeconds = 3f;
 

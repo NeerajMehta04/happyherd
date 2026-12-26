@@ -41,7 +41,7 @@ namespace HappyHerd.Tests
         public void ANewPlayerHasOnlyTheFarm()
         {
             var progress = new Progress();
-            Assert.AreEqual(1, FreshStart.Usual(config, progress));
+            Assert.AreEqual(1, FreshStart.Usual(config, book.quests, progress));
             var only = FreshStart.Choices(config, book.quests, progress).Single();
             Assert.AreEqual("Farm", only.name);
             Assert.AreEqual(8, only.waiting.Count, "the Farm's four and the Shed's four");
@@ -60,10 +60,10 @@ namespace HappyHerd.Tests
         [Test]
         public void AnOlderSaveGoesOnFromWhereItsLastLifeEnded()
         {
-            Assert.AreEqual(3, FreshStart.Usual(config, new Progress { furthestPlace = 3, lastPlace = 3 }));
-            Assert.AreEqual(1, FreshStart.Usual(config, new Progress { furthestPlace = 3, lastPlace = 0 }), "from the Shed: the Farm");
-            Assert.AreEqual(1, FreshStart.Usual(config, new Progress { furthestPlace = 1, startPlace = 3 }), "never a place not reached");
-            Assert.AreEqual(2, FreshStart.Usual(config, new Progress { furthestPlace = 3, lastPlace = 3, startPlace = 2 }), "her own pick comes first");
+            Assert.AreEqual(3, FreshStart.Usual(config, book.quests, new Progress { furthestPlace = 3, lastPlace = 3 }));
+            Assert.AreEqual(1, FreshStart.Usual(config, book.quests, new Progress { furthestPlace = 3, lastPlace = 0 }), "from the Shed: the Farm");
+            Assert.AreEqual(1, FreshStart.Usual(config, book.quests, new Progress { furthestPlace = 1, startPlace = 3 }), "never a place not reached");
+            Assert.AreEqual(2, FreshStart.Usual(config, book.quests, new Progress { furthestPlace = 3, lastPlace = 3, startPlace = 2 }), "her own pick comes first");
         }
 
         [Test]
@@ -94,9 +94,11 @@ namespace HappyHerd.Tests
             var met = new List<string>();
             sim.VisitorArrived += v => met.Add(v.quest.id);
             sim.Start();
-            for (int i = 0; i < 6000 && sim.Phase == Phase.Playing; i++) sim.Step(0.05f, Vector2.zero);
+            for (int i = 0; i < 9000 && met.Count < 6; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.AreEqual(5, met.Distinct().Count(), "all five come, one after another, and the first comes again");
+            TestWorld.OpenGate(config, book, progress, 3);
+            TestWorld.GoOn(sim);
             Assert.AreEqual(Phase.Nirvana, sim.Phase);
-            Assert.GreaterOrEqual(met.Distinct().Count(), 2);
             Assert.AreEqual(1, progress.startPlace, "pigs still wait on the Farm, so the next life begins there");
         }
 
@@ -203,8 +205,9 @@ namespace HappyHerd.Tests
         [Test]
         public void TheFirstNewsSaysWhereAndHowOld()
         {
-            StringAssert.StartsWith("Born on the Farm.", Journey.Beginning(config, 1));
-            Assert.AreEqual("8 years old, in the Town. The Sanctuary is at 20!", Journey.Beginning(config, 2));
+            StringAssert.StartsWith("Born on the Farm.", Journey.Beginning(config, 1, 4));
+            Assert.AreEqual("8 years old, in the Town. 2 more friends open the road to the Forest!", Journey.Beginning(config, 2, 2));
+            Assert.AreEqual("Born on the Farm. The way to the Town is open.", Journey.Beginning(config, 1, 0));
         }
     }
 }

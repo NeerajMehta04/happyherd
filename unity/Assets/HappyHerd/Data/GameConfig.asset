@@ -99,6 +99,7 @@ MonoBehaviour:
     look: 1
     maxButchers: 0
     maxFarmers: 1
+    shops: []
     posters: 0
     regrowSeconds: 0
     nightShare: 0
@@ -106,20 +107,17 @@ MonoBehaviour:
     treeStands: 0
     deer: 0
     floorShade: 1
+    winterRocks: []
     sowTint: {r: 0.97, g: 0.9, b: 0.8, a: 1}
-    visitors: 4
+    gatePigs: 0
+    roadOut: {x: 0, y: 0}
+    ageTo: 0
   - name: Farm
     startAge: 0
     captive: 0
     agePace: 1
     crateSpot: {x: 0, y: 0}
     barnDoor: {x: 98, y: 113}
-    winterRocks:
-    - {x: 183, y: 98, z: 14}
-    - {x: 204, y: 100, z: 8}
-    - {x: 173, y: 289, z: 14}
-    - {x: 62, y: 420, z: 18}
-    - {x: 412, y: 49, z: 8}
     farmers: 1
     butchers: 1
     hay: 1
@@ -143,6 +141,7 @@ MonoBehaviour:
     look: 0
     maxButchers: 0
     maxFarmers: 0
+    shops: []
     posters: 0
     regrowSeconds: 0
     nightShare: 0
@@ -150,8 +149,16 @@ MonoBehaviour:
     treeStands: 0
     deer: 0
     floorShade: 0.94
+    winterRocks:
+    - {x: 183, y: 98, z: 14}
+    - {x: 204, y: 100, z: 8}
+    - {x: 173, y: 289, z: 14}
+    - {x: 62, y: 420, z: 18}
+    - {x: 412, y: 49, z: 8}
     sowTint: {r: 1, g: 1, b: 1, a: 1}
-    visitors: 3
+    gatePigs: 4
+    roadOut: {x: 352, y: 398}
+    ageTo: 5
   - name: Town
     startAge: 8
     captive: 0
@@ -166,37 +173,37 @@ MonoBehaviour:
 
       ####################
 
-      ##......H.....H...##
+      ##................##
 
-      ##.###..###...###.##
+      ##.####.####.####.##
 
-      ##.###..###.H.###.##
+      ##.####.####.####.##
 
-      ##.###..###...###.##
-
-      ##H...............##
-
-      ##....H......HH...##
-
-      ##.###.........##.##
-
-      ##.###..H......##.##
-
-      ##.......HH.......##
-
-      ##.###.........##.##
-
-      ##.###......H..##.##
+      ##.####.####.####.##
 
       ##................##
 
-      ##H.......H.....H.##
+      ##................##
 
-      ##.###..###...###.##
+      ##..H...........H.##
 
-      ##.###..###.H.###.##
+      ##.....H....H.....##
 
-      ##......H.........##
+      ##.####.####.####.##
+
+      ##.####.####.####.##
+
+      ##.####.####.####.##
+
+      ##................##
+
+      ##................##
+
+      ##..H....H.....H..##
+
+      ##......H.....H...##
+
+      ##H...............##
 
       ####################
 
@@ -211,15 +218,61 @@ MonoBehaviour:
     look: 2
     maxButchers: 2
     maxFarmers: 0
-    posters: 1
+    shops:
+    - name: Family Butcher
+      key: family
+      square: {x: 3, y: 3}
+      plant: 0
+      customerEvery: 7
+      speed: 0.85
+      patience: 22
+    - name: Green Shop
+      key: green
+      square: {x: 8, y: 3}
+      plant: 1
+      customerEvery: 13
+      speed: 1
+      patience: 16
+    - name: Prime Cuts
+      key: prime
+      square: {x: 13, y: 3}
+      plant: 0
+      customerEvery: 9
+      speed: 1.15
+      patience: 11
+    - name: Meat Mart
+      key: mart
+      square: {x: 3, y: 10}
+      plant: 0
+      customerEvery: 5
+      speed: 1
+      patience: 15
+    - name: Pig Grill
+      key: grill
+      square: {x: 8, y: 10}
+      plant: 0
+      customerEvery: 8
+      speed: 1
+      patience: 15
+    - name: Sausages
+      key: sausage
+      square: {x: 13, y: 10}
+      plant: 0
+      customerEvery: 10.5
+      speed: 0.95
+      patience: 18
+    posters: 0
     regrowSeconds: 0
     nightShare: 0
     nightDarkness: 0
     treeStands: 0
     deer: 0
     floorShade: 0.86
+    winterRocks: []
     sowTint: {r: 0.98, g: 0.96, b: 0.94, a: 1}
-    visitors: 0
+    gatePigs: 4
+    roadOut: {x: 404, y: 396}
+    ageTo: 0
   - name: Forest
     startAge: 14
     captive: 0
@@ -279,6 +332,7 @@ MonoBehaviour:
     look: 3
     maxButchers: 0
     maxFarmers: 0
+    shops: []
     posters: 0
     regrowSeconds: 30
     nightShare: 0.4
@@ -286,9 +340,18 @@ MonoBehaviour:
     treeStands: 1
     deer: 3
     floorShade: 0.84
+    winterRocks: []
     sowTint: {r: 0.94, g: 0.97, b: 0.92, a: 1}
-    visitors: 0
-  questsPerPlace: 2
+    gatePigs: 3
+    roadOut: {x: 306, y: 86}
+    ageTo: 0
+  childFirstSeconds: 7.5
+  visitorFirstSeconds: 45
+  visitorEverySeconds: 60
+  visitorGapSeconds: 10
+  roadOpenSeconds: 4
+  leaveReach: 26
+  leaveSeconds: 1.2
   arrivalCalmSeconds: 4
   visitorWalkIn: 170
   visitorWalkSpeed: 70
@@ -298,7 +361,6 @@ MonoBehaviour:
   insideMinSeconds: 15
   insideCatches: 1
   barnOpenAge: 1.5
-  barnShutYears: 0.5
   barnReach: 24
   barnEnterSeconds: 0.7
   sneakSeconds: 0.6
@@ -327,6 +389,24 @@ MonoBehaviour:
   getawayFilmStart: 4
   getawayFilmSeconds: 20
   getawayFilmBales: 3
+  shopParcels: 5
+  shopQueue: 3
+  shopServeSeconds: 1.2
+  shopperSpeed: 46
+  shopStepOutSeconds: 2
+  shopGapSeconds: 7
+  shopLoseSeconds: 3
+  shopGoHomeSpeed: 70
+  shopDeliverySeconds: 18
+  greenLookSeconds: 2.5
+  greenSeeRange: 120
+  greenOpenSeconds: 6
+  greenRestSeconds: 45
+  greenDoorReach: 20
+  greenFoods: 10
+  greenFoodLife: 1
+  greenFoodHunger: 4
+  greenRoomSeconds: 12
   butcherSightRange: 170
   postersSeconds: 10
   postersSpeed: 1.35
@@ -339,6 +419,14 @@ MonoBehaviour:
   standAngle: 32
   standAimSeconds: 1.6
   standReload: 4
+  standTurnSeconds: 2.5
+  standStartleSeconds: 4
+  standSearchSeconds: 3
+  trackerSpeed: 46
+  trackerRange: 120
+  trackerFindRange: 28
+  trackerTrackSeconds: 2.5
+  trackerRestSeconds: 8
   baitSeconds: 8
   deerAlertRange: 150
   deerRunSpeed: 140
@@ -350,6 +438,9 @@ MonoBehaviour:
   farmerMinAge: 1
   farmerMaxAge: 5
   blastRange: 145
+  alertSpeedPerPig: 0.06
+  alertRatePerPig: 0.08
+  alertMostPigs: 6
   babySeconds: 90
   babyLifeLoss: 15
   babyHappyLoss: 10
@@ -365,6 +456,7 @@ MonoBehaviour:
   mudHappyPerSecond: 10
   mudSpeed: 0.6
   haySeconds: 5
+  hayThinSeconds: 3
   hayRadius: 32
   hideLeaveSpeed: 24
   superSeconds: 15
@@ -378,6 +470,16 @@ MonoBehaviour:
   surviveSpareSeconds: 10
   questGameSeconds: 25
   questGameCount: 3
+  tagSeconds: 30
+  tagReach: 30
+  tagShyRange: 130
+  tagSpeed: 92
+  tagTiring: 0.06
+  tagTiredest: 0.55
+  tagPauseSeconds: 0.8
+  tagDashSpeed: 200
+  tagDashSeconds: 0.9
+  tagGiggleSeconds: 1.4
   filmReach: 62
   filmSeconds: 1.2
   cueCloseSeconds: 1.5
@@ -387,7 +489,7 @@ MonoBehaviour:
   pointerDistance: 140
   tipTimes: 3
   momentDeedSeconds: 2
-  momentReleaseSeconds: 2
+  momentReleaseSeconds: 1.4
   momentCalmSeconds: 3
   seasonDays: 2
   spring:

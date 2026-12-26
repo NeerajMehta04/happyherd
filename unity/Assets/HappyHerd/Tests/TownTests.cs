@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HappyHerd.Tests
 {
-    /// <summary>The Town, ages 8 to 14: streets between houses, hedges to hide in, posters when a butcher sees her.</summary>
+    /// <summary>The Town: streets between houses, hedges to hide in, posters when a butcher sees her.</summary>
     public class TownTests
     {
         GameConfig config;
@@ -37,12 +37,13 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void TheTownHasHedgesAndPostersButNoHayOrMud()
+        public void TheTownHasHedgesAndShopsButNoHayOrMud()
         {
             var town = GameConfig.DefaultPlaces()[2];
             Assert.AreEqual("Town", town.name);
             Assert.AreEqual(PlaceLook.Town, town.look);
-            Assert.IsTrue(town.posters && town.butchers);
+            Assert.IsTrue(town.butchers);
+            Assert.AreEqual(6, town.shops.Length);
             Assert.IsFalse(town.hay || town.mud);
             Assert.AreEqual(2, sim.MaxButchers, "two butchers at once");
         }
@@ -96,7 +97,8 @@ namespace HappyHerd.Tests
         [Test]
         public void AButcherWhoSeesHerPutsUpPosters()
         {
-            sim.PlayerPosition = new Vector2(240f, 156f);   // the street across the town (row 6)
+            sim.Place.posters = true;
+            sim.PlayerPosition = new Vector2(240f, 156f);   // the upper street (row 6)
             float normal = sim.HunterSpeed;
             sim.AddButcher(new Vector2(110f, 156f));
             Run(0.1f);
@@ -109,8 +111,9 @@ namespace HappyHerd.Tests
         [Test]
         public void NoPostersWhenHousesAreBetween()
         {
-            sim.PlayerPosition = new Vector2(60f, 108f);    // west street, beside the first block (rows 3-5)
-            sim.AddButcher(new Vector2(180f, 108f));        // the street between two blocks
+            sim.Place.posters = true;
+            sim.PlayerPosition = new Vector2(60f, 108f);    // west lane, beside the first shop (rows 3-5)
+            sim.AddButcher(new Vector2(180f, 108f));        // the alley between two shops
             Assert.IsFalse(sim.Map.Clear(new Vector2(180f, 108f), sim.PlayerPosition));
             Run(0.1f);
             Assert.IsFalse(sim.PostersUp);
@@ -131,6 +134,206 @@ namespace HappyHerd.Tests
             Assert.IsNotNull(PlaceArt.Map(sim.Map, sim.Place, config.fieldSize, ppu));
             Assert.IsNotNull(PlaceArt.Hedges(sim.Map, config.fieldSize, ppu));
             Assert.Greater(PlaceArt.PosterSpots(sim.Map).Count, 3);
+        }
+
+        Shop TheShop(string key)
+        {
+            sim.Step(0.05f, Vector2.zero);
+            foreach (var shop in sim.Shops) if (shop.settings.key == key) return shop;
+            Assert.Fail(key);
+            return null;
+        }
+
+        [Test]
+        public void EveryShopStandsOnItsHouseWithItsDoorOnTheStreet()
+        {
+            TheShop("green");
+            foreach (var shop in sim.Shops)
+            {
+                for (int y = 0; y < Shop.Deep; y++)
+                    for (int x = 0; x < Shop.Wide; x++)
+                        Assert.IsTrue(sim.Map.SolidAt(shop.settings.square.x + x, shop.settings.square.y + y), shop.settings.name);
+                foreach (var spot in new[] { shop.Door, shop.Counter, shop.Back })
+                    Assert.Greater(sim.Map.Steps(sim.Map.NearestOpen(spot, config.bodyRadius), config.playerStart), -1, shop.settings.name);
+                Assert.IsTrue(sim.Map.Fits(shop.Door, config.bodyRadius));
+            }
+        }
+
+        [Test]
+        public void EachCustomerTakesAParcelUntilTheShopIsSoldOut()
+        {
+            var shop = TheShop("mart");
+            sim.PlayerPosition = AHedge();
+            Assert.AreEqual(config.shopParcels, shop.parcels);
+            string soldOut = null;
+            float at = 0f, time = 0f;
+            sim.SoldOut += s => { soldOut ??= s.settings.key; if (at == 0f) at = time; };
+            int before = shop.parcels;
+            for (; time < 60f && soldOut == null; time += 0.05f)
+            {
+                sim.Step(0.05f, Vector2.zero);
+                Assert.That(before - shop.parcels, Is.InRange(0, 1), "one at a time");
+                before = shop.parcels;
+            }
+            Assert.AreEqual("mart", soldOut, "the busy discount shop is the first");
+            Assert.That(at, Is.InRange(15f, 40f), "there is time to look round first");
+            Assert.AreEqual(ShopState.SoldOut, shop.state);
+        }
+
+        [Test]
+        public void ButchersComeOnlyOutOfShopsThatHaveSoldOut()
+        {
+            sim.HuntersEnabled = true;
+            sim.PlayerPosition = AHedge();
+            var shop = TheShop("mart");
+            Run(12f);
+            Assert.AreEqual(0, sim.Butchers.Count, "no hunter turns up from nowhere");
+            int most = 0;
+            bool cameOut = false;
+            sim.ButcherSteppedOut += s =>
+            {
+                cameOut = true;
+                Assert.AreEqual(0, s.parcels);
+                Assert.Less((s.butcher.position - s.Door).magnitude, 20f, "out of his own door");
+            };
+            for (int i = 0; i < 20 * 80; i++)
+            {
+                sim.Step(0.05f, Vector2.zero);
+                most = Mathf.Max(most, sim.Butchers.Count);
+            }
+            Assert.IsTrue(cameOut);
+            Assert.LessOrEqual(most, config.Place(0).maxButchers);
+        }
+
+        [Test]
+        public void HeGoesBackWithNothingAndTheShopIsShutUntilTheVanComes()
+        {
+            sim.HuntersEnabled = true;
+            sim.PlayerPosition = AHedge();
+            var shop = TheShop("mart");
+            for (int i = 0; i < 1500 && shop.butcher == null; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.IsNotNull(shop.butcher);
+            Run(1f);
+            Assert.AreEqual(100f, sim.Life);
+            for (int i = 0; i < 400 && shop.butcher != null; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.AreEqual(ShopState.Shut, shop.state, "he lost her in the hedge");
+            Run(config.shopDeliverySeconds + 0.2f);
+            Assert.AreEqual(ShopState.Open, shop.state);
+            Assert.Greater(shop.parcels, config.shopParcels - 2);
+        }
+
+        [Test]
+        public void AnOinkSendsHimBackToHisShop()
+        {
+            sim.HuntersEnabled = true;
+            var shop = TheShop("family");
+            var butcher = sim.AddButcher(shop.Door + new Vector2(60f, 40f));
+            butcher.shop = shop;
+            sim.PlayerPosition = butcher.position + new Vector2(40f, 0f);
+            Assert.IsTrue(sim.Blast());
+            Run(2.5f);
+            CollectionAssert.DoesNotContain(sim.Butchers, butcher);
+        }
+
+        GreenRoom GoIn(out Shop green)
+        {
+            green = TheShop("green");
+            sim.PlayerPosition = green.Door + new Vector2(0f, 60f);
+            for (int i = 0; i < 200 && !green.DoorOpen; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.IsTrue(green.DoorOpen, "its owner looks out, sees her and opens");
+            sim.PlayerPosition = green.Door;
+            sim.Step(0.05f, Vector2.zero);
+            Assert.IsNotNull(sim.Room);
+            return sim.Room;
+        }
+
+        [Test]
+        public void TheGreenShopLetsHerInForTenPlantFoodsAndOneLifeEach()
+        {
+            typeof(HerdSim).GetProperty("Life").SetValue(sim, 50f);
+            var room = GoIn(out var green);
+            Assert.AreEqual(10, room.snacks.Count);
+            Assert.IsFalse(sim.Blast(), "no Oink in here");
+            float life = sim.Life;
+            for (int i = 0; i < 600 && sim.Room != null; i++)
+            {
+                var to = room.snacks.Count > 0 ? room.snacks[0].position - sim.PlayerPosition : Vector2.zero;
+                sim.Step(0.05f, new Vector2(Mathf.Abs(to.x) > 3f ? Mathf.Sign(to.x) : 0f, Mathf.Abs(to.y) > 3f ? Mathf.Sign(to.y) : 0f));
+            }
+            Assert.IsNull(sim.Room, "she leaves by the back door");
+            Assert.AreEqual(life + 10f, sim.Life, 0.01f, "all ten can be eaten in one visit");
+            Assert.Less((sim.PlayerPosition - green.Back).magnitude, 15f);
+            sim.PlayerPosition = green.Door + new Vector2(0f, 60f);
+            Run(config.greenRestSeconds * 0.8f);
+            Assert.IsFalse(green.DoorOpen, "it rests for a while");
+        }
+
+        [Test]
+        public void InTheGreenShopSheIsSafeAndTheStreetWaits()
+        {
+            sim.HuntersEnabled = true;
+            var green = TheShop("green");
+            var family = TheShop("family");
+            var butcher = sim.AddButcher(family.Door);
+            butcher.shop = family;
+            family.butcher = butcher;
+            var room = GoIn(out green);
+            float age = sim.Age, life = sim.Life;
+            Run(3f);
+            Assert.AreEqual(age, sim.Age, "the street stands still");
+            Assert.AreEqual(life, sim.Life, 0.01f);
+            Run(config.greenRoomSeconds);
+            Assert.IsNull(sim.Room, "she can't stay for ever");
+            CollectionAssert.DoesNotContain(sim.Butchers, butcher, "he lost her");
+        }
+
+        [Test]
+        public void EachShopHasItsOwnKindOfCustomersAndNoTwoAlikeInARow()
+        {
+            var last = new Dictionary<Shop, Townsperson>();
+            int kind = 0, others = 0, followed = 0;
+            for (float t = 0f; t < 90f; t += 0.1f)
+            {
+                sim.Step(0.1f, Vector2.zero);
+                foreach (var person in sim.Townspeople)
+                {
+                    if (last.TryGetValue(person.shop, out var before) && person.look <= before.look) continue;
+                    Assert.AreEqual(person.shop.settings.plant, person.Kind);
+                    if (person.Kind) kind++; else others++;
+                    if (before != null) { followed++; Assert.AreEqual(before.look + 1, person.look, "someone else each time"); }
+                    last[person.shop] = person;
+                }
+            }
+            Assert.Greater(kind, 0);
+            Assert.Greater(others, kind, "most people buy at the butchers'");
+            Assert.Greater(followed, 0);
+        }
+
+        [Test]
+        public void TheFirstCustomersOnTheStreetAreNotTheSamePerson()
+        {
+            var looks = new HashSet<int>();
+            int butchers = 0;
+            foreach (var shop in sim.Shops)
+                foreach (var person in sim.Townspeople)
+                    if (person.shop == shop && !person.Kind) { butchers++; looks.Add(person.look % 4); }
+            Assert.AreEqual(5, butchers, "one at each butcher's as she arrives");
+            Assert.AreEqual(4, looks.Count, "all four faces are there");
+        }
+
+        [Test]
+        public void AParcelIsFetchedBroughtAndHeldOut()
+        {
+            var start = CounterWork.Serving(0f, 240f, 180f);
+            Assert.AreEqual(240f, start.column, 0.01f, "first to the parcel");
+            Assert.IsFalse(start.holds);
+            var onTheWay = CounterWork.Serving(0.45f, 240f, 180f);
+            Assert.IsTrue(onTheWay.holds);
+            Assert.That(onTheWay.column, Is.InRange(181f, 239f));
+            var end = CounterWork.Serving(1f, 240f, 180f);
+            Assert.AreEqual(180f, end.column, 0.01f, "in front of the customer");
+            Assert.AreEqual(1f, end.givesOut, 0.01f);
+            for (float t = 0f; t < 20f; t += 0.1f) Assert.That(CounterWork.Pottering(t), Is.InRange(CounterWork.From, CounterWork.To));
         }
     }
 }

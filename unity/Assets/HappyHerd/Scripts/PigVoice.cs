@@ -70,6 +70,49 @@ namespace HappyHerd
             Mode = LoadMode();
         }
 
+        AudioSource horn, bell;
+
+        /// <summary>The rescuer's truck: beep, beeep. Made here, so it needs no recording.</summary>
+        public void Honk()
+        {
+            if (Mode == SoundMode.Off) return;
+            if (horn == null) horn = Made("Horn", 0.62f, t =>
+            {
+                float from = t < 0.24f ? 0f : 0.24f, till = t < 0.24f ? 0.15f : 0.6f;
+                float loud = Mathf.Clamp01((t - from) / 0.012f) * Mathf.Clamp01((till - t) / 0.05f), tone = 0f;
+                foreach (float pitch in new[] { 370f, 466f })
+                    for (int k = 1; k <= 5; k += 2) tone += Mathf.Sin(2f * Mathf.PI * pitch * k * t) / k;
+                return tone * 0.28f * loud;
+            });
+            horn.volume = Mode == SoundMode.Gentle ? 0.2f : 0.4f;
+            horn.Play();
+        }
+
+        /// <summary>A shop's doorbell, bright for the green shop, lower when a counter is sold out.</summary>
+        public void Bell(bool bright)
+        {
+            if (Mode == SoundMode.Off) return;
+            if (bell == null) bell = Made("Bell", 0.9f, t =>
+                (Mathf.Sin(2f * Mathf.PI * 1180f * t) + 0.5f * Mathf.Sin(2f * Mathf.PI * 2790f * t) * Mathf.Exp(-t * 9f)) * 0.5f * Mathf.Exp(-t * 5f) * Mathf.Clamp01(t / 0.004f));
+            bell.pitch = bright ? 1.25f : 0.62f;
+            bell.volume = Mode == SoundMode.Gentle ? 0.15f : 0.3f;
+            bell.Play();
+        }
+
+        AudioSource Made(string name, float seconds, System.Func<float, float> sound)
+        {
+            const int rate = 22050;
+            var wave = new float[(int)(rate * seconds)];
+            for (int i = 0; i < wave.Length; i++) wave[i] = sound(i / (float)rate);
+            var clip = AudioClip.Create(name, wave.Length, 1, rate, false);
+            clip.SetData(wave, 0);
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.clip = clip;
+            return source;
+        }
+
         public int ClipCount(Call call) => clips[call].Length;
 
         public void SetMode(SoundMode mode, string key = ModeKey)

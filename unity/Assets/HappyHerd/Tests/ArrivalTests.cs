@@ -21,43 +21,43 @@ namespace HappyHerd.Tests
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(config);
 
-        float Years(float years) => years * config.dayLength * config.daysPerYear;
-
         void Run(float seconds)
         {
             for (int i = 0; i < Mathf.RoundToInt(seconds * 20); i++) sim.Step(0.05f, Vector2.zero);
         }
 
-        /// <summary>Runs until she reaches the given place on the road (1 the Farm, 2 the Town).</summary>
+        /// <summary>Takes her along the road to the given place (1 the Farm, 2 the Town).</summary>
         void RunTo(int place)
         {
-            for (int i = 0; i < 20 * 60 * 20 && sim.PlaceIndex < place; i++) sim.Step(0.05f, Vector2.zero);
+            while (sim.PlaceIndex < place) TestWorld.GoOn(sim);
             Assert.AreEqual(place, sim.PlaceIndex);
         }
 
         [Test]
-        public void HerNeedsAndAgeCarryOver()
+        public void HerNeedsCarryOverAndTheRoadTakesYears()
         {
-            float hunger = -1f, life = -1f, happy = -1f, age = -1f;
+            float hunger = -1f, life = -1f, happy = -1f;
             float hungerAfter = -1f, lifeAfter = -1f, happyAfter = -1f, ageAfter = -1f;
             sim.PlaceChanged += _ => { hungerAfter = sim.Hunger; lifeAfter = sim.Life; happyAfter = sim.Happy; ageAfter = sim.Age; };
-            for (int i = 0; i < 20 * 60 * 20 && sim.PlaceIndex < 2; i++)
+            Run(30f);
+            for (int i = 0; i < 20 * 60 && sim.PlaceIndex < 2; i++)
             {
-                hunger = sim.Hunger; life = sim.Life; happy = sim.Happy; age = sim.Age;
+                sim.PlayerPosition = sim.RoadOut;
+                hunger = sim.Hunger; life = sim.Life; happy = sim.Happy;
                 sim.Step(0.05f, Vector2.zero);
             }
             Assert.Less(hunger, 100f, "hunger had gone down before she moved on");
             Assert.AreEqual(hunger, hungerAfter, 0.001f);
             Assert.AreEqual(life, lifeAfter, 0.001f);
             Assert.AreEqual(happy, happyAfter, 0.001f);
-            Assert.AreEqual(age, ageAfter, 0.01f);
+            Assert.AreEqual(config.Place(2).startAge, ageAfter, 0.001f);
         }
 
         [Test]
         public void TheHuntersStayBehind()
         {
             RunTo(1);
-            Run(Years(7.9f - sim.Age));
+            Run(10f);
             sim.AddButcher(sim.PlayerPosition + new Vector2(150f, 0f));
             sim.AddFarmer(sim.PlayerPosition + new Vector2(-150f, 0f));
             int huntersOnArrival = -1;
@@ -71,7 +71,7 @@ namespace HappyHerd.Tests
         public void NoOneNewTurnsUpForAMoment()
         {
             RunTo(1);
-            Run(Years(7.95f - sim.Age));
+            Run(10f);
             sim.HuntersEnabled = true;
             RunTo(2);
             Run(config.arrivalCalmSeconds - 0.5f);

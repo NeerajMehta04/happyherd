@@ -21,7 +21,9 @@ namespace HappyHerd
             public GameObject root;
             public SpriteRenderer body, cone, jay, scold;
             public SpriteRenderer[] dots;
-            public float shown, tilt;
+            public float shown, tilt, step;
+            public Transform shadow;
+            public Vector2 last;
         }
 
         /// <summary>
@@ -49,9 +51,13 @@ namespace HappyHerd
         Sprite sitting, aiming, jay, jayCalling, scold, grazing, alert, dot, ring, deerShadow;
         /// <summary>The deer bounding away: legs stretched, then tucked; null without the pictures.</summary>
         Sprite[] bounding;
+        /// <summary>The hunter on foot: two steps and aiming (made from the drawn hunter's top and the farmer's legs, until he has pictures of his own).</summary>
+        Sprite[] onFoot;
+        Sprite footAim;
+        const float FootHeight = 51f;
         readonly Dictionary<StandHunter, StandView> stands = new();
         readonly Dictionary<Deer, DeerView> herd = new();
-        readonly Dictionary<Vector2Int, Sprite> cones = new();
+        readonly Dictionary<(Vector2Int, bool), Sprite> cones = new();
         MapGrid coneMap;
         /// <summary>The drawn empty stands, one on each stand square; each fades out while a hunter sits in it (his picture holds his own stand).</summary>
         readonly Dictionary<Vector2Int, SpriteRenderer> emptyStands = new();
@@ -69,6 +75,10 @@ namespace HappyHerd
             var drawnHunter = CharacterArt.Load("hunter-stand", 58f, 20f);
             sitting = drawnHunter ?? ForestArt.StandHunter(false, ppu);
             aiming = (drawnHunter != null ? CharacterArt.Load("hunter-aim", 58f, 20f) : null) ?? ForestArt.StandHunter(true, ppu);
+            var step1 = CharacterArt.Load("hunter-walk-1", FootHeight, 21f);
+            var step2 = CharacterArt.Load("hunter-walk-2", FootHeight, 21f);
+            onFoot = step1 != null && step2 != null ? new[] { step1, step2 } : new[] { sitting, sitting };
+            footAim = CharacterArt.Load("hunter-foot-aim", FootHeight, 21f) ?? aiming;
             var drawnJay = CharacterArt.Load("jay", 18f, 9f);
             jayLooksLeft = drawnJay != null;
             jay = drawnJay ?? ForestArt.Jay(false, ppu);
@@ -119,19 +129,28 @@ namespace HappyHerd
                 var view = Get(hunter, sim);
                 view.shown = Mathf.MoveTowards(view.shown, 1f, Time.deltaTime / 0.6f);   // climbing up
                 float t = Time.time + hunter.square.x;
+                if (hunter.onFoot)
+                {
+                    SyncOnFoot(sim, hunter, view);
+                    if (hunter.aim > 0f && (closest == null || hunter.aim > closest.aim)) closest = hunter;
+                    continue;
+                }
+                view.shadow.gameObject.SetActive(false);
+                view.last = hunter.position;
                 bool aimingNow = hunter.aim > 0f || hunter.reload > config.standReload - 0.4f;
                 view.body.sprite = aimingNow ? aiming : sitting;
                 view.body.flipX = hunter.facing.x < -0.2f;
                 view.body.color = new Color(1f, 1f, 1f, view.shown);
-                view.body.transform.position = At(hunter.position + new Vector2(0f, -6f + (1f - view.shown) * 10f));
+                view.body.transform.position = At(hunter.position + new Vector2(0f, -6f + (1f - view.shown) * 10f - Jump(hunter)));
                 // While he aims he leans a little so the rifle follows her; then he settles back.
                 float lean = aimingNow ? AimTilt(hunter.facing, sim.PlayerPosition - hunter.position) : 0f;
                 view.tilt = Mathf.MoveTowards(view.tilt, lean, Time.deltaTime * 60f);
                 view.body.transform.rotation = Quaternion.Euler(0f, 0f, view.tilt);
 
-                // His view, reddening as his aim steadies.
+                // His view, reddening as his aim steadies; gone while he collects himself after an Oink.
+                view.cone.sprite = Cone(hunter, sim);
                 var tint = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.5f), hunter.aim);
-                tint.a = view.shown * (0.75f + 0.25f * Mathf.Sin(t * 2f));
+                tint.a = (hunter.startled > 0f ? 0f : 1f) * view.shown * (0.75f + 0.25f * Mathf.Sin(t * 2f));
                 view.cone.color = tint;
 
                 // The jay hops on a branch beside the stand and scolds him.
@@ -145,16 +164,7 @@ namespace HappyHerd
                 view.scold.enabled = call;
                 view.scold.transform.position = At(perch + new Vector2(looksLeft ? -9f : 9f, -13f));
 
-                // The red line from the tip of his rifle to her, filling as he aims.
-                var tip = new Vector3(view.body.flipX ? -RifleTip.x : RifleTip.x, -RifleTip.y, 0f) / HappyHerdGame.PixelsPerUnit;
-                var muzzle = view.body.transform.TransformPoint(tip);
-                var her = At(sim.PlayerPosition);
-                int lit = hunter.aim > 0f ? Mathf.CeilToInt(hunter.aim * Dots) : 0;
-                for (int i = 0; i < Dots; i++)
-                {
-                    view.dots[i].enabled = i < lit;
-                    view.dots[i].transform.position = Vector3.Lerp(muzzle, her, (i + 0.5f) / Dots);
-                }
+                AimLine(sim, hunter, view, RifleTip);
                 if (hunter.aim > 0f && (closest == null || hunter.aim > closest.aim)) closest = hunter;
             }
 
@@ -164,6 +174,53 @@ namespace HappyHerd
             crosshair.transform.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, closest.aim);
             crosshair.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 60f);
             crosshair.color = new Color(1f, 1f, 1f, 0.5f + 0.5f * closest.aim);
+        }
+
+        /// <summary>An Oink makes him jump: a quick hop, then he settles.</summary>
+        float Jump(StandHunter hunter)
+        {
+            float since = config.standStartleSeconds - hunter.startled;
+            return hunter.startled > 0f && since < 0.5f ? Mathf.Abs(Mathf.Sin(since * Mathf.PI * 4f)) * 7f * (1f - since * 2f) : 0f;
+        }
+
+        /// <summary>The red line from the tip of his rifle to her, filling as he aims.</summary>
+        void AimLine(HerdSim sim, StandHunter hunter, StandView view, Vector2 rifle)
+        {
+            var tip = new Vector3(view.body.flipX ? -rifle.x : rifle.x, -rifle.y, 0f) / HappyHerdGame.PixelsPerUnit;
+            var muzzle = view.body.transform.TransformPoint(tip);
+            var her = At(sim.PlayerPosition);
+            int lit = hunter.aim > 0f ? Mathf.CeilToInt(hunter.aim * Dots) : 0;
+            for (int i = 0; i < Dots; i++)
+            {
+                view.dots[i].enabled = i < lit;
+                view.dots[i].transform.position = Vector3.Lerp(muzzle, her, (i + 0.5f) / Dots);
+            }
+        }
+
+        /// <summary>The hunter who climbed down: he walks like the others, stops to aim, and runs home from an Oink.</summary>
+        void SyncOnFoot(HerdSim sim, StandHunter hunter, StandView view)
+        {
+            view.cone.enabled = view.jay.enabled = view.scold.enabled = false;
+            float moved = (hunter.position - view.last).magnitude;
+            // Down from his stand he is on the ground at once, not sliding there.
+            if (moved > 12f) moved = 0f;
+            view.last = hunter.position;
+            view.step = CharacterArt.Step(view.step, moved, Time.deltaTime);
+            bool aimingNow = hunter.aim > 0f || hunter.reload > config.standReload - 0.4f;
+            view.body.sprite = aimingNow ? footAim : onFoot[view.step > 0f ? CharacterArt.WalkFrame(view.step) : 0];
+            view.body.flipX = hunter.facing.x < -0.05f;
+            var pose = CharacterArt.Gait(view.step, Time.time + hunter.square.x);
+            view.body.transform.position = At(hunter.position - new Vector2(0f, pose.lift));
+            view.body.transform.localScale = new Vector3(pose.scaleX, pose.scaleY, 1f);
+            float lean = aimingNow ? AimTilt(hunter.facing, sim.PlayerPosition - hunter.position) : 0f;
+            view.tilt = Mathf.MoveTowards(view.tilt, lean, Time.deltaTime * 60f);
+            view.body.transform.rotation = Quaternion.Euler(0f, 0f, view.tilt);
+            float there = hunter.fleeing > 0f ? Mathf.Clamp01(hunter.fleeing / 0.5f) : 1f;
+            view.body.color = new Color(1f, 1f, 1f, there);
+            view.body.sortingOrder = 28;   // on the ground now: she is in front
+            view.shadow.gameObject.SetActive(true);
+            view.shadow.position = At(hunter.position + new Vector2(1f, 19f));
+            AimLine(sim, hunter, view, new Vector2(25f, -7f));
         }
 
         void SyncEmptyStands(HerdSim sim)
@@ -190,7 +247,7 @@ namespace HappyHerd
             foreach (var pair in emptyStands)
             {
                 float taken = 0f;
-                foreach (var view in stands) if (view.Key.square == pair.Key) taken = view.Value.shown;
+                foreach (var view in stands) if (view.Key.square == pair.Key && !view.Key.onFoot) taken = view.Value.shown;
                 pair.Value.color = new Color(1f, 1f, 1f, 1f - taken);
             }
         }
@@ -204,6 +261,9 @@ namespace HappyHerd
             view.cone = HappyHerdGame.Make("View", Cone(hunter, sim), 27, parent).GetComponent<SpriteRenderer>();
             view.cone.transform.position = At(Vector2.zero);
             view.body = HappyHerdGame.Make("Hunter", sitting, 34, parent).GetComponent<SpriteRenderer>();
+            view.shadow = HappyHerdGame.Make("Hunter Shadow", deerShadow, 7, parent);
+            view.shadow.gameObject.SetActive(false);
+            view.last = hunter.position;
             view.jay = HappyHerdGame.Make("Jay", jay, 35, parent).GetComponent<SpriteRenderer>();
             view.scold = HappyHerdGame.Make("Scold", scold, 36, parent).GetComponent<SpriteRenderer>();
             view.dots = new SpriteRenderer[Dots];
@@ -213,12 +273,13 @@ namespace HappyHerd
 
         /// <summary>
         /// Where a hunter in this stand can see, as a pale wedge over the whole field that stops at the trees.
-        /// Worked out once per stand, as the stands never move.
+        /// Worked out once per stand and way he looks, as the stands never move.
         /// </summary>
         Sprite Cone(StandHunter hunter, HerdSim sim)
         {
             if (coneMap != sim.Map) { cones.Clear(); coneMap = sim.Map; }
-            if (cones.TryGetValue(hunter.square, out var sprite) && sprite != null) return sprite;
+            var key = (hunter.square, hunter.facing.x < 0f);
+            if (cones.TryGetValue(key, out var sprite) && sprite != null) return sprite;
             var texture = new Texture2D(ConeRes, ConeRes, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
@@ -242,7 +303,7 @@ namespace HappyHerd
             texture.SetPixels32(pixels);
             texture.Apply(false);
             float unitsAcross = fieldSize / HappyHerdGame.PixelsPerUnit;
-            return cones[hunter.square] = Sprite.Create(texture, new Rect(0, 0, ConeRes, ConeRes), new Vector2(0f, 1f), ConeRes / unitsAcross);
+            return cones[key] = Sprite.Create(texture, new Rect(0, 0, ConeRes, ConeRes), new Vector2(0f, 1f), ConeRes / unitsAcross);
         }
 
         static float Smooth(float from, float to, float x)

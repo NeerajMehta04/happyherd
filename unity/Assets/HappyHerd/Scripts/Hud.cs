@@ -10,12 +10,13 @@ namespace HappyHerd
     {
         RectTransform first, second, field, card;
         Text age, lifeValue, happyValue, farm, lives, cardName, cardHint, cardTime, blastHint;
-        Text fed, days, mood, taken, message, placeTitle, freedText, visitorName;
+        Text fed, days, mood, taken, message, placeTitle, placeUnder, freedText, visitorName;
         Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
         Button blast;
         Text seasonLabel;
         readonly List<Text> babyLabels = new();
         readonly List<Text> friendLabels = new();
+        Text roadLabel;
         readonly Text[] orbLabels = new Text[3];
         float freedUntil, titleAge = TitleSeconds;
         readonly NewsQueue news = new NewsQueue();
@@ -27,6 +28,8 @@ namespace HappyHerd
         int lastCaptive = -1;
         float captivePunch;
 
+        /// <summary>The whole window in interface units.</summary>
+        public Vector2 Size { get; private set; }
         /// <summary>The field's area of the interface, for things laid over the field.</summary>
         public RectTransform Field => field;
 
@@ -41,6 +44,7 @@ namespace HappyHerd
         /// <summary>Sound and difficulty are in the Settings menu, reached with the pause button.</summary>
         public void Init(Action useBlast, Action openMenu)
         {
+            Size = new Vector2(540, 960);
             field = UiKit.Node("Field Area", transform, 0, 0, 480, 480);
             BuildNeeds();
             BuildQuest(useBlast, openMenu);
@@ -91,8 +95,8 @@ namespace HappyHerd
             UiKit.Box(second, 0, 126, w, 48, UiKit.Panel);
             blastHint = UiKit.Label(second, 12, 131, 140, 20, "", 11, UiKit.Dim, bold: true);
             blastBar = UiKit.Bar(second, 12, 153, 138, 14, Painter.Hex("#8B5CF6"));
-            blast = UiKit.Button(second, 158, 134, 62, 32, "Oink!", UiKit.Accent, UiKit.OnAccent, useBlast, 14);
-            UiKit.Button(second, 226, 134, 36, 32, "II", UiKit.Panel, UiKit.Ink, openMenu, 14);
+            blast = UiKit.Button(second, 156, 132, 66, 36, "Oink!", UiKit.Go, UiKit.OnAccent, useBlast, 16);
+            UiKit.Button(second, 226, 132, 36, 36, "II", UiKit.Panel, UiKit.Ink, openMenu, 14);
 
             fed = Stat(0, "Fed", PanelIcons.Apple());
             for (int i = 0; i < seasonIcons.Length; i++) seasonIcons[i] = PanelIcons.Load(PanelIcons.Seasons[i]);
@@ -126,9 +130,7 @@ namespace HappyHerd
         void BuildOverField()
         {
             // The task, big, beside a visitor who has just arrived.
-            cue = UiKit.Label(field, 0, 0, 300, 52, "", 24, Color.white, TextAnchor.MiddleCenter, true);
-            cue.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
-            cue.gameObject.GetComponent<Outline>().effectDistance = new Vector2(2f, -2f);
+            cue = UiKit.Word(field, 0, 0, 300, 52, "", 25, Look.Cream, tilt: 2f);
             visitorName = UiKit.Label(field, 0, 0, 220, 20, "", 14, Color.white, TextAnchor.MiddleCenter, true);
             visitorName.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
             for (int i = 0; i < orbLabels.Length; i++)
@@ -137,9 +139,8 @@ namespace HappyHerd
             freedBox = UiKit.Box(field, 0, 0, 320, 84, Painter.Hex("#DDF0CE"));
             freedText = UiKit.Label(freedBox.transform, 10, 4, 300, 76, "", 14, UiKit.Ink, TextAnchor.MiddleCenter, true);
             words = new PopWords(field);
-            placeTitle = UiKit.Label(field, 0, 0, 420, 80, "", 34, Color.white, TextAnchor.MiddleCenter, true);
-            placeTitle.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
-            placeTitle.GetComponent<Outline>().effectDistance = new Vector2(2f, -2f);
+            placeTitle = UiKit.Word(field, 0, 0, 420, 60, "", 50, Look.Cream);
+            placeUnder = UiKit.Word(placeTitle.transform, 0, 54, 420, 28, "", 20, Look.Gold, tilt: 0f);
             // The news sits outside the field, so nothing in play is ever under it.
             messageBox = UiKit.Box(transform, 0, 0, 400, 28, UiKit.Panel, UiKit.Shape.Pill);
             message = UiKit.Label(messageBox.transform, 10, 2, 380, 24, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
@@ -154,6 +155,7 @@ namespace HappyHerd
             Place(first, layout.first);
             Place(second, layout.second);
             Place(field, layout.field);
+            Size = layout.size;
             float side = layout.field.width;
             fieldSide = side;
             newsAt = layout.news;
@@ -183,7 +185,8 @@ namespace HappyHerd
         {
             news.Clear();
             int comma = text.IndexOf(", ", StringComparison.Ordinal);
-            placeTitle.text = comma < 0 ? text : $"{text.Substring(0, comma)}\n<size=17>{text.Substring(comma + 2)}</size>";
+            placeTitle.text = comma < 0 ? text : text.Substring(0, comma);
+            placeUnder.text = comma < 0 ? "" : text.Substring(comma + 2);
             titleAge = 0f;
         }
 
@@ -218,9 +221,13 @@ namespace HappyHerd
 
         void RefreshTitle(float dt)
         {
-            placeTitle.enabled = !Hush && !Quiet && titleAge < TitleSeconds;
+            placeTitle.enabled = placeUnder.enabled = !Hush && !Quiet && titleAge < TitleSeconds;
             if (!placeTitle.enabled) return;
-            placeTitle.color = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min(titleAge / 0.25f, (TitleSeconds - titleAge) / 0.6f)));
+            // The letters drop in one by one, what is under them follows, and all of it fades together.
+            float left = Mathf.Clamp01((TitleSeconds - titleAge) / 0.6f);
+            placeTitle.GetComponent<Lettering>().Since = titleAge;
+            placeTitle.color = new Color(1f, 1f, 1f, left);
+            placeUnder.color = new Color(1f, 1f, 1f, left * Mathf.Clamp01((titleAge - 0.5f) / 0.2f));
             titleAge += dt;
         }
 
@@ -277,6 +284,7 @@ namespace HappyHerd
             cardStripe.color = waiting ? visitor.quest.cardColor : UiKit.Dim;
             cardName.text = waiting ? visitor.quest.label.ToUpperInvariant() : "NO VISITOR YET";
             cardHint.text = waiting ? $"<b>{QuestCues.Verb(visitor.quest)}{(HerdSim.IsGame(visitor.quest.action) ? $" ({visitor.count}/{sim.QuestGameCount})" : "")}</b>\n<size=12>{visitor.quest.hint}</size>"
+                : sim.RoadOpen ? $"{(sim.Place.getaway ? "The truck is waiting." : "The road is open.")} Leave for the {sim.RoadLeadsTo}, or stay and help more pigs."
                 : sim.BarnOpen ? "The barn door is open. The pigs in there need help."
                 : "Stay fed and stay safe. Someone may come to see you.";
             cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
@@ -284,7 +292,7 @@ namespace HappyHerd
 
             // The task, big, beside a visitor who has just arrived.
             float since = waiting && visitor.Arrived ? visitor.intro + (visitor.intro >= sim.QuestIntroSeconds ? visitor.duration - visitor.timer : 0f) : -1f;
-            cue.enabled = !Hush && !Quiet && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
+            cue.enabled = !Hush && sim.Room == null && !Quiet && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
             if (cue.enabled)
             {
                 cue.text = QuestCues.Verb(visitor.quest);
@@ -327,6 +335,11 @@ namespace HappyHerd
                 blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
                 blast.interactable = ready;
             }
+            if (sim.Room != null)
+            {
+                blastHint.text = "SAFE INSIDE";
+                blast.interactable = false;
+            }
             // The ring game: her Oinks need no recharge, and the button lights up with the ring.
             if (sim.CueAsks)
             {
@@ -338,9 +351,10 @@ namespace HappyHerd
             }
             // An Oink task and she is close enough: the Oink button calls for a press.
             bool callOink = waiting && visitor.quest.action == QuestAction.Blast && sim.InReach && blast.interactable;
-            blast.transform.localScale = Vector3.one * (callOink ? 1f + 0.09f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f);
+            bool golden = sim.CueAsks && sim.CueGold;
+            UiKit.Feel(blast).Swell = golden ? 1.12f : callOink ? 1f + 0.09f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
             // The ring is gold: so is the button.
-            blast.targetGraphic.color = sim.CueAsks && sim.CueGold ? Painter.Hex("#F5B301") : UiKit.Accent;
+            blast.targetGraphic.color = golden ? UiKit.Golden : UiKit.Go;
 
             // Each taken baby's stage on the way to market, under its timer.
             while (babyLabels.Count < sim.TakenBabies.Count)
@@ -357,6 +371,19 @@ namespace HappyHerd
                 PlaceOverField(babyLabels[i], new Vector2(56 + i * 42, 80), fieldSize);
             }
 
+            // Where the way out leads.
+            if (roadLabel == null)
+            {
+                roadLabel = UiKit.Label(field, 0, 0, 160, 20, "", 14, Color.white, TextAnchor.MiddleCenter, true);
+                roadLabel.gameObject.AddComponent<Outline>().effectColor = new Color(0.23f, 0.14f, 0.11f, 0.95f);
+            }
+            roadLabel.enabled = !Hush && sim.Room == null && !Quiet && sim.RoadOpen;
+            if (roadLabel.enabled)
+            {
+                roadLabel.text = "To the " + sim.RoadLeadsTo;
+                PlaceOverField(roadLabel, RoadOutView.LabelAt(sim), fieldSize);
+            }
+
             // The freed pigs on the field, named so they are never mistaken for her.
             while (friendLabels.Count < sim.Friends.Count)
             {
@@ -366,7 +393,7 @@ namespace HappyHerd
             }
             for (int i = 0; i < friendLabels.Count; i++)
             {
-                friendLabels[i].enabled = !Hush && i < sim.Friends.Count;
+                friendLabels[i].enabled = !Hush && sim.Room == null && i < sim.Friends.Count;
                 if (!friendLabels[i].enabled) continue;
                 friendLabels[i].text = sim.Friends[i].name;
                 PlaceOverField(friendLabels[i], sim.Friends[i].position + new Vector2(0, 30), fieldSize);

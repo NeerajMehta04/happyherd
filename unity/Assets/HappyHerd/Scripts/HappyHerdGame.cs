@@ -45,10 +45,13 @@ namespace HappyHerd
         Progress progress;
         Hud hud;
         PigVoice voice;
+        RoadOutView roadOutView;
         CrateView crateView;
         TerrainViews terrainViews;
         DarkView darkView;
         GetawayView getawayView;
+        ShopViews shopViews;
+        GreenRoomView roomView;
         ForestViews forestViews;
         FriendViews friendViews;
         Transform aura, cape;
@@ -77,6 +80,7 @@ namespace HappyHerd
         static readonly Color RimColor = new Color(1f, 0.97f, 0.88f, 0.92f);
         Sprite apple, carrot, berry, mushroom, corn, foodShadow;
         Vector2? touchStart;
+        SpriteRenderer pigShadowRenderer;
 
         public HerdSim Sim => sim;
 
@@ -118,11 +122,15 @@ namespace HappyHerd
             terrainViews = new GameObject("Terrain").AddComponent<TerrainViews>();
             terrainViews.transform.SetParent(transform, false);
             terrainViews.Init(config);
+            roadOutView = new GameObject("Road Out").AddComponent<RoadOutView>();
+            roadOutView.transform.SetParent(transform, false);
+            roadOutView.Init(config.fieldSize);
             darkView = new GameObject("Darkness").AddComponent<DarkView>();
             darkView.transform.SetParent(transform, false);
             darkView.Init(config);
             // A firmer shadow than the others', so she sits clearly on the ground.
             pigShadow = Make("Pig Shadow", PlaceholderArt.Shadow(r * 0.95f, 4.5f, ppu, 0.28f), 29, transform);
+            pigShadowRenderer = pigShadow.GetComponent<SpriteRenderer>();
             pinkPig = PlaceholderArt.Pig(r, ppu);
             moods = LoadMoods(r + 2f);
             capeFrames = LoadCapeFrames(r + 2f);
@@ -176,6 +184,12 @@ namespace HappyHerd
             getawayView = new GameObject("Getaway View").AddComponent<GetawayView>();
             getawayView.transform.SetParent(transform, false);
             getawayView.Init(config.fieldSize);
+            shopViews = new GameObject("Shops").AddComponent<ShopViews>();
+            shopViews.transform.SetParent(transform, false);
+            shopViews.Init(config.fieldSize);
+            roomView = new GameObject("Green Room View").AddComponent<GreenRoomView>();
+            roomView.transform.SetParent(transform, false);
+            roomView.Init(config.fieldSize, type => type == FoodType.Apple ? apple : type == FoodType.Carrot ? carrot : type == FoodType.Berry ? berry : type == FoodType.Mushroom ? mushroom : corn);
 
             voice = new GameObject("Pig Voice").AddComponent<PigVoice>();
             voice.transform.SetParent(transform, false);
@@ -228,7 +242,7 @@ namespace HappyHerd
             if (freshLife)
             {
                 // Someone who has got further than the Farm picks where to go on from.
-                if (FreshStart.Reached(config, progress).Count > 1) screens.ShowWhereTo(screens.ShowTitle);
+                if (FreshStart.Reached(config, questBook.quests, progress).Count > 1) screens.ShowWhereTo(screens.ShowTitle);
                 else StartLife();
                 return;
             }
@@ -293,13 +307,13 @@ namespace HappyHerd
                 {
                     // The Freedom Moment: the world stands still while it plays.
                     var crate = sim.CrateOf(quest);
-                    var herd = new List<Color>();
-                    foreach (var q in questBook.quests)
-                        herd.Add(progress.freedPigs.Exists(p => p.name == q.pigName) ? q.coat : Color.clear);
+                    var friends = progress.freedPigs.ConvertAll(p => p.name);
+                    friends.Remove(pig.name);
+                    friends.Reverse();
                     crateSows.Holding = crate != null ? quest : null;
                     moment.KnowsShed = progress.KnowsShed;
                     moment.Begin(pig, quest, sim.Visitor.position, crate != null ? crate.gate : sim.Visitor.position,
-                        progress.freedPigs.Count, herd, questBook.quests.IndexOf(quest), gift);
+                        progress.freedPigs.Count, questBook.quests.Count, friends, gift);
                 }
                 else
                 {
@@ -341,6 +355,8 @@ namespace HappyHerd
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#4E9B44"), 14);   // leaves and bark fly: no blood
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#A8612A"), 8);
             };
+            sim.Startled += hunter => effects.Burst(hunter.position - new Vector2(0f, 12f), Painter.Hex("#FFD166"), 6, hunter.onFoot ? Shape.Puff : Shape.Sparkle);
+            sim.ClimbedDown += hunter => effects.Burst(hunter.position, Painter.Hex("#E8D8B0"), 6, Shape.Puff);
             sim.BabyGrabbed += () =>
             {
                 voice.Play(Call.Taken);
@@ -425,7 +441,7 @@ namespace HappyHerd
             };
             sim.PlaceChanged += place =>
             {
-                hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex, sim.CameBack, sim.SneakedIn));
+                hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex, sim.PigsToGo, sim.CameBack, sim.SneakedIn));
                 if (!place.captive) ProgressStore.Save(progress);   // how far she got is kept, even if the page is closed
                 veilTime = 0f;
                 lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
@@ -434,6 +450,38 @@ namespace HappyHerd
             {
                 voice.Play(Call.Calm);   // the pigs inside
                 effects.Burst(sim.Place.barnDoor, Painter.Hex("#FFD166"), 10, Shape.Sparkle);
+            };
+            sim.RoadOpened += () =>
+            {
+                if (sim.Place.getaway) voice.Honk();
+                else voice.Play(Call.Joy);
+                effects.Burst(sim.RoadOut, Painter.Hex("#FFD166"), 14, Shape.Sparkle);
+            };
+            sim.SoldOut += shop => voice.Bell(bright: false);
+            sim.ButcherSteppedOut += shop => effects.Burst(shop.Door, Painter.Hex("#E8D8B0"), 6, Shape.Puff);
+            sim.Delivered += shop => effects.Burst(shop.Counter - new Vector2(0f, 24f), Painter.Hex("#E8D8B0"), 6, Shape.Puff);
+            sim.DoorOpenedForHer += shop =>
+            {
+                voice.Bell(bright: true);
+                effects.Burst(shop.Door, Painter.Hex("#FFD166"), 12, Shape.Sparkle);
+            };
+            sim.Smiled += person => effects.Burst(person.position - new Vector2(0f, 24f), Painter.Hex("#F472B6"), 3, Shape.Heart);
+            sim.RoomEntered += shop =>
+            {
+                lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
+                hud.ShowPlace("The Green Shop, eat all she can!");
+                voice.Play(Call.Joy);
+                pleased = 2f;
+            };
+            sim.AteInRoom += at =>
+            {
+                voice.Play(Call.Eat);
+                pleased = 1f;
+            };
+            sim.RoomLeft += () =>
+            {
+                lastPosition = sim.PlayerPosition;
+                veilTime = VeilSeconds * 0.4f;
             };
             sim.SlippedIn += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#E8D8B0"), 8, Shape.Puff);
             sim.BreakOutStarted += () =>
@@ -456,7 +504,7 @@ namespace HappyHerd
             if (newborn) hud.Say("A sunny morning on the Farm. Eat an apple!", 4f);
             if (sim.Getaway == null)
             {
-                hud.Say(Journey.Beginning(config, sim.PlaceIndex), 4f);
+                hud.Say(Journey.Beginning(config, sim.PlaceIndex, sim.PigsToGo), 4f);
                 if (sim.Season != Season.Spring) hud.Say(HerdSim.Welcome(sim.Season), 3.5f);
             }
             var gifts = GiftsFromLastLife();
@@ -471,7 +519,7 @@ namespace HappyHerd
         /// </summary>
         bool FreshenStart()
         {
-            sim.StartPlace = FreshStart.Usual(config, progress);
+            sim.StartPlace = FreshStart.Usual(config, questBook.quests, progress);
             var freed = questBook.quests.FindAll(q => progress.freedPigs.Exists(p => p.name == q.pigName));
             bool newborn = progress.livesLived == 0 && freed.Count == 0 && progress.furthestPlace <= config.PlaceIndexAt(0f);
             lastSeason = newborn ? 0 : FreshStart.Other(4, lastSeason, Random.value);
@@ -516,8 +564,7 @@ namespace HappyHerd
                 effects.Burst(moment.FreedAt, Painter.Hex("#FFD166"), 14, Shape.Sparkle);
                 effects.Burst(moment.FreedAt, Color.white, 8);
             }
-            else if (part == FreedomMoment.Part.Meaning)
-                effects.Burst(moment.FreedAt, Painter.Hex("#FFD166"), 6, Shape.Sparkle);
+            else if (part == FreedomMoment.Part.Meaning) voice.Play(Call.Joy);
         }
 
         static string FoodColour(FoodType type) =>
@@ -547,8 +594,8 @@ namespace HappyHerd
             }
             else if (moment.Active)
             {
-                // The world stands still; only a newly freed pig steps out. A tap, click or Space brings up
-                // her card; the card stays until its X or Escape closes it.
+                // The world stands still; only a newly freed pig steps out. A tap, click or Space goes on to
+                // her rescue, which stays until its Hooray! button or Escape closes it.
                 var pointer = Pointer.current;
                 bool skip = (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame))
                     || (pointer != null && pointer.press.wasPressedThisFrame);
@@ -579,6 +626,7 @@ namespace HappyHerd
             forestViews.Sync(sim);
             crateView.Sync(sim);
             terrainViews.Sync(sim, paused ? 0f : dt);
+            roadOutView.Sync(sim, paused ? 0f : dt);
             crateSows.Sync(sim);
             darkView.Sync(sim);
             friendViews.Sync(sim, paused ? 0f : dt, config.friendMeetRadius);
@@ -588,6 +636,8 @@ namespace HappyHerd
             questViews.Sync(sim);
             questGameViews.Sync(sim);
             getawayView.Sync(sim, paused ? 0f : dt);
+            shopViews.Sync(sim, paused ? 0f : dt);
+            roomView.Sync(sim, paused ? 0f : dt);
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Hush = moment.Active;
             hud.Quiet = paused || screens.InMenu;
@@ -619,6 +669,9 @@ namespace HappyHerd
                 play = Play,
                 startAt = StartLifeAt,
                 starts = () => FreshStart.Choices(config, questBook.quests, progress),
+                road = () => FreshStart.Road(config, questBook.quests, progress),
+                // An older save got there by living to the full age.
+                sanctuary = () => progress.reachedSanctuary || progress.bestAge >= config.lifespanYears,
                 toTitle = screens.ShowTitle,
                 newJourney = NewJourney,
                 sound = () => voice.Mode,
@@ -784,6 +837,10 @@ namespace HappyHerd
                 veilTime = veilTime + Time.deltaTime >= VeilSeconds ? -1f : veilTime + Time.deltaTime;
             }
             else veil.color = Color.clear;
+            // In the green shop she stands in its room, which lies over the whole field.
+            pigRenderer.sortingOrder = sim.Room != null ? GreenRoomView.SowOrder : 30;
+            rim.sortingOrder = pigRenderer.sortingOrder - 1;
+            pigShadowRenderer.sortingOrder = pigRenderer.sortingOrder - 1;
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
             // The drawn crate has the sow in it.
             bool inPicture = crateView.Drawn && sim.CrateStage != CrateStage.None;
@@ -904,6 +961,7 @@ namespace HappyHerd
             {
                 foreach (var hunter in sim.Butchers) threatened |= Near(hunter);
                 foreach (var hunter in sim.Farmers) threatened |= Near(hunter);
+                foreach (var hunter in sim.StandHunters) threatened |= hunter.sees;
             }
             bool tired = sim.Age >= config.lifespanYears * 0.75f || sim.CrateStage == CrateStage.Nursing;
             bool moving = walking && sim.Phase == Phase.Playing;

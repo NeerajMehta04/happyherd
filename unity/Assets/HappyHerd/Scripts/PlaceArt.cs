@@ -568,7 +568,8 @@ namespace HappyHerd
         static List<Piece> TownPieces(MapGrid map, PlaceSettings place, float ppu)
         {
             var pieces = new List<Piece>();
-            var shop = Picture(place, "shopfront");
+            // A street with shops of its own has their fronts drawn by ShopViews, where they can change.
+            var shop = place.shops != null && place.shops.Length > 0 ? null : Picture(place, "shopfront");
             var roof = Picture(place, "roof");
             if (shop == null && roof == null) return pieces;
             float c = map.cell;

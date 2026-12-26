@@ -13,6 +13,9 @@ namespace HappyHerd
         /// <summary>Begin a new life in a place on the road, and the places there are to pick from.</summary>
         public Action<int> startAt;
         public Func<IReadOnlyList<StartChoice>> starts;
+        /// <summary>Every place on the road for the map, reached or not, and whether she has ever got to its end.</summary>
+        public Func<IReadOnlyList<StartChoice>> road;
+        public Func<bool> sanctuary;
         public Action toTitle, newJourney;
         public Func<SoundMode> sound;
         public Action<SoundMode> setSound;
@@ -40,7 +43,7 @@ namespace HappyHerd
 
         public bool OnTitle => current == Screen_.Title;
         /// <summary>A menu page is open (not one of the screens at the end of a life).</summary>
-        public bool InMenu => current == Screen_.Title || current == Screen_.Menu || (current == Screen_.Journal && back != null);
+        public bool InMenu => current == Screen_.Title || current == Screen_.Menu || current == Screen_.Road || (current == Screen_.Journal && back != null);
 
         public void SetMenu(MenuActions actions) => menu = actions;
 
@@ -63,7 +66,7 @@ namespace HappyHerd
                 var progress = menu.progress();
                 var logo = PanelIcons.Load("logo-stacked");
                 if (logo != null) Picture(page, "Logo", logo, 85, 0, 330, 206);
-                else Title(page, 60, "Happy Herd", 54, UiKit.Accent);
+                else Title(page, 60, "Happy Herd", 54, Look.Gold);
 
                 // Her, with the friends she has freed so far on each side.
                 var friends = progress.freedPigs;
@@ -80,7 +83,7 @@ namespace HappyHerd
                 var sow = CharacterArt.Load("sow-happy", 70f, 20f);
                 if (sow != null) Picture(page, "Her", sow, 205, 204, 90, 90);
 
-                UiKit.Button(page, 120, 304, 260, 54, PlayLabel(progress), UiKit.Accent, UiKit.OnAccent, menu.play, 24);
+                UiKit.Button(page, 120, 304, 260, 56, PlayLabel(progress), UiKit.Go, UiKit.OnAccent, menu.play, 30);
                 UiKit.Box(page, 90, 361, 320, 22, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
                 Body(page, 361, 22, JourneyLine(progress, menu.quests().Count), 13, UiKit.Ink);
                 MenuButton(page, 72, 392, 172, "How to Play", () => ShowHowToPlay(ShowTitle));
@@ -88,50 +91,6 @@ namespace HappyHerd
                 MenuButton(page, 72, 444, 172, "Settings", () => ShowSettings(ShowTitle));
                 MenuButton(page, 256, 444, 172, "Credits", () => ShowCredits(ShowTitle));
             });
-        }
-
-        static readonly Dictionary<string, string> PlacePictures = new Dictionary<string, string>
-        {
-            ["Farm"] = "farm-barn", ["Town"] = "town-shopfront", ["Forest"] = "forest-tree",
-        };
-
-        /// <summary>Where the next life begins: a card for each place on the road she has reached, the last one lit.</summary>
-        public void ShowWhereTo(Action leave)
-        {
-            overGame = bare = false;
-            Show(Screen_.Menu, page =>
-            {
-                Title(page, 24, "Where to?", 34, UiKit.Accent);
-                Body(page, 76, 24, "Her next life can begin anywhere she has been.", 14, UiKit.Dim);
-                float y = 116;
-                foreach (var choice in menu.starts())
-                {
-                    int place = choice.place;
-                    Color fill = choice.picked ? UiKit.Accent : UiKit.Panel, words = choice.picked ? UiKit.OnAccent : UiKit.Ink;
-                    var card = UiKit.Button(page, 30, y, 440, 88, "", fill, words, () => menu.startAt(place));
-                    card.name = choice.name;
-                    var texture = PlacePictures.TryGetValue(choice.name, out var file) ? Resources.Load<Texture2D>("Places/" + file) : null;
-                    if (texture != null)
-                    {
-                        UiKit.Box(card.transform, 12, 9, 92, 70, Painter.Hex("#CFE3B4"), UiKit.Shape.Fill);
-                        Picture(card.transform, "Picture", Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f)), 16, 12, 84, 64);
-                    }
-                    UiKit.Label(card.transform, 122, 10, 306, 30, $"The {choice.name}  <size=13>from age {choice.age}</size>", 22, words, TextAnchor.MiddleLeft, true);
-                    UiKit.Label(card.transform, 122, 42, 306, 36, WaitingNames(choice), 13, words, TextAnchor.UpperLeft);
-                    y += 98;
-                }
-                UiKit.Button(page, 150, 428, 200, 44, "Back", UiKit.Panel, UiKit.Ink, leave, 18);
-            }, leave);
-        }
-
-        /// <summary>"Tina, Pearl, Sara and 4 more are waiting."</summary>
-        public static string WaitingNames(StartChoice choice)
-        {
-            var names = choice.waiting;
-            if (names.Count == 0) return "Every pig here is free.";
-            if (names.Count == 1) return $"{names[0]} is waiting.";
-            if (names.Count <= 4) return $"{string.Join(", ", names.GetRange(0, names.Count - 1))} and {names[names.Count - 1]} are waiting.";
-            return $"{names[0]}, {names[1]}, {names[2]} and {names.Count - 3} more are waiting.";
         }
 
         /// <summary>The next life, one tap away: a button for each place on the road she has reached, the last one lit.</summary>
@@ -145,8 +104,12 @@ namespace HappyHerd
             {
                 int place = choice.place;
                 bool lit = choice.picked;
-                UiKit.Button(page, x, y + 22, width, 54, (pick ? $"The {choice.name}" : "Live again") + $"\n<size=12>{choice.WaitingLine}</size>",
-                    lit ? UiKit.Accent : UiKit.Panel, lit ? UiKit.OnAccent : UiKit.Ink, () => menu.startAt(place), 18).name = "From " + choice.name;
+                var button = UiKit.Button(page, x, y + 22, width, 56, pick ? $"The {choice.name}" : "Live again",
+                    lit ? UiKit.Go : UiKit.Panel, lit ? UiKit.OnAccent : UiKit.Ink, () => menu.startAt(place), pick ? 18 : 22);
+                button.name = "From " + choice.name;
+                var word = button.GetComponentInChildren<Text>();
+                word.rectTransform.sizeDelta = new Vector2(width, 32);
+                UiKit.Label(word.transform.parent, 0, 30, width, 16, choice.WaitingLine, 12, lit ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
                 x += width + gap;
             }
         }
@@ -164,8 +127,8 @@ namespace HappyHerd
             overGame = bare = true;
             Show(Screen_.Menu, page =>
             {
-                OnShade(UiKit.Label(page, 0, 88, page.sizeDelta.x, 54, "Paused", 40, UiKit.Panel, TextAnchor.MiddleCenter, true));
-                UiKit.Button(page, 150, 150, PauseWidth, 48, "Resume", UiKit.Accent, UiKit.OnAccent, menu.play, 20);
+                UiKit.Word(page, 0, 86, page.sizeDelta.x, 54, "Paused", 46, Look.Cream);
+                UiKit.Button(page, 150, 150, PauseWidth, 48, "Resume", UiKit.Go, UiKit.OnAccent, menu.play, 20);
                 MenuButton(page, 150, 206, PauseWidth, "How to Play", () => ShowHowToPlay(ShowPause));
                 MenuButton(page, 150, 254, PauseWidth, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), ShowPause));
                 MenuButton(page, 150, 302, PauseWidth, "Settings", () => ShowSettings(ShowPause));
@@ -190,7 +153,7 @@ namespace HappyHerd
             bare = false;
             Show(Screen_.Menu, page =>
             {
-                Title(page, 0, "How to Play", 32, UiKit.Accent);
+                Title(page, 0, "How to Play", 32, Look.Gold);
                 HowTo(page, 58, "Move and eat", "Drag a finger, or use the arrow keys.\nEat to stay alive. Hide from hunters.", art =>
                 {
                     Art(art, CharacterArt.Load("sow-calm", 70f, 20f), 8, 14, 78);
@@ -213,7 +176,7 @@ namespace HappyHerd
                     Picture(art, "Bubble", QuestCues.Bubble(), 66, 4, 46, 54);
                     Picture(art, "Icon", QuestCues.Icon(QuestAction.Tag), 75, 11, 28, 28);
                 });
-                UiKit.Button(page, 150, 440, 200, 46, button, UiKit.Accent, UiKit.OnAccent, leave, 18);
+                UiKit.Button(page, 150, 440, 200, 46, button, UiKit.Go, UiKit.OnAccent, leave, 18);
             }, leave);
         }
 
@@ -236,7 +199,7 @@ namespace HappyHerd
             bool confirming = false;
             Show(Screen_.Menu, page =>
             {
-                Title(page, 20, "Settings", 34, UiKit.Accent);
+                Title(page, 20, "Settings", 34, Look.Gold);
                 Choice(page, 92, "Sound", menu.sound(), menu.setSound);
                 Body(page, 160, 20, "Gentle never plays the screams.", 12, UiKit.Dim);
                 Choice(page, 196, "Difficulty", menu.difficulty(), menu.setDifficulty);
@@ -253,7 +216,7 @@ namespace HappyHerd
                     label.color = Painter.Hex("#B91C1C");
                 });
                 label = erase.GetComponentInChildren<Text>();
-                UiKit.Button(page, 150, 420, 200, 46, "Back", UiKit.Accent, UiKit.OnAccent, leave, 18);
+                UiKit.Button(page, 150, 420, 200, 46, "Back", UiKit.Go, UiKit.OnAccent, leave, 18);
             }, leave);
         }
 
@@ -271,8 +234,7 @@ namespace HappyHerd
                 foreach (var (value, button) in buttons)
                 {
                     bool on = value.Equals(now);
-                    button.targetGraphic.color = on ? UiKit.Accent : UiKit.Panel;
-                    button.GetComponentInChildren<Text>().color = on ? UiKit.OnAccent : UiKit.Dim;
+                    UiKit.Dress(button, on ? UiKit.Go : UiKit.Panel, on ? UiKit.OnAccent : UiKit.Dim);
                 }
             }
             foreach (T value in values)
@@ -288,13 +250,13 @@ namespace HappyHerd
         {
             Show(Screen_.Menu, page =>
             {
-                Title(page, 40, "Credits", 34, UiKit.Accent);
+                Title(page, 40, "Credits", 34, Look.Gold);
                 Body(page, 116, 24, "<b>Pig calls</b>", 16, UiKit.Ink);
                 Body(page, 142, 66, SoundCredit, 14, UiKit.Dim);
                 Body(page, 226, 24, "<b>Pictures</b>", 16, UiKit.Ink);
-                Body(page, 252, 44, "Drawn with AI image tools, then cut out, animated and recoloured for the game.", 14, UiKit.Dim);
+                Body(page, 252, 44, "Drawn with AI image tools, then cut out, animated and recoloured for the game. Letters: Lilita One and Fredoka (OFL).", 14, UiKit.Dim);
                 Body(page, 316, 60, "The visitors are made up. The 20 breeds are real.", 14, UiKit.Dim);
-                UiKit.Button(page, 150, 420, 200, 46, "Back", UiKit.Accent, UiKit.OnAccent, leave, 18);
+                UiKit.Button(page, 150, 420, 200, 46, "Back", UiKit.Go, UiKit.OnAccent, leave, 18);
             }, leave);
         }
 

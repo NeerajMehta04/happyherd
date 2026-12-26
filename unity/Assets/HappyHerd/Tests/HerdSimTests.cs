@@ -85,7 +85,7 @@ namespace HappyHerd.Tests
         {
             Run(10f);
             Assert.AreEqual(65f, sim.Hunger, 0.05f);
-            Assert.AreEqual(10f / 30f, sim.Age, 0.001f);
+            Assert.AreEqual(10f / 30f, sim.Age, 0.01f);
             Assert.AreEqual(100f, sim.Life);
         }
 
@@ -124,12 +124,12 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void FullLifespanReachesNirvana()
+        public void HoweverLongSheLivesAgeAloneTakesHerNowhere()
         {
             config.hungerDrain = 0f;
             Run(601f);
-            Assert.AreEqual(Phase.Nirvana, sim.Phase);
-            Assert.AreEqual(20f, sim.Age);
+            Assert.AreEqual(Phase.Playing, sim.Phase);
+            Assert.That(sim.Age, Is.InRange(10f, config.lifespanYears - 0.1f));
         }
 
         [TestCase(0.25f, "3 mo")]

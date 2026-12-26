@@ -114,17 +114,22 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void SheLeavesTheFarmOnTheRoadAndArrivesInTheTownAtEight()
+        public void TheTruckTakesHerFromTheFarmToTheTown()
         {
-            var sim = new HerdSim(config, new System.Random(2), book) { HuntersEnabled = false };
+            var progress = new Progress();
+            TestWorld.OpenGate(config, book, progress, 1);
+            var sim = new HerdSim(config, new System.Random(2), book, progress) { HuntersEnabled = false };
             sim.Start();
             Getaway started = null;
             sim.GetawayStarted += g => started = g;
-            for (int i = 0; i < 20 * 60 * 20 && started == null; i++) sim.Step(0.05f, Vector2.zero);
+            for (int i = 0; i < 20 * 60 && started == null; i++)
+            {
+                if (sim.RoadOpen) sim.PlayerPosition = sim.RoadOut;
+                sim.Step(0.05f, Vector2.zero);
+            }
             Assert.IsNotNull(started);
             Assert.AreEqual(1, sim.PlaceIndex, "still the Farm while on the road");
             Assert.AreEqual(Filmmaker, started.Filmer);
-            float age = sim.Age;
 
             // Walk to the back and push bales off while she films.
             for (int i = 0; i < 20; i++) sim.Step(0.05f, Vector2.left);
@@ -140,7 +145,7 @@ namespace HappyHerd.Tests
             Assert.IsNull(sim.Getaway);
             sim.Step(0.05f, Vector2.zero);
             Assert.AreEqual(2, sim.PlaceIndex, "the Town");
-            Assert.AreEqual(age, sim.Age, 0.01f, "her age waited on the road");
+            Assert.AreEqual(config.Place(2).startAge, sim.Age, 0.01f);
             Assert.IsTrue(sim.Friends.Any(f => f.name == "Ruby"), "Ruby joins her in the Town");
         }
 
@@ -150,7 +155,7 @@ namespace HappyHerd.Tests
             config.getawayCatchDamage = 1000f;
             var sim = new HerdSim(config, new System.Random(2)) { HuntersEnabled = false };
             sim.Start();
-            for (int i = 0; i < 20 * 60 * 20 && sim.Phase == Phase.Playing; i++) sim.Step(0.05f, Vector2.zero);
+            TestWorld.GoOn(sim);
             Assert.AreEqual(Phase.GameOver, sim.Phase);
             Assert.AreEqual(LifeEnd.Struck, sim.Progress.lastEnd);
             Assert.AreEqual(1, sim.Progress.lastPlace);

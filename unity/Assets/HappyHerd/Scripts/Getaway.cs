@@ -155,7 +155,7 @@ namespace HappyHerd
                 Free(quest);
             };
             GetawayStarted?.Invoke(Getaway);
-            Message?.Invoke("A rescuer smashed the gate and drives her away!", 2.5f);
+            Message?.Invoke("She jumps in and the rescuer drives off!", 2.5f);
             Message?.Invoke("The farmer is behind! Oink at the back to push bales off.", 5f);
         }
 

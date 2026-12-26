@@ -34,5 +34,34 @@ namespace HappyHerd.Tests
             for (int i = 0; i < 2000 && sim.BlastCooldown > 0f; i++) sim.Step(0.05f, Vector2.zero);
             return sim;
         }
+
+        /// <summary>Frees pigs of a place (the Shed's count with the Farm's) until its gate is open.</summary>
+        public static void OpenGate(GameConfig config, QuestBook book, Progress progress, int place)
+        {
+            foreach (var quest in book.quests)
+            {
+                if (Gate.IsOpen(config, book.quests, progress, place)) return;
+                if (Gate.Home(config, quest) != place || progress.completedQuests.Contains(quest.id)) continue;
+                progress.completedQuests.Add(quest.id);
+                progress.freedPigs.Add(new FreedPig { name = quest.pigName });
+            }
+            Assert.IsTrue(Gate.IsOpen(config, book.quests, progress, place));
+        }
+
+        /// <summary>
+        /// She walks out by the open road and waits at it until she is in the next place, or at the Sanctuary (the
+        /// Getaway, if there is one, runs its course). Without a quest book every gate is open.
+        /// </summary>
+        public static HerdSim GoOn(HerdSim sim, float atMost = 120f)
+        {
+            int from = sim.PlaceIndex;
+            for (float t = 0f; t < atMost && sim.PlaceIndex == from && sim.Phase == Phase.Playing; t += 0.05f)
+            {
+                if (sim.RoadOpen && (sim.PlayerPosition - sim.RoadOut).magnitude > 5f) sim.PlayerPosition = sim.RoadOut;
+                sim.Step(0.05f, Vector2.zero);
+            }
+            Assert.IsTrue(sim.PlaceIndex != from || sim.Phase != Phase.Playing, "she got away from place " + from);
+            return sim;
+        }
     }
 }

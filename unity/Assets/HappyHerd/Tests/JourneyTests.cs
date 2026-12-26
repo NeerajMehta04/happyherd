@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace HappyHerd.Tests
 {
-    /// <summary>The road out: the place she is in follows her age, and what each life reached is saved.</summary>
+    /// <summary>The road out: from place to place through the gates, and what each life reached is saved.</summary>
     public class JourneyTests
     {
         GameConfig config;
@@ -41,14 +41,14 @@ namespace HappyHerd.Tests
         [TestCase(8f, "Town")]
         [TestCase(14f, "Forest")]
         [TestCase(20f, "Forest")]
-        public void PlaceFollowsAge(float age, string place) =>
+        public void APigsAgeSaysWhereSheWaits(float age, string place) =>
             Assert.AreEqual(place, config.Place(config.PlaceIndexAt(age)).name);
 
         [Test]
         public void EveryLifeStartsOnTheFarm()
         {
             Assert.AreEqual("Farm", sim.Place.name);
-            Assert.AreEqual(8f, sim.YearsToNextPlace, 0.001f);
+            Assert.AreEqual(0f, sim.Age);
         }
 
         [Test]
@@ -56,7 +56,9 @@ namespace HappyHerd.Tests
         {
             var arrived = new List<string>();
             sim.PlaceChanged += place => arrived.Add(place.name);
-            Run(Years(15f) + config.getawaySeconds);   // her age waits on the road
+            Run(Years(15f));
+            Assert.IsEmpty(arrived, "age alone takes her nowhere");
+            TestWorld.GoOn(TestWorld.GoOn(sim));
             CollectionAssert.AreEqual(new[] { "Town", "Forest" }, arrived);
             Assert.AreEqual(3, sim.Progress.furthestPlace);
         }
@@ -64,14 +66,15 @@ namespace HappyHerd.Tests
         [Test]
         public void TheEndOfALifeIsSaved()
         {
-            Run(Years(9f) + config.getawaySeconds);
+            TestWorld.GoOn(sim);
+            Run(Years(1.5f));
             config.hungerDrain = 1000f;
             Run(30f);
             var progress = sim.Progress;
             Assert.AreEqual(Phase.GameOver, sim.Phase);
             Assert.AreEqual(LifeEnd.Starved, progress.lastEnd);
             Assert.AreEqual(2, progress.lastPlace, "she was in the Town");
-            Assert.That(progress.lastAge, Is.InRange(9f, 10.2f));
+            Assert.That(progress.lastAge, Is.InRange(9f, 10.4f));
             Assert.AreEqual(progress.lastAge, progress.bestAge, 0.001f);
         }
 
@@ -88,12 +91,12 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void LivingToTheEndIsSafe()
+        public void TheEndOfTheRoadIsSafe()
         {
-            config.lifespanYears = 1f;
-            Run(Years(1.1f));
+            for (int i = 0; i < 3; i++) TestWorld.GoOn(sim);
             Assert.AreEqual(Phase.Nirvana, sim.Phase);
             Assert.AreEqual(LifeEnd.Safe, sim.Progress.lastEnd);
+            Assert.IsTrue(sim.Progress.reachedSanctuary);
         }
 
         [Test]
@@ -134,30 +137,26 @@ namespace HappyHerd.Tests
             Assert.That(sim.Farmers.Count + sim.BabiesTaken, Is.GreaterThan(0), "they come once the Farm has them");
         }
 
-        [TestCase(1.5f, "She never left the Farm. 6 years from the Town.")]
-        [TestCase(11f, "She reached the Town. 3 years from the Forest.")]
-        [TestCase(13.4f, "She reached the Town. Less than a year from the Forest.")]
-        [TestCase(18.9f, "She reached the Forest. 1 year from the Sanctuary.")]
-        [TestCase(20f, "She lived to 20 and reached the Sanctuary.")]
-        public void HowFarSheGot(float age, string line) =>
-            Assert.AreEqual(line, Journey.HowFar(config, config.PlaceIndexAt(age), age));
+        [TestCase(1, 3, "She never left the Farm. 3 more friends open the way to the Town.")]
+        [TestCase(2, 1, "She reached the Town. 1 more friend opens the way to the Forest.")]
+        [TestCase(3, 0, "She reached the Forest. The way to the Sanctuary is open.")]
+        [TestCase(0, 2, "She was locked in the Shed. 2 more friends open the way to the Town.")]
+        public void HowFarSheGot(int place, int toGo, string line) => Assert.AreEqual(line, Journey.HowFar(config, place, toGo));
 
-        [TestCase(1.7f, "Farm · 6 years to the Town")]
-        [TestCase(7.2f, "Farm · under a year to the Town")]
-        [TestCase(12.5f, "Town · 1 year to the Forest")]
-        [TestCase(15f, "Forest · 5 years to the Sanctuary")]
-        [TestCase(20f, "Sanctuary")]
-        public void TheLineUnderHerAgeSaysWhereSheIs(float age, string line) =>
-            Assert.AreEqual(line, Journey.Where(config, config.PlaceIndexAt(age), age));
+        [TestCase(1, 4, "Farm · 4 more friends to the Town")]
+        [TestCase(2, 1, "Town · 1 more friend to the Forest")]
+        [TestCase(3, 0, "Forest · the Sanctuary is open")]
+        [TestCase(0, 3, "Locked in the Shed")]
+        public void TheLineUnderHerAgeSaysWhereSheIs(int place, int toGo, string line) => Assert.AreEqual(line, Journey.Where(config, place, toGo));
 
         [Test]
-        public void ArrivalBannerNamesThePlaceAndItsAges()
+        public void ArrivalBannerNamesThePlaceAndWhatOpensTheRoad()
         {
-            Assert.AreEqual("The Farm, free again", Journey.Arrival(config, 1, back: true));
-            Assert.AreEqual("The Shed, caught and locked in", Journey.Arrival(config, 0));
-            Assert.AreEqual("The Shed, sneaking in", Journey.Arrival(config, 0, sneaked: true));
-            Assert.AreEqual("The Town, ages 8 to 14", Journey.Arrival(config, 2));
-            Assert.AreEqual("The Forest, ages 14 to 20", Journey.Arrival(config, 3));
+            Assert.AreEqual("The Farm, free again", Journey.Arrival(config, 1, 2, back: true));
+            Assert.AreEqual("The Shed, caught and locked in", Journey.Arrival(config, 0, 2));
+            Assert.AreEqual("The Shed, sneaking in", Journey.Arrival(config, 0, 2, sneaked: true));
+            Assert.AreEqual("The Town, 4 more friends open the road on", Journey.Arrival(config, 2, 4));
+            Assert.AreEqual("The Forest, the road is open", Journey.Arrival(config, 3, 0));
         }
 
         [Test]
@@ -189,6 +188,7 @@ namespace HappyHerd.Tests
 
             // On a farm without hay, butchers still come but no hay pile appears.
             foreach (var place in config.places) place.hay = place.farmers = false;   // no farmer to lock her up
+            config.butcherMinAge = 0f;
             sim = new HerdSim(config, new System.Random(3));
             bool butcherCame = false;
             for (int i = 0; i < Years(8f) * 10 && sim.Phase == Phase.Playing; i++)

@@ -39,6 +39,7 @@ namespace HappyHerd.Tests
                 difficulty = () => difficulty, setDifficulty = d => difficulty = d,
                 progress = () => progress, quests = () => book.quests,
                 startAt = p => done.Add("start " + p), starts = () => FreshStart.Choices(config, book.quests, progress),
+                road = () => FreshStart.Road(config, book.quests, progress), sanctuary = () => progress.reachedSanctuary,
             });
         }
 
@@ -52,6 +53,7 @@ namespace HappyHerd.Tests
             UnityEngine.Object.DestroyImmediate(config);
         }
 
+        List<string> Words() => root.GetComponentsInChildren<Text>().Select(t => t.text).ToList();
         Button Find(string text) => root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.GetComponentInChildren<Text>().text == text);
         void Click(string text)
         {
@@ -117,8 +119,8 @@ namespace HappyHerd.Tests
             var sim = Dead(3);
             screens.ShowLifeEnded(sim, config, book.quests, () => { });
             ButtonsFit();
-            Assert.AreEqual(UiKit.Accent, Named("From Forest").targetGraphic.color, "where she died is lit");
-            Assert.AreNotEqual(UiKit.Accent, Named("From Town").targetGraphic.color);
+            Assert.AreEqual(UiKit.Go, Named("From Forest").targetGraphic.color, "where she died is lit");
+            Assert.AreNotEqual(UiKit.Go, Named("From Town").targetGraphic.color);
             Named("From Forest").onClick.Invoke();
             Named("From Farm").onClick.Invoke();
             CollectionAssert.AreEqual(new[] { "start 3", "start 1" }, done);
@@ -126,13 +128,103 @@ namespace HappyHerd.Tests
             screens.ShowWhereTo(() => done.Add("back"));
             ButtonsFit();
             Named("Town").onClick.Invoke();
+            Assert.AreEqual(2, done.Count, "a tap only sends her there");
+            Click("Play!");
             Click("Back");
-            CollectionAssert.AreEqual(new[] { "start 3", "start 1", "start 2", "back" }, done);
+            Named("Town").onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "start 3", "start 1", "start 2", "back", "start 2" }, done, "a tap where she stands begins there");
 
             screens.ShowSanctuary(sim, config, () => { });
             ButtonsFit();
             Click("Live again");
             Assert.IsNotNull(Named("Town"));
+        }
+
+        [TestCase(1080, 2340)]
+        [TestCase(1080, 1920)]
+        [TestCase(1920, 1080)]
+        [TestCase(2340, 1080)]
+        [TestCase(765, 753)]
+        public void TheRoadShowsEveryPlaceAndOnlyThoseReachedCanBePicked(float width, float height)
+        {
+            progress.furthestPlace = 2;
+            progress.startPlace = 2;
+            progress.freedPigs.Add(new FreedPig { name = "Bella" });
+            screens.Apply(ScreenLayout.For(width, height));
+            screens.ShowWhereTo(() => { });
+            Assert.IsTrue(screens.InMenu);
+            ButtonsFit();
+            Assert.IsTrue(Named("Farm").interactable && Named("Town").interactable);
+            Assert.IsFalse(Named("Forest").interactable, "the Town's gate is shut");
+            Assert.IsTrue(Words().Contains("4 more to open"), "the sign says what opens it");
+            Assert.IsFalse(Words().Any(w => w.Contains("age 20")));
+            Click("Play!");
+            CollectionAssert.AreEqual(new[] { "start 2" }, done, "she stands where the last life got to");
+
+            var road = FreshStart.Road(config, book.quests, progress);
+            Assert.AreEqual(book.quests.Count, road.Sum(s => s.pigs.Count), "every pig waits somewhere on the road");
+            Assert.AreEqual(("Bella", true), road[0].pigs[0], "the freed ones come first");
+            Assert.AreEqual(1, road.Sum(s => s.pigs.Count(p => p.free)));
+        }
+
+        [Test]
+        public void TheCloudsClearOnceSheHasReachedTheSanctuary()
+        {
+            screens.ShowWhereTo(() => { });
+            Assert.IsTrue(root.GetComponentsInChildren<RectTransform>().Any(r => r.name == "Cloud"));
+            progress.reachedSanctuary = true;
+            screens.ShowWhereTo(() => { });
+            Assert.IsFalse(root.GetComponentsInChildren<RectTransform>().Any(r => r.name == "Cloud"));
+        }
+
+        [TestCase(1080, 2340)]
+        [TestCase(1080, 1920)]
+        [TestCase(1920, 1080)]
+        [TestCase(2340, 1080)]
+        public void HerRescueFitsTheWindowAndOnlyItsButtonClosesIt(float width, float height)
+        {
+            var size = ScreenLayout.For(width, height).size;
+            var quest = book.quests.Find(q => q.pigName == "Bella");
+            var pig = new FreedPig { name = "Bella", story = quest.pigStory };
+            var rescue = new Rescue(root.transform, size, pig, quest, "From your next life: food fills her more", true, new List<string> { "Maya", "Rosie" }, 3, 20, () => done.Add("closed"));
+            rescue.Tick(Rescue.Settled);
+            var window = new Rect(0, 0, size.x, size.y);
+            var whole = root.GetComponentsInChildren<RectTransform>().First(r => r.name == "Rescue");
+            foreach (var part in new[] { "Bella", "Story", "Sign", "Herd", "Close" })
+            {
+                var r = root.GetComponentsInChildren<RectTransform>().First(t => t.name == part);
+                var corners = new Vector3[4];
+                r.GetWorldCorners(corners);
+                foreach (var corner in corners)
+                {
+                    var at = whole.InverseTransformPoint(corner);
+                    Assert.IsTrue(window.Contains(new Vector2(at.x, -at.y)), part + " " + at);
+                }
+            }
+            Assert.AreEqual(1, root.GetComponentsInChildren<Button>().Length);
+            rescue.Done.onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "closed" }, done);
+            rescue.Remove();
+        }
+
+        [Test]
+        public void SheCrouchesLeapsAndSquashesAsSheLands()
+        {
+            Assert.Less(Rescue.Leap(0.11f).tall, 0.9f);
+            Assert.Greater(Rescue.Leap(0.37f).up, 0.5f);
+            Assert.Less(Rescue.Leap(Rescue.Land + 0.01f).tall, 0.85f);
+            Assert.AreEqual(0f, Rescue.Leap(Rescue.Land + 0.01f).up);
+            Assert.AreEqual(1f, Rescue.Leap(1.7f).tall, 0.01f);
+        }
+
+        [Test]
+        public void LettersDropInOneByOneAndComeToRest()
+        {
+            Assert.AreEqual(0f, Lettering.Spring(0f));
+            Assert.Greater(Lettering.Spring(0.28f), 1.05f, "a little past its size");
+            Assert.AreEqual(1f, Lettering.Spring(Lettering.Rest));
+            var word = UiKit.Word(root.transform, 0, 0, 200, 60, "Constance", 122, Look.Gold);
+            Assert.LessOrEqual(word.preferredWidth, 200f, "a long name is made smaller");
         }
 
         [Test]

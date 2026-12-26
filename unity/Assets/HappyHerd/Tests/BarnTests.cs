@@ -163,14 +163,6 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void SheDoesNotGoInJustBeforeShesOffToTheTown()
-        {
-            Grow(config.Place(2).startAge - config.barnShutYears + 0.02f);
-            Assert.AreEqual("Farm", sim.Place.name);
-            Assert.IsFalse(sim.BarnOpen);
-        }
-
-        [Test]
         public void TheBarnIsSolidAndItsDoorstepIsKeptClear()
         {
             Assert.IsFalse(sim.Map.Fits(new Vector2(60f, 60f), config.bodyRadius), "she can't walk through the barn");

@@ -59,6 +59,8 @@ namespace HappyHerd
         public int maxButchers;
         [Tooltip("Most farmers at once here; 0 means by difficulty.")]
         public int maxFarmers;
+        [Tooltip("The shops on this place's street. With shops, butchers only come out of a shop that has sold out.")]
+        public ShopSettings[] shops = new ShopSettings[0];
         [Tooltip("When a butcher sees her, posters go up and hunters are faster for a while.")]
         public bool posters;
         [Tooltip("Berries and mushrooms grow only on the bushes (F on the map), each regrowing this many seconds after she eats it (longer in a lean season). 0: food appears anywhere as usual.")]
@@ -78,8 +80,12 @@ namespace HappyHerd
         public Vector3[] winterRocks = new Vector3[0];
         [Tooltip("The light the sow stands in: her picture is tinted by it, so she sits in the scene (white: as drawn).")]
         public Color sowTint = Color.white;
-        [Tooltip("How many visitors come here in one life; 0: questsPerPlace. The Shed has one for each crate.")]
-        public int visitors;
+        [Tooltip("How many of this place's pigs must be free (over all lives) before the road goes on; the Shed's count with the Farm's.")]
+        public int gatePigs;
+        [Tooltip("Where she stands to leave once the road is open, in field pixels (y down).")]
+        public Vector2 roadOut;
+        [Tooltip("The age she comes close to but never passes here, however long she stays; 0: the next place's start age. The Farm's is the age from which no farmers come.")]
+        public float ageTo;
 
         public PlaceSettings() { }
 
@@ -99,26 +105,32 @@ namespace HappyHerd
         /// <summary>"on the Farm", "in the Town".</summary>
         public static string In(PlaceSettings place) => (place.look == PlaceLook.Field ? "on " : "in ") + The(place.name);
 
-        /// <summary>"The Town, ages 8 to 14": shown when she arrives somewhere.</summary>
+        /// <summary>Where the road leads from a place: the next one, or the Sanctuary.</summary>
+        public static string Next(GameConfig config, int place)
+        {
+            if (config.Place(place).captive) place = config.PlaceIndexAt(0f);
+            int next = config.NextOnRoad(place);
+            return next < config.PlaceCount ? config.Place(next).name : End;
+        }
+
+        /// <summary>"The Town, 4 more friends open the road on": shown when she arrives somewhere.</summary>
+        /// <param name="toGo">How many more pigs open the road from there.</param>
         /// <param name="back">She has broken out of the Shed and is back here.</param>
         /// <param name="sneaked">She slipped into the Shed by herself.</param>
-        public static string Arrival(GameConfig config, int place, bool back = false, bool sneaked = false) =>
-            config.Place(place).captive ? $"{Upper(The(config.Place(place).name))}, {(sneaked ? "sneaking in" : "caught and locked in")}" :
-            back ? $"{Upper(The(config.Place(place).name))}, free again" :
-            $"{Upper(The(config.Place(place).name))}, ages {Years(config.Place(place).startAge)} to {Years(config.EndAge(place))}";
+        public static string Arrival(GameConfig config, int place, int toGo, bool back = false, bool sneaked = false) =>
+            Upper(The(config.Place(place).name)) + ", " + (
+                config.Place(place).captive ? sneaked ? "sneaking in" : "caught and locked in" :
+                back ? "free again" :
+                toGo > 0 ? $"{Gate.More(toGo)} open{(toGo == 1 ? "s" : "")} the road on" : "the road is open");
 
-        /// <summary>"She reached the Town. 3 years from the Forest."</summary>
-        public static string HowFar(GameConfig config, int place, float age)
+        /// <summary>"She reached the Town. 3 more friends open the way to the Forest."</summary>
+        public static string HowFar(GameConfig config, int place, int toGo, bool sanctuary = false)
         {
-            if (age >= config.lifespanYears) return $"She lived to {Years(config.lifespanYears)} and reached the {End}.";
-            bool locked = config.Place(place).captive;
-            int road = locked ? config.PlaceIndexAt(age) : place;
-            string next = config.NextOnRoad(road) < config.PlaceCount ? The(config.Place(config.NextOnRoad(road)).name) : The(End);
-            float left = config.EndAge(road) - age;
-            string distance = left < 1f ? $"Less than a year from {next}." : $"{Mathf.FloorToInt(left)} year{(Mathf.FloorToInt(left) == 1 ? "" : "s")} from {next}.";
-            string where = locked ? $"She was locked in {The(config.Place(place).name)}."
+            if (sanctuary) return $"She reached the {End}.";
+            string where = config.Place(place).captive ? $"She was locked in {The(config.Place(place).name)}."
                 : place == config.PlaceIndexAt(0f) ? $"She never left {The(config.Place(place).name)}." : $"She reached {The(config.Place(place).name)}.";
-            return where + " " + distance;
+            string next = The(Next(config, place));
+            return where + (toGo > 0 ? $" {Gate.More(toGo)} open{(toGo == 1 ? "s" : "")} the way to {next}." : $" The way to {next} is open.");
         }
 
         /// <summary>The pigs not yet freed where she stopped, or failing that in the Shed, or in the next place.</summary>
@@ -153,34 +165,28 @@ namespace HappyHerd
         }
 
         /// <summary>The first news of a life: born on the Farm, or already some way along the road.</summary>
-        public static string Beginning(GameConfig config, int place) =>
-            config.Place(place).startAge <= 0f ? $"Born {In(config.Place(place))}. Live {Years(config.lifespanYears)} years to reach the {End}!"
-            : $"{Years(config.Place(place).startAge)} years old, {In(config.Place(place))}. The {End} is at {Years(config.lifespanYears)}!";
+        public static string Beginning(GameConfig config, int place, int toGo) =>
+            (config.Place(place).startAge <= 0f ? $"Born {In(config.Place(place))}." : $"{Years(config.Place(place).startAge)} years old, {In(config.Place(place))}.")
+            + (toGo > 0 ? $" {Gate.More(toGo)} open{(toGo == 1 ? "s" : "")} the road to the {Next(config, place)}!" : $" The way to the {Next(config, place)} is open.");
 
-        /// <summary>"Shed · 2 years to the Farm": the line under her age.</summary>
-        public static string Where(GameConfig config, int place, float age)
-        {
-            if (age >= config.lifespanYears) return End;
-            if (config.Place(place).captive) return $"Locked in {The(config.Place(place).name)}";
-            string next = config.NextOnRoad(place) < config.PlaceCount ? config.Place(config.NextOnRoad(place)).name : End;
-            float left = config.EndAge(place) - age;
-            int whole = Mathf.FloorToInt(left);
-            string distance = left < 1f ? "under a year" : $"{whole} year{(whole == 1 ? "" : "s")}";
-            return $"{config.Place(place).name} · {distance} to the {next}";
-        }
+        /// <summary>"Farm · 2 more friends to the Town": the line under her age.</summary>
+        public static string Where(GameConfig config, int place, int toGo) =>
+            config.Place(place).captive ? $"Locked in {The(config.Place(place).name)}"
+            : toGo > 0 ? $"{config.Place(place).name} · {Gate.More(toGo)} to the {Next(config, place)}"
+            : $"{config.Place(place).name} · the {Next(config, place)} is open";
 
         static string Years(float years) => Mathf.RoundToInt(years).ToString();
         static string Upper(string text) => char.ToUpperInvariant(text[0]) + text.Substring(1);
     }
 
-    /// <summary>Where she is on the road out, by age.</summary>
+    /// <summary>Where she is on the road out, and how she moves on.</summary>
     public partial class HerdSim
     {
         /// <summary>Which place she is in, counting from 0 (the Shed).</summary>
         public int PlaceIndex { get; private set; }
         public PlaceSettings Place => config.Place(PlaceIndex);
         public int PlaceCount => config.PlaceCount;
-        /// <summary>Raised when her age takes her on to the next place (not for the first one).</summary>
+        /// <summary>Raised when she comes to another place (not for the first one).</summary>
         public event Action<PlaceSettings> PlaceChanged;
         /// <summary>All the food went at once (she moved on); the new place's food follows.</summary>
         public event Action FoodCleared;
@@ -195,8 +201,8 @@ namespace HappyHerd
                 maps ??= new MapGrid[config.PlaceCount];
                 int i = Mathf.Clamp(PlaceIndex, 0, maps.Length - 1);
                 var map = maps[i] ??= new MapGrid(config.Place(i).map, config.fieldSize);
-                // Everyone's feet are below their middle, so that is where they meet a rock.
-                map.SetRocks(Season == Season.Winter ? config.Place(i).winterRocks : null, config.playerRadius);
+                // Everyone's feet are below their middle, so that is where they meet a rock (or the truck).
+                map.SetRocks(RocksHere(config.Place(i)), config.playerRadius);
                 return map;
             }
         }
@@ -221,11 +227,13 @@ namespace HappyHerd
 
         void UpdatePlace(float dt)
         {
-            int now = !Place.captive ? config.PlaceIndexAt(Age)
+            int now = !Place.captive ? (leavingFor >= 0 ? leavingFor : PlaceIndex)
                 : BreakingOut || doorOpen || DoneInside ? (cameFrom >= 0 ? cameFrom : config.PlaceIndexAt(Age)) : PlaceIndex;
             if (now == PlaceIndex) return;
             // Locked in the crate, she leaves once she is out of it.
             if (CrateStage != CrateStage.None) return;
+            // The road ends at the Sanctuary.
+            if (now >= config.PlaceCount) { EndLife(Phase.Nirvana, LifeEnd.Safe); return; }
             if (Place.getaway && !tookGetaway)
             {
                 if (Getaway == null) StartGetaway();
@@ -257,19 +265,26 @@ namespace HappyHerd
 
         /// <summary>
         /// A fresh start in the next place: the hunters stay behind, the food is the new place's own, and she
-        /// starts in the middle with her friends beside her. Her needs, age and any taken babies carry on.
+        /// starts in the middle with her friends beside her. Her needs and any taken babies carry on; the road is long,
+        /// so she is at least as old as the place asks.
         /// </summary>
         void Arrive(int place)
         {
             PlaceIndex = place;
             Progress.furthestPlace = Mathf.Max(Progress.furthestPlace, place);
-            if (!Place.captive) Progress.startPlace = place;
+            if (!Place.captive)
+            {
+                Progress.startPlace = place;
+                Age = Mathf.Max(Age, Place.startAge);
+            }
+            ResetRoad();
             farmers.Clear();
             butchers.Clear();
             Hay = null;
             Hidden = false;
             PostersLeft = 0f;
             ArriveInForest();
+            ResetShops();
             foods.Clear();
             FoodCleared?.Invoke();
             PlayerPosition = Map.NearestOpen(ArrivesAt, Body);
@@ -310,12 +325,10 @@ namespace HappyHerd
             Shout(byOink ? "CRASH!" : "The door gave way!", PopKind.Good);
         }
 
-        /// <summary>"Shed · 2 years to the Farm", for the line under her age.</summary>
+        /// <summary>"Farm · 2 more friends to the Town", for the line under her age.</summary>
         public string WhereLine => Getaway != null
             ? $"On the road to the {config.Place(config.NextOnRoad(PlaceIndex)).name}"
             : BreakingOut && Place.captive ? "Oink at the red door!"
-            : Journey.Where(config, PlaceIndex, Age);
-        /// <summary>Years until the next place, or until the end of her life in the last one.</summary>
-        public float YearsToNextPlace => config.EndAge(PlaceIndex) - Age;
+            : Journey.Where(config, PlaceIndex, PigsToGo);
     }
 }
