@@ -32,6 +32,15 @@ namespace HappyHerd
             return Mathf.Max(0, Needed(config, quests, place) - free);
         }
 
+        /// <summary>How many pigs of a place still wait for help (the Shed's with the Farm's).</summary>
+        public static int StillWaiting(GameConfig config, IReadOnlyList<Quest> quests, Progress progress, int place)
+        {
+            int waiting = 0;
+            for (int i = 0; quests != null && i < quests.Count; i++)
+                if (Home(config, quests[i]) == place && !progress.completedQuests.Contains(quests[i].id) && !progress.freedPigs.Exists(p => p.name == quests[i].pigName)) waiting++;
+            return waiting;
+        }
+
         /// <summary>How many of a place's pigs open the road from there.</summary>
         public static int Needed(GameConfig config, IReadOnlyList<Quest> quests, int place)
         {
@@ -57,9 +66,23 @@ namespace HappyHerd
         /// <summary>Where she is on her way to while she leaves; -1 while she stays.</summary>
         int leavingFor = -1;
         float nextVisit, timeHere, atRoadOut;
-        bool roadShown, toldToWait;
+        bool roadShown, toldToWait, stays;
 
         IReadOnlyList<Quest> AllQuests => book != null ? book.quests : null;
+
+        /// <summary>The friends freed so far who open the road from here (no more than are needed), and how many it takes.</summary>
+        public List<string> GateFriends(out int needed)
+        {
+            int home = Place.captive ? config.PlaceIndexAt(0f) : PlaceIndex;
+            needed = Gate.Needed(config, AllQuests, home);
+            var friends = new List<string>();
+            for (int i = 0; AllQuests != null && i < AllQuests.Count && friends.Count < needed; i++)
+            {
+                var quest = AllQuests[i];
+                if (Gate.Home(config, quest) == home && (Progress.completedQuests.Contains(quest.id) || Progress.freedPigs.Exists(p => p.name == quest.pigName))) friends.Add(quest.pigName);
+            }
+            return friends;
+        }
 
         /// <summary>How many more pigs must be freed before she can go on from here.</summary>
         public int PigsToGo => Gate.ToGo(config, AllQuests, Progress, PlaceIndex);
@@ -72,6 +95,9 @@ namespace HappyHerd
         public string RoadLeadsTo => Journey.Next(config, PlaceIndex);
         /// <summary>How far she is on her way out, 0 to 1.</summary>
         public float LeavingShare => config.leaveSeconds > 0f ? Mathf.Clamp01(atRoadOut / config.leaveSeconds) : 0f;
+        /// <summary>She stands at the way out and is asked whether to go: answer with <see cref="Leave"/> or <see cref="Stay"/>. With no one to ask her, she goes.</summary>
+        public event Action AskedToLeave;
+        public int StillWaitingHere => Gate.StillWaiting(config, AllQuests, Progress, PlaceIndex);
         /// <summary>The way out has just opened up on the field.</summary>
         public event Action RoadOpened;
 
@@ -83,7 +109,7 @@ namespace HappyHerd
 
         void ResetRoad()
         {
-            roadShown = false;
+            roadShown = stays = false;
             timeHere = atRoadOut = 0f;
             leavingFor = -1;
             nextVisit = CameBack || NextCaller()?.quest.action == QuestAction.Tag ? config.childFirstSeconds : config.visitorFirstSeconds;
@@ -111,11 +137,24 @@ namespace HappyHerd
                 there = false;
             }
             else if (!there) toldToWait = false;
+            // She said she would stay: she is asked again only once she has been away from it.
+            if (stays && !NearRoadOut(PlayerPosition, config.leaveReach + 12f)) stays = false;
+            if (stays) there = false;
             atRoadOut = there ? atRoadOut + dt : Mathf.Max(0f, atRoadOut - dt * 2f);
             if (atRoadOut < config.leaveSeconds) return;
             atRoadOut = 0f;
-            leavingFor = config.NextOnRoad(PlaceIndex);
+            if (AskedToLeave == null) Leave();
+            else AskedToLeave();
         }
+
+        /// <summary>On along the road.</summary>
+        public void Leave()
+        {
+            if (RoadOpen) leavingFor = config.NextOnRoad(PlaceIndex);
+        }
+
+        /// <summary>Not yet: the way out goes on waiting.</summary>
+        public void Stay() => stays = true;
 
         string OpenNews
         {
@@ -123,7 +162,7 @@ namespace HappyHerd
             {
                 string where = $"the {RoadLeadsTo}", way = Place.getaway ? "The truck is here" : $"The way to {where} is open";
                 if (NextCaller() == null) return way + "! Everyone here has been helped.";
-                return Place.getaway ? $"{way}! Leave for {where}, or stay and help more pigs." : $"{way}! Go, or stay and help more pigs.";
+                return $"{way}! Stand in the gold circle to go.";
             }
         }
 

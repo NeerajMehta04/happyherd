@@ -112,7 +112,7 @@ namespace HappyHerd
             var corner = current == Screen_.Road ? Vector2.zero : (size - area) / 2f;
             // The pause buttons stand at one side of the field, so she and the middle stay in sight.
             if (dusk && bare && field.width > 0f)
-                corner = field.center - area / 2f + new Vector2((besideLeft ? -1f : 1f) * (field.width / 2f - PauseWidth / 2f - 14f), 0f);
+                corner = field.center - area / 2f + new Vector2(centred ? 0f : (besideLeft ? -1f : 1f) * (field.width / 2f - PauseWidth / 2f - 14f), 0f);
             page = UiKit.Node("Page", back.transform, corner.x, corner.y, area.x, area.y);
             // The buttons of the pause menu float over the game; pages to read get a card under them.
             if (dusk && !bare) UiKit.Box(page, -8, -14, area.x + 16, area.y + 28, UiKit.Paper);

@@ -1,0 +1,150 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HappyHerd.Tests
+{
+    /// <summary>The panels round the field: big icons, meters and one big Oink, on a phone and on a wide screen.</summary>
+    public class HudTests
+    {
+        GameObject root;
+        Hud hud;
+        GameConfig config;
+        QuestBook book;
+        HerdSim sim;
+
+        [SetUp]
+        public void SetUp()
+        {
+            root = new GameObject("Interface", typeof(Canvas));
+            config = ScriptableObject.CreateInstance<GameConfig>();
+            book = ScriptableObject.CreateInstance<QuestBook>();
+            PigCoats.Use(book);
+            hud = UiKit.Node("HUD", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Hud>();
+            hud.Init(() => { }, () => { });
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(config);
+            Object.DestroyImmediate(book);
+        }
+
+        void Show(Progress progress, float dt = 0.1f)
+        {
+            sim = new HerdSim(config, new System.Random(2), book, progress) { HuntersEnabled = false };
+            sim.Start();
+            hud.Refresh(sim, book.quests.Count - progress.freedPigs.Count, config.fieldSize, Vector2.zero, dt);
+        }
+
+        Transform Panel(string name) => hud.transform.Find(name);
+        string[] Words(string panel) => Panel(panel).GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
+
+        [TestCase(1080, 1920)]
+        [TestCase(1170, 2532)]
+        [TestCase(1920, 1080)]
+        [TestCase(1024, 768)]
+        public void EveryPieceKeepsInsideItsPanel(int width, int height)
+        {
+            var layout = ScreenLayout.For(width, height);
+            hud.Apply(layout);
+            Show(new Progress());
+            var corners = new Vector3[4];
+            foreach (var (panel, at) in new[] { ("Needs", layout.first), ("Quest", layout.second) })
+            {
+                foreach (var image in Panel(panel).GetComponentsInChildren<Image>())
+                {
+                    image.rectTransform.GetWorldCorners(corners);
+                    var low = hud.transform.InverseTransformPoint(corners[0]);
+                    var high = hud.transform.InverseTransformPoint(corners[2]);
+                    string what = $"{panel}/{image.transform.parent.name}/{image.name}";
+                    Assert.GreaterOrEqual(low.x, at.xMin - 5f, what);
+                    Assert.LessOrEqual(high.x, at.xMax + 5f, what);
+                    Assert.LessOrEqual(-low.y, at.yMax + 5f, what);
+                    Assert.IsFalse(new Rect(low.x, -high.y, high.x - low.x, high.y - low.y).Overlaps(layout.field), what + " lies on the field");
+                }
+            }
+        }
+
+        [Test]
+        public void TurningThePhoneBuildsThePanelsAgainOnce()
+        {
+            foreach (var (width, height) in new[] { (1080, 1920), (1920, 1080), (1080, 1920) })
+            {
+                hud.Apply(ScreenLayout.For(width, height));
+                Show(new Progress());
+                Assert.AreEqual(1, hud.transform.Cast<Transform>().Count(t => t.name == "Needs"));
+                Assert.AreEqual(1, hud.transform.Cast<Transform>().Count(t => t.name == "Quest"));
+                CollectionAssert.IsSubsetOf(new[] { "Farm", "Life", "Food", "Happy" }, Words("Needs"));
+                CollectionAssert.IsSubsetOf(new[] { "Oink!", "All quiet" }, Words("Quest"));
+            }
+        }
+
+        [Test]
+        public void EveryFriendWhoOpensTheRoadHasAPlaceOnTheBoard()
+        {
+            hud.Apply(ScreenLayout.For(1080, 1920));
+            var progress = new Progress();
+            Show(progress);
+            Assert.AreEqual(0, sim.GateFriends(out int needed).Count);
+            Assert.AreEqual(config.Place(1).gatePigs, needed);
+            Assert.AreEqual(needed, Panel("Needs/Friends").childCount);
+            foreach (var name in new[] { "Maya", "Bella" })
+            {
+                progress.completedQuests.Add(book.quests.First(q => q.pigName == name).id);
+                progress.freedPigs.Add(new FreedPig { name = name });
+            }
+            Show(progress);
+            CollectionAssert.AreEquivalent(new[] { "Maya", "Bella" }, sim.GateFriends(out _), "the Shed's count with the Farm's");
+            Assert.AreEqual(needed, Panel("Needs/Friends").childCount);
+        }
+
+        [Test]
+        public void TheWayOnIsWrittenOnOneLine()
+        {
+            foreach (var (width, height) in new[] { (1080, 1920), (1920, 1080) })
+            {
+                hud.Apply(ScreenLayout.For(width, height));
+                Show(new Progress());
+                var caption = Panel("Needs").GetComponentsInChildren<Text>().First(t => t.text.Contains("to the Town"));
+                foreach (string text in new[] { "4 more friends to the Sanctuary", "The Sanctuary is open", "On the road to the Town", "Oink at the red door!" })
+                {
+                    caption.text = text;
+                    var made = new TextGenerator();
+                    made.Populate(text, caption.GetGenerationSettings(caption.rectTransform.rect.size));
+                    Assert.AreEqual(1, made.lineCount, text);
+                    Assert.AreEqual(text.Length, made.characterCountVisible, text);
+                }
+            }
+        }
+
+        [Test]
+        public void EveryVisitorHasAPortraitForTheCard()
+        {
+            foreach (var quest in book.quests) Assert.IsNotNull(PanelIcons.Portrait(QuestViews.Pictures[quest.id].picture), quest.id);
+            foreach (var other in new[] { "farm-truck", "farm-barn-open", "sow-happy", "sow-calm" }) Assert.IsNotNull(PanelIcons.Portrait(other), other);
+            Assert.IsNotNull(PanelIcons.Sow("oink"));
+        }
+
+        [Test]
+        public void LongTasksAreMadeToFit()
+        {
+            // The phone's card has one line for the task, the wide screen's narrower one has room for more.
+            foreach (var room in new[] { new Vector2(230, 30), new Vector2(156, 72) })
+            {
+                var word = UiKit.Word(root.transform, 0, 0, room.x, room.y, "", 22, Look.Gold);
+                foreach (var quest in book.quests)
+                {
+                    string task = QuestCues.Verb(quest) + (HerdSim.IsGame(quest.action) ? " 0/3" : "");
+                    UiKit.Refit(word, task, 22);
+                    Assert.GreaterOrEqual(word.fontSize, 14, task + " can be read");
+                    if (word.horizontalOverflow == HorizontalWrapMode.Overflow) Assert.LessOrEqual(word.preferredWidth, room.x, task);
+                    else Assert.LessOrEqual(word.preferredHeight, room.y, task);
+                }
+            }
+        }
+    }
+}

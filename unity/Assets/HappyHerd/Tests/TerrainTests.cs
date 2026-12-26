@@ -187,7 +187,7 @@ namespace HappyHerd.Tests
             var saved = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/HappyHerd/Data/GameConfig.asset");
             foreach (var farm in new[] { fresh.Place(1), saved.Place(1) })
             {
-                Assert.AreEqual(5, farm.winterRocks.Length);
+                Assert.AreEqual(4, farm.winterRocks.Length);
                 var map = new MapGrid(farm.map, 480f);
                 map.SetRocks(farm.winterRocks, 15f);
                 Assert.IsTrue(map.Fits(farm.barnDoor, 10f), "the barn's doorstep is free");

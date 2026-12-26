@@ -8,12 +8,19 @@ namespace HappyHerd
     /// <summary>The bars, quest card, buttons, messages and field labels from index.html.</summary>
     public class Hud : MonoBehaviour
     {
-        RectTransform first, second, field, card;
-        Text age, lifeValue, happyValue, farm, lives, cardName, cardHint, cardTime, blastHint;
-        Text fed, days, mood, taken, message, placeTitle, placeUnder, freedText, visitorName;
-        Image ageBar, lifeBar, hungerBar, happyBar, blastBar, cardStripe, messageBox, freedBox;
-        Button blast;
-        Text seasonLabel;
+        RectTransform first, second, field;
+        Text message, placeTitle, placeUnder, freedText, visitorName;
+        Image messageBox, freedBox;
+        Meter life, food, happy;
+        Chip age, season, fed, taken, friends;
+        PlaceBoard board;
+        VisitorCard card;
+        OinkButton oink;
+        readonly Sprite[] seasonIcons = new Sprite[4];
+        Action useBlast, openMenu;
+        /// <summary>The logo over the panels of a tall phone.</summary>
+        GameObject logo;
+        const float LogoHeight = 58f;
         readonly List<Text> babyLabels = new();
         readonly List<Text> friendLabels = new();
         Text roadLabel;
@@ -23,10 +30,7 @@ namespace HappyHerd
         PopWords words;
         bool wide;
         const float TitleSeconds = 2.6f;
-        Text place;
         Text cue;
-        int lastCaptive = -1;
-        float captivePunch;
 
         /// <summary>The whole window in interface units.</summary>
         public Vector2 Size { get; private set; }
@@ -45,86 +49,75 @@ namespace HappyHerd
         public void Init(Action useBlast, Action openMenu)
         {
             Size = new Vector2(540, 960);
+            this.useBlast = useBlast;
+            this.openMenu = openMenu;
+            for (int i = 0; i < seasonIcons.Length; i++) seasonIcons[i] = PanelIcons.Load(PanelIcons.Seasons[i]);
             field = UiKit.Node("Field Area", transform, 0, 0, 480, 480);
-            BuildNeeds();
-            BuildQuest(useBlast, openMenu);
+            BuildPanels();
             BuildOverField();
         }
 
-        void BuildNeeds()
+        /// <summary>
+        /// The panels for this shape of screen. On a phone they are as wide as the field: where she is and her needs over
+        /// it, the visitor and a big Oink under the thumb. Beside a wide field the same pieces stand under each other.
+        /// </summary>
+        void BuildPanels()
         {
-            const float w = ScreenLayout.PanelWidth;
-            first = UiKit.Node("Needs", transform, 0, 0, w, ScreenLayout.NeedsHeight);
-            // The drawn logo; without it, the title in words.
-            var logo = PanelIcons.Load("logo");
-            if (logo != null) PanelIcons.Place(first, logo, 0, -1, w - 124, 36, Color.white);
-            else UiKit.Label(first, 0, 0, w, 32, "<color=#C2410C>Happy</color>Herd", 26, UiKit.Ink, bold: true);
-            UiKit.Box(first, 0, 36, w, 160, UiKit.Panel);
+            if (first != null) UiKit.Drop(first.gameObject);
+            if (second != null) UiKit.Drop(second.gameObject);
+            logo = null;
+            first = UiKit.Node("Needs", transform, 0, 0, 0, 0);
+            second = UiKit.Node("Quest", transform, 0, 0, 0, 0);
+            // Under the words laid over the field and the menus.
+            second.SetAsFirstSibling();
+            first.SetAsFirstSibling();
+            Sprite heart = PanelIcons.Heart(), apple = PanelIcons.Apple(), daisy = PanelIcons.Load("happy"), glass = PanelIcons.Load("age"), tag = PanelIcons.Load("tag");
+            if (wide)
+            {
+                const float w = ScreenLayout.PanelWidth;
+                var title = PanelIcons.Load("logo");
+                if (title != null) PanelIcons.Place(first, title, 0, -1, w - 124, 36, Color.white);
+                board = new PlaceBoard(first, new Rect(0, 46, 146, 46), new Rect(0, 104, w, 36), new Rect(0, 144, w, 18), true);
+                age = new Chip(first, 152, 48, 118, "Age", glass, 17);
+                life = new Meter(first, 0, 178, w, "Life", heart, PanelIcons.HeartTint);
+                food = new Meter(first, 0, 230, w, "Food", apple, Color.white);
+                happy = new Meter(first, 0, 282, w, "Happy", daisy, Color.white);
 
-            ageBar = NeedRow(41, "Age", "#2BA77A", out age, PanelIcons.Load("age"));
-            place = UiKit.Label(first, 14, 76, w - 28, 16, "", 11, UiKit.Dim, bold: true);   // where she is on the road
-            lifeBar = NeedRow(93, "Life", "#3F9B4B", out lifeValue, PanelIcons.Heart(), PanelIcons.HeartTint);
-            hungerBar = NeedRow(127, "Hunger", "#F08A24", out _, PanelIcons.Apple());
-            happyBar = NeedRow(161, "Happy", "#F2B632", out happyValue, PanelIcons.Load("happy"));
+                friends = new Chip(second, 0, 2, 206, "Friends", PanelIcons.Sow("happy"));
+                PauseButton(218, 0, 52, 46);
+                card = new VisitorCard(second, 0, 58, w, 168, true);
+                oink = new OinkButton(second, 0, 244, w, 78, true, useBlast);
+                season = new Chip(second, 0, 330, 86, "Spring", seasonIcons[0]);
+                fed = new Chip(second, 92, 330, 86, "Fed", apple);
+                taken = new Chip(second, 184, 330, 86, "Taken", tag);
+            }
+            else
+            {
+                board = new PlaceBoard(first, new Rect(0, 1, 142, 46), new Rect(156, 0, 166, 36), new Rect(145, 36, 188, 18), true);
+                age = new Chip(first, 334, 3, 124, "Age", glass, 17);
+                PauseButton(468, 1, 52, 46, first);
+                // Over it all on a tall phone, where there is room for it.
+                var drawn = PanelIcons.Load("logo");
+                if (drawn != null) logo = PanelIcons.Place(first, drawn, (ScreenLayout.PhoneWidth - LogoHeight * drawn.rect.width / drawn.rect.height) / 2f, -LogoHeight - 14f, 400, LogoHeight, Color.white).gameObject;
+                const float w = 166f, step = 177f;
+                life = new Meter(first, 0, 62, w, "Life", heart, PanelIcons.HeartTint);
+                food = new Meter(first, step, 62, w, "Food", apple, Color.white);
+                happy = new Meter(first, step * 2, 62, w, "Happy", daisy, Color.white);
+
+                card = new VisitorCard(second, 0, 12, 354, 120, false);
+                oink = new OinkButton(second, 364, 12, 156, 120, false, useBlast);
+                friends = new Chip(second, 0, 140, 124, "Friends", PanelIcons.Sow("happy"));
+                season = new Chip(second, 132, 140, 124, "Spring", seasonIcons[0]);
+                fed = new Chip(second, 264, 140, 124, "Fed", apple);
+                taken = new Chip(second, 396, 140, 124, "Taken", tag);
+            }
         }
 
-        /// <summary>A name and value above a bar, with its icon before the name when there is one.</summary>
-        Image NeedRow(float y, string name, string color, out Text value, Sprite icon = null, Color? tint = null)
+        void PauseButton(float x, float y, float w, float h, Transform panel = null)
         {
-            const float w = ScreenLayout.PanelWidth;
-            if (icon != null) PanelIcons.Place(first, icon, 12, y, 18, tint ?? Color.white);
-            UiKit.Label(first, icon != null ? 34 : 14, y, 100, 18, name, 13, UiKit.Ink, bold: true);
-            value = UiKit.Label(first, w - 114, y, 100, 18, "", 13, UiKit.Ink, TextAnchor.MiddleRight, true);
-            return UiKit.Bar(first, 12, y + 20, w - 24, 14, Painter.Hex(color));
-        }
-
-        void BuildQuest(Action useBlast, Action openMenu)
-        {
-            const float w = ScreenLayout.PanelWidth;
-            second = UiKit.Node("Quest", transform, 0, 0, w, ScreenLayout.PanelHeight);
-            farm = UiKit.Label(second, 0, 0, w, 20, "", 14, UiKit.Accent, bold: true);
-            lives = UiKit.Label(second, 0, 0, w, 20, "", 13, UiKit.Dim, TextAnchor.MiddleRight);
-
-            card = UiKit.Node("Card", second, 0, 24, w, 96);
-            UiKit.Box(card, 0, 0, w, 96, UiKit.Panel);
-            cardStripe = UiKit.Box(card, 14, 5, w - 28, 5, UiKit.Accent, UiKit.Shape.Fill);
-            cardName = UiKit.Label(card, 12, 13, 200, 20, "", 13, UiKit.Ink, bold: true);
-            cardTime = UiKit.Label(card, 198, 13, 60, 20, "", 13, UiKit.Accent, TextAnchor.MiddleRight, true);
-            cardHint = UiKit.Label(card, 12, 34, w - 24, 58, "", 14, UiKit.Ink, TextAnchor.UpperLeft);
-
-            UiKit.Box(second, 0, 126, w, 48, UiKit.Panel);
-            blastHint = UiKit.Label(second, 12, 131, 140, 20, "", 11, UiKit.Dim, bold: true);
-            blastBar = UiKit.Bar(second, 12, 153, 138, 14, Painter.Hex("#8B5CF6"));
-            blast = UiKit.Button(second, 156, 132, 66, 36, "Oink!", UiKit.Go, UiKit.OnAccent, useBlast, 16);
-            UiKit.Button(second, 226, 132, 36, 36, "II", UiKit.Panel, UiKit.Ink, openMenu, 14);
-
-            fed = Stat(0, "Fed", PanelIcons.Apple());
-            for (int i = 0; i < seasonIcons.Length; i++) seasonIcons[i] = PanelIcons.Load(PanelIcons.Seasons[i]);
-            days = Stat(1, "Spring", seasonIcons[0]);
-            seasonLabel = statLabel;
-            seasonIcon = statIcon;
-            mood = Stat(2, "Mood", PanelIcons.Load("happy"));
-            taken = Stat(3, "Taken", PanelIcons.Load("tag"));
-        }
-
-        static readonly Color[] SeasonColours =
-        {
-            Painter.Hex("#D9608F"), Painter.Hex("#C98A00"), Painter.Hex("#C2410C"), Painter.Hex("#3B7DB8"),
-        };
-
-        Text statLabel;
-        Image statIcon, seasonIcon;
-        readonly Sprite[] seasonIcons = new Sprite[4];
-
-        /// <summary>A tile with a number over its name; its icon sits before the number when there is one.</summary>
-        Text Stat(int column, string name, Sprite icon = null)
-        {
-            float width = (ScreenLayout.PanelWidth - 18) / 4f, x = column * (width + 6);
-            UiKit.Box(second, x, 182, width, 50, UiKit.Panel);
-            statLabel = UiKit.Label(second, x, 212, width, 16, name, 12, UiKit.Dim, TextAnchor.MiddleCenter, true);
-            statIcon = icon != null ? PanelIcons.Place(second, icon, x + 5, 189, 20, Color.white) : null;
-            float shift = icon != null ? 18 : 0;
-            return UiKit.Label(second, x + shift, 186, width - shift, 26, "0", 20, UiKit.Accent, TextAnchor.MiddleCenter, true);
+            var face = UiKit.Button(panel != null ? panel : second, x, y, w, h, "", UiKit.Panel, UiKit.Ink, () => openMenu()).targetGraphic.transform;
+            foreach (int side in new[] { -1, 1 })
+                UiKit.Box(face, w / 2f + side * 7f - 4f, (h - UiKit.ButtonLip) / 2f - 10f, 8, 20, UiKit.Ink, UiKit.Shape.Fill);
         }
 
         void BuildOverField()
@@ -144,22 +137,24 @@ namespace HappyHerd
             // The news sits outside the field, so nothing in play is ever under it.
             messageBox = UiKit.Box(transform, 0, 0, 400, 28, UiKit.Panel, UiKit.Shape.Pill);
             message = UiKit.Label(messageBox.transform, 10, 2, 380, 24, "", 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
-            message.resizeTextForBestFit = true;
-            message.resizeTextMinSize = 10;
-            message.resizeTextMaxSize = 15;
-            message.verticalOverflow = VerticalWrapMode.Truncate;
+            UiKit.Shrink(message, 10);
         }
 
         public void Apply(ScreenLayout layout)
         {
+            if (wide == layout.portrait)
+            {
+                wide = !layout.portrait;
+                BuildPanels();
+            }
             Place(first, layout.first);
+            if (logo != null) logo.SetActive(layout.first.y >= LogoHeight + 24f);
             Place(second, layout.second);
             Place(field, layout.field);
             Size = layout.size;
             float side = layout.field.width;
             fieldSide = side;
             newsAt = layout.news;
-            wide = !layout.portrait;
             // The small card of the Getaway: up in its empty sky, clear of the road.
             freedBox.rectTransform.anchoredPosition = new Vector2((side - 320) / 2f, -(side * 0.19f));
             placeTitle.rectTransform.anchoredPosition = new Vector2((side - 420) / 2f, -(side * 0.2f));
@@ -255,40 +250,10 @@ namespace HappyHerd
             if (Hush) words.Clear();
             else if (Quiet) words.Hide();
             else words.Tick(dt, sowAt, field.sizeDelta.x / fieldSize);
-            age.text = sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0";
-            place.text = sim.WhereLine;
-            UiKit.SetBar(ageBar, sim.Age / 20f);
-            UiKit.SetBar(lifeBar, sim.Life / sim.MaxLife);
-            UiKit.SetBar(hungerBar, sim.Hunger / 100f);
-            UiKit.SetBar(happyBar, sim.Happy / sim.MaxHappy);
-            lifeValue.text = WithMaximum(sim.Life, sim.MaxLife);
-            happyValue.text = WithMaximum(sim.Happy, sim.MaxHappy);
-            hungerBar.color = Painter.Hex(sim.Hunger > 55 ? "#F08A24" : sim.Hunger > 25 ? "#E5A01F" : "#D33A2C");
-            float life = sim.Life / sim.MaxLife;
-            lifeBar.color = Painter.Hex(life > 0.6f ? "#3F9B4B" : life > 0.3f ? "#E5A01F" : "#D33A2C");
-
-            // Until she has seen the Shed the count is of friends, not of captives.
-            bool knows = sim.Progress.KnowsShed;
-            farm.text = FarmLine(captive, sim.Progress);
-            // One fewer in captivity (or one more friend, or the first sight of the Shed): the count bumps.
-            int now = knows ? captive : 1000 + captive;
-            if (lastCaptive >= 0 && now != lastCaptive) captivePunch = 1f;
-            lastCaptive = now;
-            captivePunch = Mathf.Max(0f, captivePunch - Time.deltaTime * 1.6f);
-            farm.rectTransform.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(captivePunch * Mathf.PI));
-            farm.color = Color.Lerp(UiKit.Accent, Painter.Hex("#2F9E44"), captivePunch);
-            lives.text = $"Lives lived: {sim.Progress.livesLived}";
+            RefreshPanels(sim, captive, dt);
 
             var visitor = sim.Visitor;
             bool waiting = visitor != null && !visitor.leaving;
-            cardStripe.color = waiting ? visitor.quest.cardColor : UiKit.Dim;
-            cardName.text = waiting ? visitor.quest.label.ToUpperInvariant() : "NO VISITOR YET";
-            cardHint.text = waiting ? $"<b>{QuestCues.Verb(visitor.quest)}{(HerdSim.IsGame(visitor.quest.action) ? $" ({visitor.count}/{sim.QuestGameCount})" : "")}</b>\n<size=12>{visitor.quest.hint}</size>"
-                : sim.RoadOpen ? $"{(sim.Place.getaway ? "The truck is waiting." : "The road is open.")} Leave for the {sim.RoadLeadsTo}, or stay and help more pigs."
-                : sim.BarnOpen ? "The barn door is open. The pigs in there need help."
-                : "Stay fed and stay safe. Someone may come to see you.";
-            cardTime.text = waiting && visitor.quest.action != QuestAction.Alive ? Mathf.CeilToInt(visitor.timer) + "s" : "";
-            cardTime.color = waiting && visitor.timer <= sim.QuestWarnSeconds ? Painter.Hex("#DC2626") : UiKit.Accent;
 
             // The task, big, beside a visitor who has just arrived.
             float since = waiting && visitor.Arrived ? visitor.intro + (visitor.intro >= sim.QuestIntroSeconds ? visitor.duration - visitor.timer : 0f) : -1f;
@@ -306,55 +271,6 @@ namespace HappyHerd
                 at.x = Mathf.Clamp(at.x, 150f * fieldSize / Mathf.Max(1f, field.sizeDelta.x), fieldSize - 150f * fieldSize / Mathf.Max(1f, field.sizeDelta.x));
                 PlaceOverField(cue, at, fieldSize);
             }
-
-            bool ready = sim.BlastCooldown <= 0f;
-            if (sim.CrateStage == CrateStage.Nursing)
-            {
-                // The Oink Blast is locked until the piglet is weaned.
-                UiKit.SetBar(blastBar, 1f - sim.NursingLeft / sim.FarrowSeconds);
-                blastBar.color = Painter.Hex("#E5A01F");
-                blastHint.text = $"OINK LOCKED {Mathf.CeilToInt(sim.NursingLeft)}s";
-                blastHint.color = UiKit.Dim;
-                blast.interactable = false;
-            }
-            else if (sim.IsSuper)
-            {
-                // The super Oink: gold, and the bar shows how long it has left.
-                blastBar.color = Painter.Hex("#F5B301");
-                UiKit.SetBar(blastBar, sim.SuperLeft / sim.SuperSeconds);
-                blastHint.text = $"SUPER OINK {Mathf.CeilToInt(sim.SuperLeft)}s (SPACE)";
-                blastHint.color = UiKit.Accent;
-                blast.interactable = sim.BlastCooldown <= 0f;
-            }
-            else
-            {
-                blastBar.color = Painter.Hex("#8B5CF6");
-                UiKit.SetBar(blastBar, 1f - sim.BlastCooldown / sim.BlastRecharge);
-                blastHint.text = !ready ? $"RECHARGING {sim.BlastCooldown:0.0}s"
-                    : sim.CrateStage == CrateStage.Weaned ? "OINK TO BREAK OUT!" : "OINK BLAST (SPACE)";
-                blastHint.color = ready ? UiKit.Accent : UiKit.Dim;
-                blast.interactable = ready;
-            }
-            if (sim.Room != null)
-            {
-                blastHint.text = "SAFE INSIDE";
-                blast.interactable = false;
-            }
-            // The ring game: her Oinks need no recharge, and the button lights up with the ring.
-            if (sim.CueAsks)
-            {
-                blastHint.text = "OINK ON GOLD!";
-                blastHint.color = UiKit.Accent;
-                UiKit.SetBar(blastBar, sim.CueClosed);
-                blastBar.color = Painter.Hex(sim.CueGold ? "#F5B301" : "#B9A7E8");
-                blast.interactable = true;
-            }
-            // An Oink task and she is close enough: the Oink button calls for a press.
-            bool callOink = waiting && visitor.quest.action == QuestAction.Blast && sim.InReach && blast.interactable;
-            bool golden = sim.CueAsks && sim.CueGold;
-            UiKit.Feel(blast).Swell = golden ? 1.12f : callOink ? 1f + 0.09f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
-            // The ring is gold: so is the button.
-            blast.targetGraphic.color = golden ? UiKit.Golden : UiKit.Go;
 
             // Each taken baby's stage on the way to market, under its timer.
             while (babyLabels.Count < sim.TakenBabies.Count)
@@ -399,14 +315,6 @@ namespace HappyHerd
                 PlaceOverField(friendLabels[i], sim.Friends[i].position + new Vector2(0, 30), fieldSize);
             }
 
-            fed.text = sim.Fed.ToString();
-            days.text = sim.Day.ToString();
-            seasonLabel.text = HerdSim.SeasonName(sim.Season);
-            seasonLabel.color = SeasonColours[(int)sim.Season];
-            if (seasonIcon != null && seasonIcons[(int)sim.Season] != null) seasonIcon.sprite = seasonIcons[(int)sim.Season];
-            mood.text = Mathf.RoundToInt(sim.Happy).ToString();
-            taken.text = sim.BabiesTaken.ToString();
-
             freedBox.gameObject.SetActive(!Hush && Time.time < freedUntil);
 
             visitorName.text = waiting ? visitor.quest.label : "";
@@ -418,11 +326,85 @@ namespace HappyHerd
             }
         }
 
-        /// <summary>The count above the visitor card: friends at first, and the pigs in captivity once she has seen the Shed.</summary>
-        public static string FarmLine(int captive, Progress progress) =>
-            captive <= 0 ? "The farm is a sanctuary!"
-            : progress.KnowsShed ? $"{captive} in captivity"
-            : $"Friends: {progress.freedPigs.Count}";
+        void RefreshPanels(HerdSim sim, int captive, float dt)
+        {
+            board.Set(sim, dt);
+            age.Set(sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0", 0f);
+            life.Set(sim.Life / sim.MaxLife, WithMaximum(sim.Life, sim.MaxLife), Level(sim.Life / sim.MaxLife, "#5CC23C"), dt);
+            food.Set(sim.Hunger / 100f, Mathf.CeilToInt(sim.Hunger).ToString(), Level(sim.Hunger / 100f, "#FF9A2E"), dt);
+            happy.Set(sim.Happy / sim.MaxHappy, WithMaximum(sim.Happy, sim.MaxHappy), Level(sim.Happy / sim.MaxHappy, "#FFC93A"), dt);
+
+            var (count, what) = Herd(captive, sim.Progress);
+            friends.Set(count.ToString(), dt, what);
+            season.Set("Day " + sim.Day, 0f, HerdSim.SeasonName(sim.Season), seasonIcons[(int)sim.Season]);
+            fed.Set(sim.Fed.ToString(), dt);
+            taken.Set(sim.BabiesTaken.ToString(), dt);
+            RefreshCard(sim, dt);
+            RefreshOink(sim, dt);
+        }
+
+        /// <summary>A meter's own colour, amber when it runs low and red when it is nearly empty.</summary>
+        static Color Level(float share, string full) => Painter.Hex(share > 0.55f ? full : share > Meter.Low ? "#FFB52E" : "#FF4B36");
+
+        void RefreshCard(HerdSim sim, float dt)
+        {
+            var visitor = sim.Visitor;
+            if (visitor == null || visitor.leaving)
+            {
+                var leaf = Painter.Hex("#BFE38A");
+                if (sim.RoadOpen)
+                    card.Set("The way out", sim.Place.getaway ? "The truck is here!" : "The road is open!",
+                        sim.StillWaitingHere > 0 ? $"Leave for the {sim.RoadLeadsTo}, or stay and help more friends." : $"Everyone here is free. On to the {sim.RoadLeadsTo}!",
+                        sim.Place.getaway ? "farm-truck" : "sow-happy", leaf, -1f, "", false, dt);
+                else if (sim.BarnOpen)
+                    card.Set("The barn", "The door is open!", "The pigs in there need help.", "farm-barn-open", Painter.Hex("#FFD98A"), -1f, "", false, dt);
+                else
+                    card.Set("No visitor yet", "All quiet", "Eat, and stay safe. Someone may come to see you.", "sow-calm", leaf, -1f, "", false, dt);
+                return;
+            }
+            var quest = visitor.quest;
+            bool timed = quest.action != QuestAction.Alive;
+            string task = QuestCues.Verb(quest) + (HerdSim.IsGame(quest.action) ? $" {visitor.count}/{sim.QuestGameCount}" : "");
+            card.Set(quest.label, task, quest.hint, QuestViews.Pictures.TryGetValue(quest.id, out var drawn) ? drawn.picture : "",
+                Color.Lerp(quest.cardColor, Color.white, 0.35f), timed ? visitor.timer / Mathf.Max(0.01f, visitor.duration) : -1f,
+                Mathf.CeilToInt(visitor.timer) + "s", visitor.timer <= sim.QuestWarnSeconds, dt);
+        }
+
+        static readonly Color SuperGold = Painter.Hex("#FFC21F");
+
+        void RefreshOink(HerdSim sim, float dt)
+        {
+            bool ready = sim.BlastCooldown <= 0f;
+            string says = "Oink!", below = !ready ? $"{sim.BlastCooldown:0.0}s" : wide && !Application.isMobilePlatform ? "Space" : "Ready!";
+            float charge = 1f - sim.BlastCooldown / sim.BlastRecharge;
+            var shade = UiKit.Go;
+            if (sim.CrateStage == CrateStage.Nursing)
+            {
+                // The Oink Blast is locked until the piglet is weaned.
+                (says, below, charge, shade, ready) = ("Locked", $"{Mathf.CeilToInt(sim.NursingLeft)}s", 1f - sim.NursingLeft / sim.FarrowSeconds, Painter.Hex("#E9B872"), false);
+            }
+            else if (sim.IsSuper)
+            {
+                // The super Oink: gold, and it empties as its time runs out.
+                (says, below, charge, shade) = ("Super Oink!", $"{Mathf.CeilToInt(sim.SuperLeft)}s", sim.SuperLeft / sim.SuperSeconds, SuperGold);
+            }
+            else if (ready && sim.CrateStage == CrateStage.Weaned) below = "Break out!";
+            if (sim.Room != null) (below, ready) = ("Safe inside", false);
+            // The ring game: her Oinks need no recharge, and the button lights up with the ring.
+            bool golden = sim.CueAsks && sim.CueGold;
+            if (sim.CueAsks) (says, below, charge, shade, ready) = ("Oink!", golden ? "Now!" : "Wait for gold", golden ? 1f : sim.CueClosed, golden ? UiKit.Golden : Painter.Hex("#FFC98A"), true);
+            oink.Set(says, below, charge, shade, ready, dt);
+            // An Oink task and she is close enough: the button calls for a press.
+            var visitor = sim.Visitor;
+            bool callOink = visitor != null && !visitor.leaving && visitor.quest.action == QuestAction.Blast && sim.InReach && ready;
+            UiKit.Feel(oink.button).Swell = golden ? 1.1f : callOink ? 1f + 0.08f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
+        }
+
+        /// <summary>The count of the herd: friends at first, and the pigs in captivity once she has seen the Shed.</summary>
+        public static (int count, string what) Herd(int captive, Progress progress) =>
+            captive <= 0 ? (progress.freedPigs.Count, "All free!")
+            : progress.KnowsShed ? (captive, "In captivity")
+            : (progress.freedPigs.Count, "Friends");
 
         static string WithMaximum(float value, float max) =>
             max < 100f ? $"{Mathf.RoundToInt(value)}/{Mathf.RoundToInt(max)}" : Mathf.RoundToInt(value).ToString();

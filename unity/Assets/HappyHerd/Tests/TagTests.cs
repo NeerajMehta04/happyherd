@@ -198,15 +198,15 @@ namespace HappyHerd.Tests
         public void CaptivityIsNotSpokenOfBeforeTheShed()
         {
             var progress = new Progress();
-            Assert.AreEqual("Friends: 0", Hud.FarmLine(20, progress));
+            Assert.AreEqual((0, "Friends"), Hud.Herd(20, progress));
             progress.freedPigs.Add(new FreedPig { name = "Bella" });
             progress.completedQuests.Add("child-bond");
-            Assert.AreEqual("Friends: 1", Hud.FarmLine(19, progress));
+            Assert.AreEqual((1, "Friends"), Hud.Herd(19, progress));
             Assert.AreEqual("Bella joins you!", FreedomMoment.Heading("Bella", progress.KnowsShed));
             sim = TestWorld.LockIn(New(progress));
             Assert.AreEqual("Maya is free!", FreedomMoment.Heading("Maya", progress.KnowsShed));
             Assert.IsTrue(progress.seenShed);
-            Assert.AreEqual("19 in captivity", Hud.FarmLine(19, progress));
+            Assert.AreEqual((19, "In captivity"), Hud.Herd(19, progress));
             // An older save that freed a pig in the Shed knows it too; one with nothing in it does not.
             Assert.IsTrue(JsonUtility.FromJson<Progress>("{\"completedQuests\":[\"kind-vet\"],\"livesLived\":4}").KnowsShed);
             Assert.IsFalse(JsonUtility.FromJson<Progress>("{\"livesLived\":0}").KnowsShed);

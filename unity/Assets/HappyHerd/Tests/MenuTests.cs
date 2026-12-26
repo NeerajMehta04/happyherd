@@ -251,6 +251,25 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void TheVetAsksHerToHopInAndEscapeMeansStay()
+        {
+            foreach (var next in new[] { "Town", "Forest", Journey.End })
+            {
+                done.Clear();
+                screens.ShowHopIn(next, next == "Town", next != Journey.End, 3, () => done.Add("go"), () => done.Add("stay"));
+                ButtonsFit();
+                Click("Let's go!");
+                Click("Stay and help");
+                screens.Back();
+                CollectionAssert.AreEqual(new[] { "go", "stay", "stay" }, done);
+            }
+            Assert.AreEqual("3 friends here still need you.", Screens.HopInLine("Town", 3));
+            Assert.AreEqual("1 friend here still needs you.", Screens.HopInLine("Town", 1));
+            screens.ShowPause(false);
+            Assert.IsFalse(OnACard(), "the pause menu is as it was");
+        }
+
+        [Test]
         public void SettingsChangeSoundAndDifficultyAndEraseOnlyOnASecondClick()
         {
             screens.ShowSettings(() => done.Add("back"));

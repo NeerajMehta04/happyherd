@@ -35,6 +35,8 @@ namespace HappyHerd
         bool overGame;
         /// <summary>Only buttons on this page: no card behind them.</summary>
         bool bare;
+        /// <summary>A question in the middle of the field, not buttons at its side.</summary>
+        bool centred;
         /// <summary>Which side of the field the pause buttons stand on.</summary>
         bool besideLeft;
         const float PauseWidth = 200f;
@@ -125,6 +127,7 @@ namespace HappyHerd
         void ShowPause()
         {
             overGame = bare = true;
+            centred = false;
             Show(Screen_.Menu, page =>
             {
                 UiKit.Word(page, 0, 86, page.sizeDelta.x, 54, "Paused", 46, Look.Cream);
@@ -136,6 +139,32 @@ namespace HappyHerd
                 OnShade(UiKit.Label(page, 145, 400, PauseWidth + 10, 24, "Her life waits for you here.", 14, UiKit.Panel, TextAnchor.MiddleCenter, true));
             }, () => menu.play());
         }
+
+        /// <summary>
+        /// Standing at the way out she is asked, so that no wrong step takes her away: on the Farm by the vet in the
+        /// truck. The card keeps to the half of the field she is not in, so she and the way out stay in sight.
+        /// </summary>
+        /// <param name="waiting">How many pigs here still wait for help.</param>
+        public void ShowHopIn(string next, bool byTruck, bool sheIsLow, int waiting, Action go, Action stay)
+        {
+            overGame = bare = centred = true;
+            Show(Screen_.Menu, page =>
+            {
+                float top = sheIsLow ? 70f : 236f;
+                UiKit.Sheet("Card", page, 50, top, 400, 224, UiKit.Tray);
+                float left = byTruck ? 176f : 70f, width = 430f - left;
+                if (byTruck) Art(page, CharacterArt.Load("vet", 60f, 0f), 60, top + 14f, 124);
+                UiKit.Word(page, left, top + 14f, width, 46, byTruck ? "Hop in?" : "Go on?", 36, Look.Gold);
+                UiKit.Label(page, left, top + 66f, width, 24, $"The {next} is next!", 18, UiKit.Ink, TextAnchor.MiddleCenter, true);
+                UiKit.Label(page, left, top + 94f, width, 40, HopInLine(next, waiting), 15, UiKit.Dim, TextAnchor.MiddleCenter);
+                UiKit.Button(page, 72, top + 156f, 172, 48, "Let's go!", UiKit.Go, UiKit.OnAccent, go, 20);
+                UiKit.Button(page, 256, top + 156f, 172, 48, waiting > 0 ? "Stay and help" : "Stay a while", UiKit.Panel, UiKit.Ink, stay, 17);
+            }, stay);
+        }
+
+        public static string HopInLine(string next, int waiting) =>
+            (waiting == 0 ? "All her friends here are free." : waiting == 1 ? "1 friend here still needs you." : $"{waiting} friends here still need you.")
+            + (next == Journey.End ? " This life's road ends there, safe." : "");
 
         /// <summary>A dark edge round pale words that lie straight on the game.</summary>
         static void OnShade(Text words)

@@ -85,7 +85,7 @@ namespace HappyHerd
         [Tooltip("Seconds in a place before its way out can show, how close to it she must stand (px) and for how long, to leave.")]
         public float roadOpenSeconds = 4f;
         public float leaveReach = 26f;
-        public float leaveSeconds = 1.2f;
+        public float leaveSeconds = 0.6f;
         [Tooltip("Seconds after she arrives somewhere before any hunter can turn up.")]
         public float arrivalCalmSeconds = 4f;
         [Tooltip("In a place with a door, how far into the room a visitor walks before waiting (px), so she isn't met where the farmers come in.")]
@@ -130,7 +130,7 @@ namespace HappyHerd
         /// <summary>The snowy rocks drawn in farm-floor-winter.</summary>
         static Vector3[] FarmRocks() => new[]
         {
-            new Vector3(183f, 98f, 14f), new Vector3(204f, 100f, 8f), new Vector3(173f, 289f, 14f), new Vector3(62f, 420f, 18f), new Vector3(412f, 49f, 8f),
+            new Vector3(183f, 98f, 14f), new Vector3(204f, 100f, 8f), new Vector3(173f, 289f, 14f), new Vector3(412f, 49f, 8f),
         };
 
         /// <summary>The Farm: an open field with a barn (A) in its top left corner, whose door leads into the Shed.</summary>

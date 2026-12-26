@@ -457,6 +457,13 @@ namespace HappyHerd
                 else voice.Play(Call.Joy);
                 effects.Burst(sim.RoadOut, Painter.Hex("#FFD166"), 14, Shape.Sparkle);
             };
+            sim.AskedToLeave += () =>
+            {
+                paused = true;
+                if (sim.Place.getaway) voice.Honk();
+                screens.ShowHopIn(sim.RoadLeadsTo, sim.Place.getaway, sim.RoadOut.y > config.fieldSize / 2f, sim.StillWaitingHere,
+                    () => { sim.Leave(); Play(); }, () => { sim.Stay(); Play(); });
+            };
             sim.SoldOut += shop => voice.Bell(bright: false);
             sim.ButcherSteppedOut += shop => effects.Burst(shop.Door, Painter.Hex("#E8D8B0"), 6, Shape.Puff);
             sim.Delivered += shop => effects.Burst(shop.Counter - new Vector2(0f, 24f), Painter.Hex("#E8D8B0"), 6, Shape.Puff);

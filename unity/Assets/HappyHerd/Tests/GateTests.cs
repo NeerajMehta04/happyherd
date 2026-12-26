@@ -122,6 +122,34 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void SheIsAskedBeforeSheLeavesAndMayStay()
+        {
+            var progress = new Progress();
+            Free(progress, "Maya", "Hazel", "Rosie", "Clara");
+            config.visitorFirstSeconds = config.childFirstSeconds = 1000f;
+            New(progress);
+            int asked = 0;
+            sim.AskedToLeave += () => asked++;
+            Assert.AreEqual(4, sim.StillWaitingHere, "the Farm has eight, the Shed's with them");
+            Run(config.roadOpenSeconds + 0.2f);
+            sim.PlayerPosition = sim.RoadOut;
+            Run(config.leaveSeconds + 0.1f);
+            Assert.AreEqual(1, asked);
+            Assert.IsNull(sim.Getaway, "she has not answered yet");
+            sim.Stay();
+            Run(5f);
+            Assert.AreEqual(1, asked, "not again while she stands there");
+            sim.PlayerPosition = config.playerStart;
+            Run(0.2f);
+            sim.PlayerPosition = sim.RoadOut;
+            Run(config.leaveSeconds + 0.1f);
+            Assert.AreEqual(2, asked, "she came back to it");
+            sim.Leave();
+            Run(0.2f);
+            Assert.IsNotNull(sim.Getaway);
+        }
+
+        [Test]
         public void PassingByDoesNotTakeHerAndNeitherDoesAStepWhileAVisitorWaits()
         {
             var progress = new Progress();

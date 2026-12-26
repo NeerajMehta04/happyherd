@@ -153,7 +153,6 @@ MonoBehaviour:
     - {x: 183, y: 98, z: 14}
     - {x: 204, y: 100, z: 8}
     - {x: 173, y: 289, z: 14}
-    - {x: 62, y: 420, z: 18}
     - {x: 412, y: 49, z: 8}
     sowTint: {r: 1, g: 1, b: 1, a: 1}
     gatePigs: 4
@@ -351,7 +350,7 @@ MonoBehaviour:
   visitorGapSeconds: 10
   roadOpenSeconds: 4
   leaveReach: 26
-  leaveSeconds: 1.2
+  leaveSeconds: 0.6
   arrivalCalmSeconds: 4
   visitorWalkIn: 170
   visitorWalkSpeed: 70
