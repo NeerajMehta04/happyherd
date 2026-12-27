@@ -703,6 +703,22 @@ namespace HappyHerd
             screens.ShowPause(onLeft: sowX > config.fieldSize / 2f);
         }
 
+        /// <summary>
+        /// The player left for another app or a call: the game waits on its pause menu and what was reached is kept.
+        /// The web page calls it by name (WebGLTemplates/HappyHerd/index.html); a phone app through OnApplicationPause.
+        /// </summary>
+        public void StepAway()
+        {
+            if (sim == null || progress == null) return;
+            OpenPause();
+            ProgressStore.Save(progress);
+        }
+
+        void OnApplicationPause(bool away)
+        {
+            if (away && !Application.isEditor) StepAway();
+        }
+
         void EndOfLife()
         {
             lifeOver = true;

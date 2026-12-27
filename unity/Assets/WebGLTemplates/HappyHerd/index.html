@@ -3,44 +3,103 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#F4E6CC">
+    <!-- Added to the home screen it opens like an app: its own icon, no browser bars. -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Happy Herd">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Happy Herd</title>
     <style>
-      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F4E6CC; }
-      /* The game fills the whole window and lays itself out to fit. */
-      #unity-canvas { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; background: #F4E6CC; outline: none; }
-      #loading { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column;
-                 align-items: center; justify-content: center; font: 700 28px/1.2 "Trebuchet MS", Arial, sans-serif; color: #C2410C; pointer-events: none; }
-      #loading small { font-size: 14px; font-weight: 400; color: #7A5A48; margin-top: 10px; }
-      #bar { width: 240px; height: 16px; margin-top: 16px; border: 3px solid #4A2A20; border-radius: 12px; background: #FFFAF0; overflow: hidden; }
-      #fill { width: 0; height: 100%; background: #C2410C; }
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F4E6CC;
+                   overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      /* The game fills the window, clear of a phone's notch, round corners and home bar, and lays itself out to fit. */
+      #stage { position: fixed; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
+               top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); }
+      /* Upright there is room to spare under the panels, so the picture may run on behind the home bar. */
+      @media (orientation: portrait) { #stage { bottom: 0; } }
+      #unity-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; background: #F4E6CC; outline: none; }
+      /* The launch screen: a sunny hill, the logo, and her hopping while the game loads. */
+      #loading { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                 font: 700 15px/1.3 "Trebuchet MS", Arial, sans-serif; color: #4A2A20; text-align: center; pointer-events: none; transition: opacity .4s;
+                 background: linear-gradient(#FFD65C, #FFB347); }
+      #loading.done { opacity: 0; }
+      #rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+              background: repeating-conic-gradient(rgba(255,244,190,.5) 0 15deg, transparent 15deg 30deg); animation: turn 60s linear infinite; }
+      #hill { position: absolute; left: -35%; width: 170%; top: 66%; height: 150%; border-radius: 50%; border-top: 6px solid #4A2A20; background: #7EC448; box-sizing: border-box; }
+      #loading img { position: relative; display: block; }
+      #logo { width: min(64vw, 40vh, 320px); }
+      #pig { width: min(42vw, 26vh, 210px); margin-top: 3vh; transform-origin: 50% 100%; animation: hop .9s ease-in-out infinite; }
+      #bar { position: relative; width: min(64vw, 280px); height: 20px; margin-top: 3vh; border: 4px solid #4A2A20; border-radius: 14px; background: #6B4030; overflow: hidden; box-shadow: 0 4px 0 #4A2A20; }
+      #fill { width: 0; height: 100%; border-radius: 10px; background: linear-gradient(#FFB45A, #FF7A1A 55%, #F06A10); transition: width .3s; }
+      #loading small { position: relative; font-size: 14px; margin-top: 14px; padding: 0 24px; }
+      @keyframes turn { to { transform: rotate(360deg); } }
+      @keyframes hop { 0%, 100% { transform: scale(1.05, .95); } 45% { transform: translateY(-9%) scale(.98, 1.03); } 85% { transform: none; } }
+      @media (prefers-reduced-motion: reduce) { #rays, #pig { animation: none; } }
     </style>
   </head>
   <body>
-    <canvas id="unity-canvas" tabindex="0"></canvas>
+    <div id="stage"><canvas id="unity-canvas" tabindex="0"></canvas></div>
     <div id="loading">
-      Happy Herd
+      <div id="rays"></div><div id="hill"></div>
+      <img id="logo" src="launch-logo.png" alt="Happy Herd">
+      <img id="pig" src="launch-pig.png" alt="">
       <div id="bar"><div id="fill"></div></div>
-      <small>Loading the farm... the first visit takes a little while.</small>
+      <small>Waking up the farm... the first visit takes a little while.</small>
     </div>
-    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
     <script>
       var canvas = document.querySelector("#unity-canvas");
       // Keys only reach the game while the canvas has focus.
       canvas.addEventListener("pointerdown", function () { canvas.focus(); });
       window.addEventListener("load", function () { canvas.focus(); });
 
+      // tools/publish-web.sh writes the build's own number here; without one (a test build) nothing is kept on the device.
+      var build = "BUILD_VERSION", published = build.indexOf("BUILD") !== 0, version = published ? "?v=" + build : "";
+      var game = null;
+
+      // Left for another app or a call: the game pauses and saves, and waits on its pause menu.
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && game) game.SendMessage("Happy Herd", "StepAway");
+      });
+
+      // sw.js keeps the game on the device. The first time, wait for it a moment, so that it sees the big files go by.
+      function keeper() {
+        if (!published || !("serviceWorker" in navigator)) return Promise.resolve();
+        return Promise.race([
+          navigator.serviceWorker.register("sw.js").then(function () {
+            if (navigator.serviceWorker.controller) return;
+            return new Promise(function (done) { navigator.serviceWorker.addEventListener("controllerchange", done); });
+          }),
+          new Promise(function (done) { setTimeout(done, 3000); })
+        ]).catch(function () {});
+      }
+
+      keeper().then(function () {
+        var loader = document.createElement("script");
+        loader.src = "Build/{{{ LOADER_FILENAME }}}" + version;
+        loader.onload = start;
+        loader.onerror = function () { document.querySelector("#loading small").textContent = "No internet? Connect once and open the game again."; };
+        document.body.appendChild(loader);
+      });
+
+      function start() {
       createUnityInstance(canvas, {
         arguments: [],
+        // Kept once by sw.js, so Unity need not keep a second copy.
+        cacheControl: function () { return navigator.serviceWorker && navigator.serviceWorker.controller ? "no-store" : "must-revalidate"; },
 #if PROGRESSIVE_ASSET_LOADING
         primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
         secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
 #else
-        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        dataUrl: "Build/{{{ DATA_FILENAME }}}" + version,
 #endif
-        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}" + version,
 #if USE_WASM
-        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}" + version,
 #endif
 #if SYMBOLS_FILENAME
         symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
@@ -51,12 +110,16 @@
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
       }, function (progress) {
         document.getElementById("fill").style.width = (100 * progress) + "%";
-      }).then(function () {
-        document.getElementById("loading").style.display = "none";
+      }).then(function (instance) {
+        game = instance;
+        var launch = document.getElementById("loading");
+        launch.className = "done";
+        setTimeout(function () { launch.remove(); }, 500);
         canvas.focus();
       }).catch(function (message) {
         alert(message);
       });
+      }
     </script>
   </body>
 </html>

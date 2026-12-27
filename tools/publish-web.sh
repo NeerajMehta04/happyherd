@@ -9,4 +9,7 @@ rm -rf web
 mkdir web
 cp -r "$src"/. web/
 touch web/.nojekyll
-echo "web/ updated: $(du -sh web | cut -f1)"
+# The build's own number: phones keep the big files until it changes (sw.js).
+version=$(cat web/Build/* | sha1sum | cut -c1-10)
+sed -i "s/BUILD_VERSION/$version/" web/index.html
+echo "web/ updated: $(du -sh web | cut -f1), build $version"
