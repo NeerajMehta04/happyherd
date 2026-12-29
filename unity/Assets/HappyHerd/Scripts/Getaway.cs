@@ -5,8 +5,8 @@ namespace HappyHerd
 {
     /// <summary>
     /// The Getaway, a short chase between the Farm and the Town: a rescuer drives her away in a pickup with
-    /// straw bales on the back, and the farmer's pickup closes in. She walks along the truck bed; an Oink at
-    /// the back pushes a bale off, and the farmer falls behind when he hits it. If he catches up she loses
+    /// straw bales on the back, and the farmer's pickup closes in. She walks along the truck bed; an Oink
+    /// pushes a bale off the back (she runs there first if she is further up), and the farmer falls behind when he hits it. If he catches up she loses
     /// some life and a bale, and the chase goes on. When the time is up he is lost.
     /// A filmmaker may drive alongside: push enough bales off while she films and her pig goes free.
     /// </summary>
@@ -25,12 +25,24 @@ namespace HappyHerd
         public float SowX { get; private set; } = 0.7f;
         public float BlastCooldown { get; private set; }
         public int TimesCaught { get; private set; }
+        /// <summary>She was asked to push while further up the bed, and is running to the back.</summary>
+        public bool Hurrying { get; private set; }
+        /// <summary>The next bale can go: it takes her a moment to get behind each one.</summary>
+        public bool CanPush => !Done && Bales > 0 && BlastCooldown <= 0f && !Hurrying;
+        /// <summary>How far she is with getting behind the next bale, 0 to 1.</summary>
+        public float Charge => 1f - Mathf.Clamp01(BlastCooldown / Mathf.Max(0.01f, config.getawayBlastCooldown));
+        /// <summary>The farmer is close and no bale is on its way to him.</summary>
+        public bool Danger => OnRoad.Count == 0 && Gap < config.getawayDanger;
 
         /// <summary>The filmmaker driving alongside, or null when there is none this time.</summary>
         public Quest Filmer { get; }
         /// <summary>Bales pushed off while she films.</summary>
         public int Filmed { get; private set; }
         public bool FilmerDone { get; private set; }
+        public int FilmBales => config.getawayFilmBales;
+        /// <summary>The share of her film still left while she films.</summary>
+        public float FilmLeft => Mathf.Clamp01((config.getawayFilmStart + config.getawayFilmSeconds - Time) / Mathf.Max(0.01f, config.getawayFilmSeconds));
+        public int FilmSecondsLeft => Mathf.CeilToInt(FilmLeft * config.getawayFilmSeconds);
         public bool Filming => Filmer != null && !FilmerDone && Time >= config.getawayFilmStart && Time < config.getawayFilmStart + config.getawayFilmSeconds;
 
         /// <summary>She is close enough to the bales to push one.</summary>
@@ -71,7 +83,8 @@ namespace HappyHerd
             if (Done) return;
             Time += dt;
             BlastCooldown = Mathf.Max(0f, BlastCooldown - dt);
-            SowX = Mathf.Clamp01(SowX + direction.x * config.getawayWalkSpeed * dt);
+            SowX = Mathf.Clamp01(SowX + (Hurrying ? -config.getawayHurrySpeed : direction.x * config.getawayWalkSpeed) * dt);
+            if (Hurrying && AtBack) Push();
 
             // He closes in; a bale on the road is reached once the gap it has to cover is used up.
             Gap -= config.getawayCloseRate * dt;
@@ -97,13 +110,20 @@ namespace HappyHerd
             if (Done) Said?.Invoke("We lost him!", PopKind.Good);
         }
 
-        /// <summary>An Oink: at the back of the truck it pushes a bale off. Returns whether it was used.</summary>
+        /// <summary>An Oink pushes a bale off the back; from further up the bed she runs there first. Returns whether it was used.</summary>
         public bool Blast()
         {
-            if (Done || BlastCooldown > 0f) return false;
+            if (Done || BlastCooldown > 0f || Hurrying) return false;
+            if (AtBack || Bales == 0) Push();
+            else Hurrying = true;
+            return true;
+        }
+
+        void Push()
+        {
+            Hurrying = false;
             BlastCooldown = config.getawayBlastCooldown;
-            if (Bales == 0) { Said?.Invoke("No bales left!", PopKind.Bad); return true; }
-            if (!AtBack) { Said?.Invoke("Go to the back first!", PopKind.Plain); return true; }
+            if (Bales == 0) { Said?.Invoke("No bales left!", PopKind.Bad); return; }
             Bales--;
             OnRoad.Add(new RoadBale { start = Gap, left = Gap });   // it has as far to go as he is behind
             bool seen = Filming;
@@ -114,7 +134,6 @@ namespace HappyHerd
                 FilmerFreed?.Invoke(Filmer);
             }
             else Said?.Invoke(seen ? $"On film! {Filmed} of {config.getawayFilmBales}" : "Bale away!", PopKind.Good);
-            return true;
         }
     }
 
@@ -156,7 +175,7 @@ namespace HappyHerd
             };
             GetawayStarted?.Invoke(Getaway);
             Message?.Invoke("She jumps in and the rescuer drives off!", 2.5f);
-            Message?.Invoke("The farmer is behind! Oink at the back to push bales off.", 5f);
+            Message?.Invoke("The farmer is behind! Push the hay off to slow him down.", 5f);
         }
 
         /// <summary>The chase instead of the field. Her age and needs wait; only being caught costs life.</summary>

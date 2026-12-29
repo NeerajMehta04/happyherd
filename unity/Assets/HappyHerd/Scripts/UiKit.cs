@@ -73,6 +73,9 @@ namespace HappyHerd
         static Sprite Soft => soft != null ? soft : soft = Slab(12f, 2.5f, ButtonLip, t => Color.Lerp(Color.white, new Color(0.97f, 0.91f, 0.80f), t), Painter.Hex("#CEAA78"));
         /// <summary>A cream card with a thick lower edge.</summary>
         public static Sprite Tray => tray != null ? tray : tray = Slab(14f, 3f, BoardLip, t => Color.Lerp(Painter.Hex("#FFFDF4"), Painter.Hex("#F8E8C8"), t), Painter.Hex("#CEAA78"));
+        /// <summary>A plain rounded shape, a little rounder than a tray, for a bright outline behind one; tint it.</summary>
+        public static Sprite Halo => halo != null ? halo : halo = Rounded(18f, 0f);
+        static Sprite halo;
         /// <summary>The dark hollow a meter's colour lies in.</summary>
         public static Sprite Track => track != null ? track : track = Slab(12f, 3f, 0f, t => Color.Lerp(Painter.Hex("#54321F"), Painter.Hex("#7B5138"), t), Color.white, 0f);
         /// <summary>The colour in a meter, with a light along its top; tint it.</summary>

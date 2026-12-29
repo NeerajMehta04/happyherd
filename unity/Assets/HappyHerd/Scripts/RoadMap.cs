@@ -8,8 +8,9 @@ namespace HappyHerd
     /// <summary>
     /// Where the next life begins, as a picture of the road: the Farm, the Town, the Forest and the Sanctuary in its
     /// clouds, which clear once she has got there. Each place has a wooden sign with its pigs under it: the freed ones
-    /// in their coats, the others as pale shapes. A tap on a place she has reached sends her walking there along the
-    /// road, and Play begins there.
+    /// in their coats, the others as pale shapes. A tap on a place she has reached, or on its plate on the road, sends
+    /// her walking there, and Play begins there. The one that is picked has a bright
+    /// outline and grows with a hop, and golden rings spread from the plate she stands on.
     /// </summary>
     public class RoadMap : MonoBehaviour
     {
@@ -80,9 +81,11 @@ namespace HappyHerd
         public int Chosen { get; private set; }
 
         /// <param name="chosen">The place she stands at; she comes walking from the one before it.</param>
-        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave)
+        /// <param name="here">Where the life in play is, or -1 when there is none: there the button carries on with it.</param>
+        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave, int here = -1)
         {
             var map = page.gameObject.AddComponent<RoadMap>();
+            map.here = here;
             map.Paint(page, road, sanctuary, choose, play, leave);
             map.Chosen = chosen;
             map.to = map.at = map.StopOf(chosen);
@@ -92,6 +95,8 @@ namespace HappyHerd
                 map.walked = 0f;
             }
             map.Stand();
+            map.Tell();
+            map.Light();
             return map;
         }
 
@@ -106,6 +111,19 @@ namespace HappyHerd
             walked = 0f;
             if (!Application.isPlaying) { walked = 1f; at = to; }
             Stand();
+            Tell();
+            Light();
+        }
+
+        int here = -1;
+        Text playWord, playNote;
+
+        /// <summary>What the button will do, when a life is already in play.</summary>
+        void Tell()
+        {
+            if (here < 0) return;
+            UiKit.Refit(playWord, Chosen == here ? "Resume" : "Start here", 34);
+            UiKit.Refit(playNote, Chosen == here ? "Her life here waits for you." : "A new life begins. All friends stay free!", 17);
         }
 
         static Texture2D Load(string name) => Resources.Load<Texture2D>("Places/" + name);
@@ -169,6 +187,9 @@ namespace HappyHerd
                     Mathf.Min((high - p.y) / 36f, tall ? 1f : (p.x - mx) / 60f));
             }
 
+            places.Clear();
+            taps.Clear();
+
             int furthest = 0;
             for (int i = 0; i < road.Count; i++) if (road[i].reached) furthest = i;
             if (dirt == null) dirt = RoadProfile("#F3D294", "#DDB273");
@@ -179,7 +200,9 @@ namespace HappyHerd
             for (int i = 8; i < path.Count; i += 7)
                 UiKit.Box(page, path[i].x - 4f, path[i].y - 3f, 8, 6, i < been ? Painter.Hex("#FFFBE6") : Painter.Hex("#C99D60"), UiKit.Shape.Fill);
 
-            foreach (var (picture, x, y, width) in tall ? TallTrees : WideTrees) Picture(page, picture, x * w, y * h + width / 2f, width);
+            foreach (var (picture, x, y, width) in tall ? TallTrees : WideTrees)
+                // Drawn from the front for the map ("map-farm-tree"), or else the field's, seen from above.
+                Picture(page, Load("map-" + picture) != null ? "map-" + picture : picture, x * w, y * h + width / 2f, width);
 
             for (int i = 0; i < road.Count && i < spots.Length; i++) PlaceButton(page, road[i], spots[i], size, i, choose, i > 0 && !road[i].reached && road[i - 1].reached ? ToOpen(road[i - 1].toGo) : "");
 
@@ -192,6 +215,13 @@ namespace HappyHerd
             string gate = sanctuary ? "" : !last.reached ? "friends open the road" : last.toGo > 0 ? ToOpen(last.toGo) : "the road is open!";
             if (gate.Length > 0) UiKit.Word(page, end.x - 110, signY + 48, 220, 24, gate, 19, Look.Cream, tilt: 0f);
 
+            // The rings lie on the road, under the plates.
+            for (int i = 0; i < rings.Length; i++)
+            {
+                rings[i] = UiKit.Centre(UiKit.Node("Ring", page, 0, 0, 92, 38)).gameObject.AddComponent<Image>();
+                rings[i].sprite = RingSprite();
+                rings[i].raycastTarget = false;
+            }
             // A plate at every place, golden where she can begin; she stands on one.
             for (int i = 0; i < road.Count && i < stops.Length; i++)
             {
@@ -200,6 +230,8 @@ namespace HappyHerd
                 plate.sprite = PlateSprite();
                 plate.raycastTarget = false;
                 if (!road[i].reached) plate.color = Painter.Hex("#C9C3BA");
+                // The plate can be tapped like its place, and by a thumb: the part that takes it is bigger.
+                TapSpot(page, road[i].name + " Plate", new Rect(stop.x - 58f, stop.y - 46f, 116, 84), road[i].reached, i, choose);
             }
             sow = UiKit.Node("Her", page, 0, 0, SowSize, SowSize);
             UiKit.Pivot(sow, 0.5f, 0.02f);
@@ -210,7 +242,8 @@ namespace HappyHerd
             steps = new[] { CharacterArt.Load("sow-walk-1", 70f, 20f), CharacterArt.Load("sow-walk-2", 70f, 20f) };
 
             float bottom = h - (tall ? 16f : 22f);
-            UiKit.Button(page, w / 2f - 125, bottom - 62, 250, 62, "Play!", UiKit.Go, UiKit.OnAccent, play, 40);
+            playWord = UiKit.Button(page, w / 2f - 125, bottom - 62, 250, 62, "Play!", UiKit.Go, UiKit.OnAccent, play, 40).GetComponentInChildren<Text>();
+            if (here >= 0) playNote = UiKit.Word(page, w / 2f - 190, bottom - 92, 380, 26, "", 17, Look.Cream, tilt: 0f);
             UiKit.Button(page, tall ? 20 : 26, bottom - 54, 78, 50, "Back", UiKit.Panel, UiKit.Ink, leave, 18);
         }
 
@@ -224,19 +257,34 @@ namespace HappyHerd
             const float signHeight = 44f, trayHeight = 50f;
             float pitch = Mathf.Min(36f, 224f / Mathf.Max(1, stop.pigs.Count)), tray = pitch * stop.pigs.Count + 20f;
             float half = Mathf.Max(spot.signWidth, tray) / 2f + 2f;
-            sign.x = Mathf.Clamp(sign.x, half + 4f, size.x - half - 4f);
+            sign.x = Mathf.Clamp(sign.x, half + 9f, size.x - half - 9f);
             var picture = Load(spot.picture);
             bool above = picture != null && Mathf.Abs(foot.x - sign.x) < 60f;
             // The button is the sign and the pigs, and the picture too when it stands right over them.
             float top = above ? foot.y - spot.width * picture.height / picture.width : sign.y;
             if (above) half = Mathf.Max(half, spot.width / 2f);
             var area = new Rect(sign.x - half, top, half * 2f, sign.y + signHeight + trayHeight - 2f - top);
-            if (!above && picture != null) Shade(Picture(page, spot.picture, foot.x, foot.y, spot.width), stop.reached);
+            var place = new Place();
+            places.Add(place);
+            taps.Add(area);
+            if (!above && picture != null)
+            {
+                Stands(place, page, spot, foot, stop.reached);
+                float tall = spot.width * picture.height / picture.width;
+                TapSpot(page, stop.name + " Picture", new Rect(foot.x - spot.width / 2f, foot.y - tall, spot.width, tall), stop.reached, index, choose);
+            }
 
             var root = UiKit.Node(stop.name, page, area.x, area.y, area.width, area.height);
             var face = UiKit.Centre(UiKit.Node("Face", root, 0, 0, area.width, area.height));
             face.gameObject.AddComponent<Image>().color = Color.clear;   // takes the press
-            if (above) Shade(Picture(face, spot.picture, foot.x - area.x, foot.y - area.y, spot.width), stop.reached);
+            if (above) Stands(place, face, spot, foot - area.position, stop.reached);
+            // Behind the pigs and the sign, first the gold and then the white of their outline.
+            float signTop = sign.y - area.y;
+            foreach (var (grown, colour) in new[] { (8f, Painter.Hex("#FFB814", 0.75f)), (5f, Painter.Hex("#FFFDF0")) })
+            {
+                Outline(place, face, new Rect(area.width / 2f - tray / 2f, signTop + signHeight - 6f, tray, trayHeight), grown, colour, 0f);
+                Outline(place, face, new Rect(area.width / 2f - spot.signWidth / 2f, signTop, spot.signWidth, signHeight), grown, colour, spot.turned);
+            }
 
             var pigs = UiKit.Sheet("Pigs", face, area.width / 2f - tray / 2f, sign.y - area.y + signHeight - 6f, tray, trayHeight, UiKit.Tray).transform;
             for (int i = 0; i < stop.pigs.Count; i++)
@@ -267,6 +315,141 @@ namespace HappyHerd
         static void Shade(Image picture, bool reached)
         {
             if (picture != null && !reached) picture.color = Painter.Hex("#C9C3BA");
+        }
+
+        /// <summary>What of a place lights up or grows when it is picked.</summary>
+        class Place
+        {
+            public readonly List<Image> outlines = new List<Image>();
+            public readonly List<RectTransform> stands = new List<RectTransform>();
+            public float grown;
+        }
+
+        readonly List<Place> places = new List<Place>();
+        readonly Image[] rings = new Image[2];
+        /// <summary>What can be tapped already, so no two lie over each other.</summary>
+        readonly List<Rect> taps = new List<Rect>();
+        float litFor;
+        const float RingSeconds = 1.8f;
+
+        /// <summary>An unseen button over something of a place that isn't its sign.</summary>
+        void TapSpot(RectTransform page, string name, Rect at, bool reached, int index, Action<int> choose)
+        {
+            foreach (var other in taps)
+            {
+                if (!at.Overlaps(other)) continue;
+                // Give way on the side where the least is lost.
+                float left = other.xMax - at.xMin, right = at.xMax - other.xMin, top = other.yMax - at.yMin, bottom = at.yMax - other.yMin;
+                float least = Mathf.Min(Mathf.Min(left, right), Mathf.Min(top, bottom));
+                if (least == left) at.xMin = other.xMax + 0.5f;
+                else if (least == right) at.xMax = other.xMin - 0.5f;
+                else if (least == top) at.yMin = other.yMax + 0.5f;
+                else at.yMax = other.yMin - 0.5f;
+            }
+            taps.Add(at);
+            var spot = UiKit.Node(name, page, at.x, at.y, at.width, at.height).gameObject;
+            var image = spot.AddComponent<Image>();
+            image.color = Color.clear;
+            var button = spot.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = image;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.interactable = reached;
+            button.onClick.AddListener(() => choose(index));
+        }
+
+        /// <summary>The room round a building in its outline picture ("map-lit-farm-barn"), as a share of the building's width.</summary>
+        const float LitRoom = 0.12f;
+
+        /// <summary>A place's building with its outline behind it; both grow from the foot.</summary>
+        void Stands(Place place, Transform parent, Spot spot, Vector2 foot, bool reached)
+        {
+            var shape = Load("map-lit-" + spot.picture);
+            Image light = null;
+            if (shape != null)
+            {
+                float wide = spot.width * (1f + LitRoom * 2f), high = wide * shape.height / shape.width, room = spot.width * LitRoom;
+                light = UiKit.Node("Outline", parent, foot.x - wide / 2f, foot.y - high + room, wide, high).gameObject.AddComponent<Image>();
+                light.sprite = Sprite.Create(shape, new Rect(0, 0, shape.width, shape.height), new Vector2(0.5f, 0.5f));
+                light.raycastTarget = false;
+                place.outlines.Add(light);
+                place.stands.Add(UiKit.Pivot(light.rectTransform, 0.5f, room / high));
+            }
+            var building = Picture(parent, spot.picture, foot.x, foot.y, spot.width);
+            if (building == null) return;
+            Shade(building, reached);
+            place.stands.Add(UiKit.Pivot(building.rectTransform, 0.5f, 0f));
+            // The ground's shade lies under the outline too.
+            if (light != null) light.transform.SetSiblingIndex(building.transform.GetSiblingIndex() - 1);
+        }
+
+        static void Outline(Place place, Transform parent, Rect r, float grown, Color colour, float turned)
+        {
+            var image = UiKit.Sheet("Outline", parent, r.x - grown, r.y - grown, r.width + grown * 2f, r.height + grown * 2f, UiKit.Halo);
+            image.color = colour;
+            UiKit.Centre(image.rectTransform).localRotation = Quaternion.Euler(0f, 0f, turned);
+            place.outlines.Add(image);
+        }
+
+        /// <summary>Lights up the place that is picked, and no other.</summary>
+        void Light()
+        {
+            litFor = 0f;
+            for (int i = 0; i < places.Count; i++)
+                foreach (var outline in places[i].outlines) outline.enabled = i == Chosen;
+            Glow(0f);
+        }
+
+        /// <summary>The picked building hops up to its bigger size and the others settle back; rings spread from her plate.</summary>
+        void Glow(float seconds)
+        {
+            litFor += seconds;
+            for (int i = 0; i < places.Count; i++)
+            {
+                var place = places[i];
+                place.grown = Mathf.MoveTowards(place.grown, i == Chosen ? 1f : 0f, seconds / 0.32f);
+                float size = 1f + 0.07f * (i == Chosen ? ButtonFeel.Back(place.grown, 6f) : place.grown);
+                foreach (var stands in place.stands) stands.localScale = new Vector3(size, size, 1f);
+            }
+            if (path == null || Chosen >= stops.Length) return;
+            var at = path[(int)StopOf(Chosen)];
+            for (int i = 0; i < rings.Length; i++)
+            {
+                if (rings[i] == null) continue;
+                // Once she has got there.
+                float t = litFor / RingSeconds - i / (float)rings.Length;
+                bool on = walked >= 1f && t >= 0f;
+                rings[i].enabled = on;
+                if (!on) continue;
+                t = Mathf.Repeat(t, 1f);
+                rings[i].rectTransform.anchoredPosition = new Vector2(at.x, -at.y);
+                rings[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(0.95f, 1.9f, 1f - (1f - t) * (1f - t));
+                rings[i].color = new Color(1f, 1f, 1f, 1f - t * t);
+            }
+        }
+
+        static Sprite ringPicture;
+
+        /// <summary>A ring lying on the road: white with a golden rim.</summary>
+        static Sprite RingSprite()
+        {
+            if (ringPicture != null) return ringPicture;
+            const int w = 276, h = 114;
+            var pixels = new Color32[w * h];
+            Color white = Painter.Hex("#FFFDF0"), gold = Painter.Hex("#FFB814");
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f) / w * 2f - 1f, dy = (y + 0.5f) / h * 2f - 1f;
+                    float off = Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - 0.88f) / 0.11f;   // 0 in the middle of the ring, 1 at its rims
+                    var c = Color.Lerp(white, gold, Mathf.Clamp01((off - 0.45f) / 0.15f));
+                    c.a = Mathf.Clamp01((1f - off) / 0.15f);
+                    pixels[y * w + x] = c;
+                }
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return ringPicture = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
 
         static Sprite shape, cloud, platePicture;
@@ -360,6 +543,7 @@ namespace HappyHerd
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             time += dt;
+            Glow(dt);
             if (walked < 1f)
             {
                 walked = Mathf.Min(1f, walked + dt / WalkSeconds);
@@ -390,10 +574,11 @@ namespace HappyHerd
     public partial class Screens
     {
         /// <summary>Where the next life begins: the road she has walked, with her standing where the last one got to.</summary>
-        public void ShowWhereTo(Action leave)
+        /// <param name="carryOn">A life is in play and waits: this goes on with it, when she stays where she is.</param>
+        public void ShowWhereTo(Action leave, Action carryOn = null)
         {
             overGame = bare = false;
-            int chosen = -1;
+            int chosen = -1, here = -1;
             Show(Screen_.Road, page =>
             {
                 var road = menu.road != null ? menu.road() : menu.starts();
@@ -402,16 +587,22 @@ namespace HappyHerd
                 {
                     chosen = 0;
                     for (int i = 0; i < road.Count; i++) if (road[i].picked) chosen = i;
+                    if (carryOn != null) here = chosen;
+                }
+                void Begin()
+                {
+                    if (chosen == here) carryOn();
+                    else menu.startAt(road[chosen].place);
                 }
                 RoadMap map = null;
                 map = RoadMap.Build(page, road, chosen, !first, menu.sanctuary != null && menu.sanctuary(),
                     place =>
                     {
                         // A tap where she already stands begins there; anywhere else she walks over first.
-                        if (place == chosen) menu.startAt(road[place].place);
+                        if (place == chosen) Begin();
                         else map.WalkTo(chosen = place);
                     },
-                    () => menu.startAt(road[chosen].place), leave);
+                    Begin, leave, here);
             }, leave);
         }
     }

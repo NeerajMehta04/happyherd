@@ -278,6 +278,8 @@ namespace HappyHerd
 
         [Tooltip("Once a farmer has caught her this often inside the Shed, no more come in while she is there.")]
         public int insideCatches = 1;
+        [Tooltip("When she is taken to the Shed again in the same life: how many visitors whose pigs still wait come for another try.")]
+        public int insideVisitorsAgain = 1;
 
         [Header("The barn on the Farm: she can sneak into the Shed by herself")]
         [Tooltip("Her age when the barn door is first left open, if a pig in the Shed still waits.")]
@@ -334,6 +336,10 @@ namespace HappyHerd
         public float getawayBlastCooldown = 1.5f;
         [Tooltip("How fast she walks along the truck bed, of its length a second.")]
         public float getawayWalkSpeed = 0.9f;
+        [Tooltip("How fast she runs to the back when she is asked to push a bale from further up.")]
+        public float getawayHurrySpeed = 1.6f;
+        [Tooltip("The Push button throbs when he is nearer than this and no bale is rolling.")]
+        public float getawayDanger = 0.35f;
         [Tooltip("How near the back (0) she must stand to push a bale (bed length 1).")]
         public float getawayReach = 0.35f;
         [Tooltip("When the filmmaker drives up alongside, in seconds from the start.")]

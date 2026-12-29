@@ -319,7 +319,8 @@ namespace HappyHerd
             }
             for (int i = 0; i < babyLabels.Count; i++)
             {
-                babyLabels[i].enabled = i < sim.TakenBabies.Count;
+                // Their faces are under the road and the green shop's room, so their words wait too.
+                babyLabels[i].enabled = sim.Getaway == null && sim.Room == null && i < sim.TakenBabies.Count;
                 if (!babyLabels[i].enabled) continue;
                 babyLabels[i].text = HerdSim.BabyPhase(sim.TakenBabies[i].timer, sim.BabyDuration);
                 PlaceOverField(babyLabels[i], new Vector2(56 + i * 42, 80), fieldSize);
@@ -403,6 +404,7 @@ namespace HappyHerd
 
         void RefreshCard(HerdSim sim, float dt)
         {
+            if (sim.Getaway != null) { RefreshChaseCard(sim.Getaway, dt); return; }
             var visitor = sim.Visitor;
             if (visitor == null || visitor.leaving)
             {
@@ -425,10 +427,37 @@ namespace HappyHerd
                 Mathf.CeilToInt(visitor.timer) + "s", visitor.timer <= sim.QuestWarnSeconds, dt);
         }
 
+        /// <summary>On the road the card is about the chase: the filmmaker's shot, or the farmer behind.</summary>
+        void RefreshChaseCard(Getaway chase, float dt)
+        {
+            var filmer = chase.Filmer;
+            if (filmer != null && !chase.FilmerDone)
+                card.Set(filmer.label, $"{QuestCues.Verb(filmer)} {chase.Filmed}/{chase.FilmBales}",
+                    chase.Filming ? "The camera is on. Push the hay off now!" : $"The filmmaker is on the way. Keep {chase.FilmBales} bales for the camera!",
+                    QuestViews.Pictures[filmer.id].picture, Color.Lerp(filmer.cardColor, Color.white, 0.35f),
+                    chase.Filming ? chase.FilmLeft : -1f, chase.FilmSecondsLeft + "s", chase.FilmSecondsLeft <= 5, dt);
+            else
+                card.Set("The farmer", chase.Bales > 0 ? "Shake him off!" : "Hold on tight!",
+                    chase.Bales > 0 ? "Push the hay off when he comes close." : "The hay is all gone, but it isn't far now.",
+                    "farmer", Painter.Hex("#FFD98A"), -1f, "", false, dt);
+        }
+
+        /// <summary>On the road the Oink pushes hay off the truck, so the button shows that, with its own quick recharge.</summary>
+        void RefreshPush(Getaway chase, float dt)
+        {
+            baleIcon ??= PanelIcons.Portrait("getaway-bale");
+            string left = chase.Bales == 0 ? "No hay left" : chase.Bales == 1 ? "1 bale left" : $"{chase.Bales} bales left";
+            oink.Set("Push!", left, chase.Bales == 0 ? 0f : chase.Charge, chase.Filming ? UiKit.Golden : UiKit.Go, chase.CanPush, dt, baleIcon);
+            UiKit.Feel(oink.button).Swell = chase.CanPush && (chase.Filming || chase.Danger) ? 1f + 0.08f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
+        }
+
+        Sprite baleIcon;
+
         static readonly Color SuperGold = Painter.Hex("#FFC21F");
 
         void RefreshOink(HerdSim sim, float dt)
         {
+            if (sim.Getaway != null) { RefreshPush(sim.Getaway, dt); return; }
             bool ready = sim.BlastCooldown <= 0f;
             string says = "Oink!", below = !ready ? $"{sim.BlastCooldown:0.0}s" : !thumbs ? "Space" : "Ready!";
             float charge = 1f - sim.BlastCooldown / sim.BlastRecharge;

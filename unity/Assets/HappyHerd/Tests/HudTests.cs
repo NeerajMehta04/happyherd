@@ -162,17 +162,53 @@ namespace HappyHerd.Tests
             CollectionAssert.IsSubsetOf(new[] { "Fed", "Taken", "Spring", "Friends" }, Words("Quest"), "a computer shows them all the time");
         }
 
+        [TestCase(1170, 2370, true)]
+        [TestCase(2200, 1115, true)]
+        [TestCase(1920, 1080, false)]
+        public void OnTheRoadTheButtonPushesHay(int width, int height, bool touch)
+        {
+            hud.Apply(ScreenLayout.For(width, height, touch));
+            var progress = new Progress();
+            TestWorld.OpenGate(config, book, progress, 1);
+            Show(progress);
+            var oink = Panel("Quest/Oink").GetComponent<Button>();
+            for (int i = 0; i < 2000 && sim.Getaway == null; i++)
+            {
+                // An Oink on the way out: its long recharge stands still during the chase.
+                if (sim.RoadOpen) { sim.Blast(); sim.PlayerPosition = sim.RoadOut; }
+                sim.Step(0.05f, Vector2.zero);
+            }
+            void Refresh() => hud.Refresh(sim, 5, config.fieldSize, Vector2.zero, 0.1f);
+            Assert.IsNotNull(sim.Getaway);
+            Assert.Greater(sim.BlastCooldown, 0f);
+            Refresh();
+            Assert.IsTrue(oink.interactable, "the field's recharge has nothing to do with the hay");
+            CollectionAssert.IsSubsetOf(new[] { "Push!", $"{config.getawayBales} bales left", "Push 3 bales off 0/3" }, Words("Quest"));
+            CollectionAssert.DoesNotContain(Words("Quest"), "All quiet");
+
+            Assert.IsTrue(sim.Blast());
+            for (int i = 0; i < 20; i++) sim.Step(0.05f, Vector2.zero);
+            Refresh();
+            CollectionAssert.Contains(Words("Quest"), $"{config.getawayBales - 1} bales left");
+            Assert.IsFalse(oink.interactable, "she is getting behind the next one");
+
+            for (int i = 0; i < 2000 && sim.Getaway != null; i++) sim.Step(0.05f, Vector2.zero);
+            sim.Step(0.05f, Vector2.zero);
+            Refresh();
+            CollectionAssert.Contains(Words("Quest"), "Oink!");
+        }
+
         [Test]
         public void EveryHintCanBeReadInTheStrip()
         {
             hud.Apply(ScreenLayout.For(1170, 2370));
             Show(new Progress());
             var hint = Panel("Quest").GetComponentsInChildren<Text>().First(t => t.text.StartsWith("Eat, and stay safe"));
-            foreach (var quest in book.quests)
+            foreach (string text in book.quests.Select(q => q.hint).Append("The filmmaker is on the way. Keep 3 bales for the camera!"))
             {
                 var made = new TextGenerator();
-                made.Populate(quest.hint, hint.GetGenerationSettings(new Vector2(hint.rectTransform.rect.width, 19f)));
-                Assert.GreaterOrEqual(made.characterCountVisible, quest.hint.Length, quest.hint);
+                made.Populate(text, hint.GetGenerationSettings(new Vector2(hint.rectTransform.rect.width, 19f)));
+                Assert.GreaterOrEqual(made.characterCountVisible, text.Length, text);
             }
         }
     }

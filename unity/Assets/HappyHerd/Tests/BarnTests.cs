@@ -115,6 +115,16 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void CaughtOnTheFarmAfterwardsSheIsCarriedInAndCrated()
+        {
+            SneakIn();
+            for (int i = 0; i < 6000 && sim.Place.captive; i++) sim.Step(0.05f, Vector2.zero);
+            TestWorld.LockIn(sim);
+            Assert.IsFalse(sim.SneakedIn);
+            Assert.AreEqual(1, sim.BabiesTaken);
+        }
+
+        [Test]
         public void CaughtInThereSheIsCratedWhereSheStands()
         {
             SneakIn();

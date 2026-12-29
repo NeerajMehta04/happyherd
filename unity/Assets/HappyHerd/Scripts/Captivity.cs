@@ -5,16 +5,19 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>
-    /// The first time a farmer catches her he carries her off the Farm and shuts her in the Shed. She wakes in a
+    /// Whenever a farmer catches her he carries her off the Farm and shuts her in the Shed. She wakes in a
     /// farrowing crate; once she has broken out of it the Shed's visitors come one after another, and when they have
-    /// all had their turn the red door glows: an Oink breaks it and she is back on the Farm. Once in a life: caught
-    /// again, she is crated where she stands. She can also go in by herself, through the barn door on the Farm: then
+    /// all had their turn the red door glows: an Oink breaks it and she is back on the Farm. Caught again, she is taken in
+    /// again, for a shorter stay: one visitor whose pig still waits gets another turn. Caught while she is in the Shed,
+    /// she is crated where she stands. She can also go in by herself, through the barn door on the Farm: then
     /// she keeps her piglet, there is no crate for her, and the visitors come at once.
     /// </summary>
     public partial class HerdSim
     {
         bool takenIn;
         int caughtInside;
+        /// <summary>How often she has been in the Shed this life, and how many visitors have been given another turn.</summary>
+        int timesInside, askedAgain;
         /// <summary>He has caught her in the Shed often enough: no more farmers look in, so helping there is never a trap.</summary>
         bool LeftInPeace => Place.captive && caughtInside >= config.insideCatches;
         int cameFrom = -1;
@@ -73,12 +76,13 @@ namespace HappyHerd
             SlippedIn?.Invoke();
         }
 
-        /// <summary>He has her: off to the Shed the first time, into a crate on the spot after that.</summary>
+        /// <summary>He has her: off to the Shed, every time; into a crate on the spot when she is in there already.</summary>
         void Seize()
         {
             if (Place.captive) caughtInside++;
-            if (takenIn || Place.captive || config.CaptivePlace < 0) { CloseCrate(); return; }
+            if (Place.captive || config.CaptivePlace < 0) { CloseCrate(); return; }
             takenIn = true;
+            SneakedIn = false;   // this time she didn't come by herself
             CaughtLeft = Mathf.Max(0.01f, config.captureSeconds);
             Shout("Caught!", PopKind.Bad);
             CarriedOff?.Invoke();
@@ -98,6 +102,8 @@ namespace HappyHerd
             Arrive(config.CaptivePlace);
             Progress.seenShed = true;
             insideTime = 0f;
+            caughtInside = 0;
+            if (timesInside++ > 0) AnotherTurn();
             visitTimer = config.insideFirstVisitSeconds;
             if (SneakedIn)
             {
@@ -116,6 +122,14 @@ namespace HappyHerd
             Visitor = null;
             orbs.Clear();
             marks.Clear();
+        }
+
+        /// <summary>In the Shed again: a visitor whose pig still waits comes once more, another one each time.</summary>
+        void AnotherTurn()
+        {
+            var waiting = lifeQuests.FindAll(p => p.quest.captive && !p.done);
+            for (int i = 0; i < config.insideVisitorsAgain && i < waiting.Count; i++)
+                waiting[askedAgain++ % waiting.Count].triggered = false;
         }
 
         Planned NextInside()

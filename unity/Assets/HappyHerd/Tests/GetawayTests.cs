@@ -51,13 +51,36 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void AnOinkAwayFromTheBackPushesNothing()
+        public void AnOinkByTheCabSendsHerToTheBackToPush()
         {
             var g = new Getaway(config);
             Run(g, 1f, walk: 1f);   // up by the cab
             Assert.IsFalse(g.AtBack);
             Assert.IsTrue(g.Blast());
-            Assert.AreEqual(config.getawayBales, g.Bales);
+            Assert.IsTrue(g.Hurrying);
+            Assert.IsFalse(g.Blast(), "one bale to a press");
+            Assert.AreEqual(config.getawayBales, g.Bales, "she isn't there yet");
+            Run(g, 0.7f, walk: 1f);   // the stick doesn't hold her back
+            Assert.AreEqual(config.getawayBales - 1, g.Bales);
+            Assert.AreEqual(1, g.OnRoad.Count);
+            Assert.IsFalse(g.Hurrying);
+            Assert.IsFalse(g.CanPush, "a moment to get behind the next one");
+            Run(g, config.getawayBlastCooldown);
+            Assert.IsTrue(g.CanPush);
+        }
+
+        [Test]
+        public void WithoutHayThereIsNothingToPush()
+        {
+            config.getawayBales = 1;
+            var g = new Getaway(config);
+            Assert.IsTrue(g.Blast());
+            Run(g, 3f);
+            Assert.AreEqual(0, g.Bales);
+            Assert.IsFalse(g.CanPush);
+            g.Blast();
+            Run(g, 1f);
+            Assert.AreEqual(0, g.Bales);
             Assert.AreEqual(0, g.OnRoad.Count);
         }
 

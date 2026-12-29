@@ -54,7 +54,7 @@ namespace HappyHerd.Tests
         }
 
         List<string> Words() => root.GetComponentsInChildren<Text>().Select(t => t.text).ToList();
-        Button Find(string text) => root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.GetComponentInChildren<Text>().text == text);
+        Button Find(string text) => root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.GetComponentInChildren<Text>() is Text word && word.text == text);
         void Click(string text)
         {
             var button = Find(text);
@@ -167,6 +167,39 @@ namespace HappyHerd.Tests
             Assert.AreEqual(1, road.Sum(s => s.pigs.Count(p => p.free)));
         }
 
+        [TestCase(1170, 2370, true)]
+        [TestCase(1080, 1920, true)]
+        [TestCase(2200, 1115, true)]
+        [TestCase(1920, 1080, false)]
+        public void ThePlatesOnTheRoadCanBeTappedAndThePlacePickedLightsUp(int width, int height, bool touch)
+        {
+            TestWorld.OpenGate(config, book, progress, 1);
+            TestWorld.OpenGate(config, book, progress, 2);
+            progress.startPlace = 1;
+            screens.Apply(ScreenLayout.For(width, height, touch));
+            screens.ShowWhereTo(() => { });
+            ButtonsFit();
+            int before = -1;
+            foreach (var (name, place) in new[] { ("Forest", 3), ("Town", 2), ("Farm", 1) })
+            {
+                var plate = Named(name + " Plate");
+                var size = ((RectTransform)plate.transform).sizeDelta;
+                Assert.Greater(size.x, 80f, "room for a thumb");
+                Assert.Greater(size.y, 44f, "room for a thumb");
+                plate.onClick.Invoke();
+                // One outline round the building, two each round the sign and the pigs, all of this place only.
+                var bright = root.GetComponentsInChildren<Image>().Where(o => o.name == "Outline" && o.enabled).ToList();
+                Assert.AreEqual(5, bright.Count, name);
+                int sign = bright.Last().transform.parent.parent.GetSiblingIndex();
+                Assert.AreEqual(name, bright.Last().transform.parent.parent.name);
+                Assert.AreNotEqual(before, sign);
+                before = sign;
+                foreach (var outline in bright) Assert.IsNotNull(outline.sprite);
+                Click("Play!");
+                Assert.AreEqual("start " + place, done.Last());
+            }
+        }
+
         [Test]
         public void TheCloudsClearOnceSheHasReachedTheSanctuary()
         {
@@ -248,6 +281,34 @@ namespace HappyHerd.Tests
             ButtonsFit();
             screens.Back();
             CollectionAssert.AreEqual(new[] { "play" }, done);
+        }
+
+        [TestCase(1170, 2370, true)]
+        [TestCase(2200, 1115, true)]
+        [TestCase(1920, 1080, false)]
+        public void FromThePauseMenuSheCanGoToAnyPlaceSheHasOpened(int width, int height, bool touch)
+        {
+            screens.Apply(ScreenLayout.For(width, height, touch));
+            screens.ShowPause(false);
+            Assert.IsNull(Find("Change place"), "at first there is only the Farm");
+            TestWorld.OpenGate(config, book, progress, 1);
+            progress.startPlace = 2;   // the life in play is in the Town
+            screens.ShowPause(false);
+            ButtonsFit();
+            Click("Change place");
+            ButtonsFit();
+            Assert.IsFalse(Named("Forest").interactable);
+            CollectionAssert.Contains(Words(), "Her life here waits for you.");
+            Click("Resume");
+            CollectionAssert.AreEqual(new[] { "play" }, done, "where she is, her life goes on");
+            Named("Farm").onClick.Invoke();
+            CollectionAssert.Contains(Words(), "A new life begins. All friends stay free!");
+            Click("Start here");
+            Named("Farm").onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "play", "start 1", "start 1" }, done);
+            Click("Back");
+            Assert.IsNotNull(Find("Resume"));
+            Assert.IsNotNull(Find("Change place"), "back on the pause menu");
         }
 
         [Test]
@@ -348,13 +409,13 @@ namespace HappyHerd.Tests
             screens.ShowPause(false);
             CollectionAssert.DoesNotContain(Words(), "Taken");
             float before = Find("Resume").GetComponent<RectTransform>().anchoredPosition.y;
-            screens.SetMenu(new MenuActions { play = () => { }, toTitle = () => { }, counts = () => new[] { ("Friends", "3", (Sprite)null), ("Autumn", "Day 8", null), ("Fed", "69", null), ("Taken", "0", null) } });
+            screens.SetMenu(new MenuActions { play = () => { }, toTitle = () => { }, starts = () => new[] { new StartChoice(), new StartChoice() }, counts = () => new[] { ("Friends", "3", (Sprite)null), ("Autumn", "Day 8", null), ("Fed", "69", null), ("Taken", "0", null) } });
             foreach (var (width, height) in new[] { (1170, 2370), (1080, 1920), (2200, 1115) })
             {
                 var layout = ScreenLayout.For(width, height, true);
                 screens.Apply(layout);
                 screens.ShowPause(true);
-                CollectionAssert.IsSubsetOf(new[] { "Resume", "Friends", "3", "Autumn", "Day 8", "Fed", "69", "Taken", "0" }, Words());
+                CollectionAssert.IsSubsetOf(new[] { "Resume", "Change place", "Friends", "3", "Autumn", "Day 8", "Fed", "69", "Taken", "0" }, Words());
                 Assert.Greater(Find("Resume").GetComponent<RectTransform>().anchoredPosition.y, before, "the buttons make room");
                 var page = OpenPage();
                 var chip = page.GetComponentsInChildren<RectTransform>().First(r => r.name == "Taken");

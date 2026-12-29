@@ -342,7 +342,8 @@ namespace HappyHerd
             }
         }
 
-        public void Set(string says, string below, float charge, Color shade, bool ready, float dt)
+        /// <param name="shows">A picture in her place, for when the button does something else.</param>
+        public void Set(string says, string below, float charge, Color shade, bool ready, float dt, Sprite shows = null)
         {
             if (word.text != says) UiKit.Refit(word, says, size);
             if (under.text != below) UiKit.Refit(under, below, round ? Mathf.RoundToInt(size * 0.4f) : 14);
@@ -354,7 +355,7 @@ namespace HappyHerd
             full = ready;
             jump = Mathf.Max(0f, jump - dt * 2.2f);
             if (head == null) return;
-            var now = ready || resting == null ? calling : resting;
+            var now = shows != null ? shows : ready || resting == null ? calling : resting;
             if (face.sprite != now) face.sprite = now;
             face.color = ready ? Color.white : new Color(0.86f, 0.78f, 0.76f);
             head.localScale = Vector3.one * (1f + 0.22f * Mathf.Sin(jump * Mathf.PI));

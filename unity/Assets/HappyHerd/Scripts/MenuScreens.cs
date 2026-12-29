@@ -133,10 +133,15 @@ namespace HappyHerd
             Show(Screen_.Menu, page =>
             {
                 var counts = menu.counts?.Invoke();
+                // Once another place is open to her, she can go there from here; until then there is nothing to pick.
+                bool travel = menu.starts != null && menu.starts().Count > 1;
+                float more = travel ? 48f : 0f;
                 // Higher up when the counts stand under them.
-                float y = counts != null ? 20f : 86f;
+                float y = counts != null ? 20f - more * 0.6f : 86f - more / 2f;
                 UiKit.Word(page, 0, y, page.sizeDelta.x, 54, "Paused", 46, Look.Cream);
                 UiKit.Button(page, 150, y + 64, PauseWidth, 48, "Resume", UiKit.Go, UiKit.OnAccent, menu.play, 20);
+                if (travel) MenuButton(page, 150, y + 120, PauseWidth, "Change place", () => ShowWhereTo(ShowPause, menu.play));
+                y += more;
                 MenuButton(page, 150, y + 120, PauseWidth, "How to Play", () => ShowHowToPlay(ShowPause));
                 MenuButton(page, 150, y + 168, PauseWidth, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), ShowPause));
                 MenuButton(page, 150, y + 216, PauseWidth, "Settings", () => ShowSettings(ShowPause));

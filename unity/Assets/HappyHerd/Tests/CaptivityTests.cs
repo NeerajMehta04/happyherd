@@ -101,8 +101,15 @@ namespace HappyHerd.Tests
             progress.completedQuests.AddRange(QuestBook.InTheShed);
             sim = new HerdSim(config, new System.Random(1), book, progress) { HuntersEnabled = false };
             sim.Start();
-            TestWorld.LockIn(sim);
-            Assert.Less(RunOut(), config.insideMinSeconds + config.breakOutSeconds + 1f);
+            // Taken in every time, with or without a visitor to come.
+            for (int time = 1; time <= 3; time++)
+            {
+                TestWorld.LockIn(sim);
+                Assert.AreEqual(time, sim.BabiesTaken);
+                Assert.Less(RunOut(), config.insideMinSeconds + config.breakOutSeconds + 1f);
+                Assert.IsTrue(sim.Visitor == null || !sim.Visitor.quest.captive);
+                Run(1f);
+            }
         }
 
         [Test]
@@ -120,16 +127,35 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void CaughtAgainSheIsCratedWhereSheStands()
+        public void EveryTimeSheIsCaughtSheIsTakenToTheShed()
         {
+            sim.AddFriend("Bella", Color.cyan, new Vector2(60f, 60f));
+            var came = new List<string>();
+            sim.VisitorArrived += v => { if (v.quest.captive) came.Add(v.quest.id); };
             TestWorld.LockIn(sim);
             RunOut();
-            Run(1f);
-            sim.PlayerPosition = new Vector2(200f, 200f);
+            Assert.AreEqual(4, came.Count);
+            for (int again = 0; again < 3; again++)
+            {
+                came.Clear();
+                Run(1f);
+                TestWorld.LockIn(sim);   // checks that she is in the Shed, and in a crate there
+                Assert.Less(RunOut(), 60f, "a shorter stay");
+                CollectionAssert.AreEqual(new[] { QuestBook.InTheShed[again] }, came, "one more try, someone else each time");
+                Assert.AreEqual("Bella", sim.Friends.Single().name);
+            }
+            Assert.AreEqual(4, sim.BabiesTaken);
+        }
+
+        [Test]
+        public void CaughtWhileInTheShedSheIsCratedWhereSheStands()
+        {
+            TestWorld.LockIn(sim);
+            sim.PlayerPosition = sim.Map.NearestOpen(new Vector2(240f, 240f), config.bodyRadius);
+            var at = sim.PlayerPosition;
             Catch();
-            Run(0.2f);
-            Assert.AreEqual("Farm", sim.Place.name, "the Shed is once in a life");
             Assert.AreEqual(CrateStage.Nursing, sim.CrateStage);
+            Assert.Less(Vector2.Distance(at, sim.CratePosition), 40f);
         }
 
         [Test]

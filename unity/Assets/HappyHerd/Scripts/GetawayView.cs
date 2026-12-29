@@ -206,6 +206,7 @@ namespace HappyHerd
                 distance = 0f;
                 lastSowX = g.SowX;
                 g.BaleHit += () => pleased = 1f;
+                g.BalePushed += _ => Oink();
                 g.Caught += _ => scared = 1.2f;
             }
 
@@ -228,7 +229,7 @@ namespace HappyHerd
             bool walking = Mathf.Abs(g.SowX - lastSowX) > 0.0005f;
             if (walking) facingRight = g.SowX > lastSowX;
             lastSowX = g.SowX;
-            sow.sprite = oinking > 0f ? oink : scared > 0f || g.Gap < 0.18f ? scaredSow : pleased > 0f ? happy : walking && !facingRight ? charge : calm;
+            sow.sprite = g.Hurrying ? charge : oinking > 0f ? oink : scared > 0f || g.Gap < 0.18f ? scaredSow : pleased > 0f ? happy : walking && !facingRight ? charge : calm;
             sow.flipX = facingRight;   // the pictures face left, towards the back of the truck
             sow.transform.localRotation = Quaternion.Euler(0, 0, walking ? Mathf.Sin(distance * 0.12f) * 5f : 0f);
             for (int i = 0; i < bales.Count; i++) bales[i].enabled = i < g.Bales;
