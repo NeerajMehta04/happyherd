@@ -18,9 +18,9 @@ namespace HappyHerd
         OinkButton oink;
         readonly Sprite[] seasonIcons = new Sprite[4];
         Action useBlast, openMenu;
-        /// <summary>The logo over the panels of a tall phone.</summary>
-        GameObject logo;
-        const float LogoHeight = 58f;
+        FieldTouch touch;
+        /// <summary>Where the stick or a finger on the field sends her.</summary>
+        public Steering Steering { get; } = new Steering();
         readonly List<Text> babyLabels = new();
         readonly List<Text> friendLabels = new();
         Text roadLabel;
@@ -28,7 +28,10 @@ namespace HappyHerd
         float freedUntil, titleAge = TitleSeconds;
         readonly NewsQueue news = new NewsQueue();
         PopWords words;
-        bool wide;
+        bool wide, thumbs;
+        /// <summary>The panels were built for this much room under the field or beside it.</summary>
+        float builtFor;
+        float panelScale = 1f;
         const float TitleSeconds = 2.6f;
         Text cue;
 
@@ -53,26 +56,53 @@ namespace HappyHerd
             this.openMenu = openMenu;
             for (int i = 0; i < seasonIcons.Length; i++) seasonIcons[i] = PanelIcons.Load(PanelIcons.Seasons[i]);
             field = UiKit.Node("Field Area", transform, 0, 0, 480, 480);
-            BuildPanels();
+            // Behind the panels: what is no button leads her.
+            var window = UiKit.Node("Field Touch", transform, 0, 0, Size.x, Size.y);
+            window.gameObject.AddComponent<Image>().color = Color.clear;
+            touch = window.gameObject.AddComponent<FieldTouch>();
+            touch.steering = Steering;
+            touch.doubleTapped = useBlast;
+            thumbs = true;
+            BuildPanels(ScreenLayout.For(540, 960).second.size);
             BuildOverField();
         }
 
         /// <summary>
         /// The panels for this shape of screen. On a phone they are as wide as the field: where she is and her needs over
-        /// it, the visitor and a big Oink under the thumb. Beside a wide field the same pieces stand under each other.
+        /// it, the visitor's strip under it, then the stick and the round Oink under the thumbs. On a phone held sideways
+        /// the stick and the Oink stand at the sides. The counts have no room beside the thumbs; the pause menu shows them.
         /// </summary>
-        void BuildPanels()
+        /// <param name="room">The size of the second panel, in the panels' own units.</param>
+        void BuildPanels(Vector2 room)
         {
             if (first != null) UiKit.Drop(first.gameObject);
             if (second != null) UiKit.Drop(second.gameObject);
-            logo = null;
+            friends = season = fed = taken = null;
             first = UiKit.Node("Needs", transform, 0, 0, 0, 0);
             second = UiKit.Node("Quest", transform, 0, 0, 0, 0);
             // Under the words laid over the field and the menus.
             second.SetAsFirstSibling();
             first.SetAsFirstSibling();
+            touch.transform.SetAsFirstSibling();
+            builtFor = room.y;
             Sprite heart = PanelIcons.Heart(), apple = PanelIcons.Apple(), daisy = PanelIcons.Load("happy"), glass = PanelIcons.Load("age"), tag = PanelIcons.Load("tag");
-            if (wide)
+            if (wide && thumbs)
+            {
+                const float w = ScreenLayout.PanelWidth;
+                board = new PlaceBoard(first, new Rect(0, 1, 146, 46), new Rect(0, 56, w, 36), new Rect(0, 94, w, 18), true);
+                age = new Chip(first, 152, 3, 118, "Age", glass, 17);
+                life = new Meter(first, 0, 118, w, "Life", heart, PanelIcons.HeartTint);
+                food = new Meter(first, 0, 164, w, "Food", apple, Color.white);
+                happy = new Meter(first, 0, 210, w, "Happy", daisy, Color.white);
+                // Both thumbs at the same height, as low as they reach with ease.
+                float top = 260f, across = Mathf.Min(230f, room.y - top - 8f), middle = Mathf.Max(top + across / 2f, room.y - across / 2f - 26f);
+                Joystick.Make(first, new Rect(0, top, w, room.y - top), new Vector2(w / 2f, middle - top), across, Steering);
+
+                PauseButton(218, 0, 52, 46);
+                card = new VisitorCard(second, 0, 58, w, 168, true);
+                oink = new OinkButton(second, new Vector2(w / 2f, middle), 186f, useBlast);
+            }
+            else if (wide)
             {
                 const float w = ScreenLayout.PanelWidth;
                 var title = PanelIcons.Load("logo");
@@ -86,7 +116,7 @@ namespace HappyHerd
                 friends = new Chip(second, 0, 2, 206, "Friends", PanelIcons.Sow("happy"));
                 PauseButton(218, 0, 52, 46);
                 card = new VisitorCard(second, 0, 58, w, 168, true);
-                oink = new OinkButton(second, 0, 244, w, 78, true, useBlast);
+                oink = new OinkButton(second, 0, 244, w, 78, useBlast);
                 season = new Chip(second, 0, 330, 86, "Spring", seasonIcons[0]);
                 fed = new Chip(second, 92, 330, 86, "Fed", apple);
                 taken = new Chip(second, 184, 330, 86, "Taken", tag);
@@ -96,20 +126,17 @@ namespace HappyHerd
                 board = new PlaceBoard(first, new Rect(0, 1, 142, 46), new Rect(156, 0, 166, 36), new Rect(145, 36, 188, 18), true);
                 age = new Chip(first, 334, 3, 124, "Age", glass, 17);
                 PauseButton(468, 1, 52, 46, first);
-                // Over it all on a tall phone, where there is room for it.
-                var drawn = PanelIcons.Load("logo");
-                if (drawn != null) logo = PanelIcons.Place(first, drawn, (ScreenLayout.PhoneWidth - LogoHeight * drawn.rect.width / drawn.rect.height) / 2f, -LogoHeight - 14f, 400, LogoHeight, Color.white).gameObject;
                 const float w = 166f, step = 177f;
                 life = new Meter(first, 0, 62, w, "Life", heart, PanelIcons.HeartTint);
                 food = new Meter(first, step, 62, w, "Food", apple, Color.white);
                 happy = new Meter(first, step * 2, 62, w, "Happy", daisy, Color.white);
 
-                card = new VisitorCard(second, 0, 12, 354, 120, false);
-                oink = new OinkButton(second, 364, 12, 156, 120, false, useBlast);
-                friends = new Chip(second, 0, 140, 124, "Friends", PanelIcons.Sow("happy"));
-                season = new Chip(second, 132, 140, 124, "Spring", seasonIcons[0]);
-                fed = new Chip(second, 264, 140, 124, "Fed", apple);
-                taken = new Chip(second, 396, 140, 124, "Taken", tag);
+                card = new VisitorCard(second, 0, 0, ScreenLayout.PhoneWidth, ScreenLayout.StripHeight, false);
+                // Room for the thumbs: the home bar of a phone lies along the foot of it.
+                float top = ScreenLayout.StripHeight + ScreenLayout.Gap, high = room.y - top;
+                float across = Mathf.Min(204f, high - 8f), middle = Mathf.Max(across / 2f + 2f, high * 0.47f);
+                Joystick.Make(second, new Rect(0, top, 316, high), new Vector2(133, middle), across, Steering);
+                oink = new OinkButton(second, new Vector2(418, top + middle + 4f), 168f, useBlast);
             }
         }
 
@@ -142,14 +169,20 @@ namespace HappyHerd
 
         public void Apply(ScreenLayout layout)
         {
-            if (wide == layout.portrait)
+            var room = layout.second.size / layout.panelScale;
+            if (wide == layout.portrait || thumbs != layout.thumbs || (thumbs && Mathf.Abs(room.y - builtFor) > 1f))
             {
                 wide = !layout.portrait;
-                BuildPanels();
+                thumbs = layout.thumbs;
+                BuildPanels(room);
             }
-            Place(first, layout.first);
-            if (logo != null) logo.SetActive(layout.first.y >= LogoHeight + 24f);
-            Place(second, layout.second);
+            panelScale = layout.panelScale;
+            Place(first, layout.first, panelScale);
+            Place(second, layout.second, panelScale);
+            touch.GetComponent<RectTransform>().sizeDelta = layout.size;
+            touch.field = layout.field;
+            touch.grain = panelScale;
+            touch.mouseDead = MouseDead * layout.field.width;
             Place(field, layout.field);
             Size = layout.size;
             float side = layout.field.width;
@@ -160,10 +193,14 @@ namespace HappyHerd
             placeTitle.rectTransform.anchoredPosition = new Vector2((side - 420) / 2f, -(side * 0.2f));
         }
 
-        static void Place(RectTransform node, Rect rect)
+        /// <summary>How far the mouse must be dragged to steer, as a share of the field's width; the game sets it.</summary>
+        public float MouseDead { get; set; } = 0.025f;
+
+        static void Place(RectTransform node, Rect rect, float scale = 1f)
         {
             node.anchoredPosition = new Vector2(rect.x, -rect.y);
-            node.sizeDelta = rect.size;
+            node.sizeDelta = rect.size / scale;
+            node.localScale = new Vector3(scale, scale, 1f);
         }
 
         /// <summary>News for the line outside the field; it waits its turn behind what is there.</summary>
@@ -188,7 +225,7 @@ namespace HappyHerd
         float fieldSide;
         Rect newsAt;
 
-        /// <summary>The news in its place: on a phone a slim pill as wide as its words, on a wide screen a card under the quest panel.</summary>
+        /// <summary>The news in its place: on a phone a slim pill as wide as its words, beside the pause button when it is held sideways, on a computer a card under the quest panel.</summary>
         void RefreshNews(float dt)
         {
             if (!Hush) news.Tick(dt);
@@ -196,13 +233,14 @@ namespace HappyHerd
             messageBox.gameObject.SetActive(on);
             if (!on) return;
             message.text = news.Text;
-            float width = wide ? newsAt.width : Mathf.Min(newsAt.width, PreferredWidth(news.Text) + 30f);
-            messageBox.rectTransform.sizeDelta = new Vector2(width, newsAt.height);
-            message.rectTransform.sizeDelta = new Vector2(width - 20f, newsAt.height - 4f);
-            messageBox.rectTransform.anchoredPosition = new Vector2(newsAt.x + (newsAt.width - width) / 2f, -newsAt.y);
+            var room = newsAt.size / panelScale;
+            float width = wide ? room.x : Mathf.Min(room.x, PreferredWidth(news.Text) + 30f);
+            messageBox.rectTransform.sizeDelta = new Vector2(width, room.y);
+            message.rectTransform.sizeDelta = new Vector2(width - 20f, room.y - 4f);
+            messageBox.rectTransform.anchoredPosition = new Vector2(newsAt.x + (room.x - width) / 2f * panelScale, -newsAt.y);
             // It drops into place, so the corner of the eye catches it.
             float t = Quiet ? 1f : Mathf.Clamp01(news.Shown / 0.22f);
-            messageBox.rectTransform.localScale = new Vector3(1f, 0.4f + 0.6f * Mathf.Sin(t * Mathf.PI * 0.5f), 1f);
+            messageBox.rectTransform.localScale = new Vector3(1f, 0.4f + 0.6f * Mathf.Sin(t * Mathf.PI * 0.5f), 1f) * panelScale;
         }
 
         /// <summary>How wide a line is at full size, so the pill fits it.</summary>
@@ -334,14 +372,31 @@ namespace HappyHerd
             food.Set(sim.Hunger / 100f, Mathf.CeilToInt(sim.Hunger).ToString(), Level(sim.Hunger / 100f, "#FF9A2E"), dt);
             happy.Set(sim.Happy / sim.MaxHappy, WithMaximum(sim.Happy, sim.MaxHappy), Level(sim.Happy / sim.MaxHappy, "#FFC93A"), dt);
 
-            var (count, what) = Herd(captive, sim.Progress);
-            friends.Set(count.ToString(), dt, what);
-            season.Set("Day " + sim.Day, 0f, HerdSim.SeasonName(sim.Season), seasonIcons[(int)sim.Season]);
-            fed.Set(sim.Fed.ToString(), dt);
-            taken.Set(sim.BabiesTaken.ToString(), dt);
+            if (friends != null)
+            {
+                var chips = new[] { friends, season, fed, taken };
+                var counts = Counts(sim, captive);
+                for (int i = 0; i < chips.Length; i++) chips[i].Set(counts[i].number, i == 1 ? 0f : dt, counts[i].what, counts[i].icon);
+            }
             RefreshCard(sim, dt);
             RefreshOink(sim, dt);
         }
+
+        /// <summary>The herd, the season, what she has eaten and the piglets taken: chips on a computer, in the pause menu on a phone.</summary>
+        public (string what, string number, Sprite icon)[] Counts(HerdSim sim, int captive)
+        {
+            var (count, what) = Herd(captive, sim.Progress);
+            herdIcon ??= PanelIcons.Sow("happy");
+            fedIcon ??= PanelIcons.Apple();
+            tagIcon ??= PanelIcons.Load("tag");
+            return new[]
+            {
+                (what, count.ToString(), herdIcon), (HerdSim.SeasonName(sim.Season), "Day " + sim.Day, seasonIcons[(int)sim.Season]),
+                ("Fed", sim.Fed.ToString(), fedIcon), ("Taken", sim.BabiesTaken.ToString(), tagIcon),
+            };
+        }
+
+        Sprite herdIcon, fedIcon, tagIcon;
 
         /// <summary>A meter's own colour, amber when it runs low and red when it is nearly empty.</summary>
         static Color Level(float share, string full) => Painter.Hex(share > 0.55f ? full : share > Meter.Low ? "#FFB52E" : "#FF4B36");
@@ -375,7 +430,7 @@ namespace HappyHerd
         void RefreshOink(HerdSim sim, float dt)
         {
             bool ready = sim.BlastCooldown <= 0f;
-            string says = "Oink!", below = !ready ? $"{sim.BlastCooldown:0.0}s" : wide && !Application.isMobilePlatform ? "Space" : "Ready!";
+            string says = "Oink!", below = !ready ? $"{sim.BlastCooldown:0.0}s" : !thumbs ? "Space" : "Ready!";
             float charge = 1f - sim.BlastCooldown / sim.BlastRecharge;
             var shade = UiKit.Go;
             if (sim.CrateStage == CrateStage.Nursing)

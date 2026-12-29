@@ -342,6 +342,26 @@ namespace HappyHerd.Tests
             Assert.Greater(Behind().a, 0.9f, "from the title there is no game to show");
         }
 
+        [Test]
+        public void ThePauseMenuOfAPhoneCountsWhatHasNoRoomInPlay()
+        {
+            screens.ShowPause(false);
+            CollectionAssert.DoesNotContain(Words(), "Taken");
+            float before = Find("Resume").GetComponent<RectTransform>().anchoredPosition.y;
+            screens.SetMenu(new MenuActions { play = () => { }, toTitle = () => { }, counts = () => new[] { ("Friends", "3", (Sprite)null), ("Autumn", "Day 8", null), ("Fed", "69", null), ("Taken", "0", null) } });
+            foreach (var (width, height) in new[] { (1170, 2370), (1080, 1920), (2200, 1115) })
+            {
+                var layout = ScreenLayout.For(width, height, true);
+                screens.Apply(layout);
+                screens.ShowPause(true);
+                CollectionAssert.IsSubsetOf(new[] { "Resume", "Friends", "3", "Autumn", "Day 8", "Fed", "69", "Taken", "0" }, Words());
+                Assert.Greater(Find("Resume").GetComponent<RectTransform>().anchoredPosition.y, before, "the buttons make room");
+                var page = OpenPage();
+                var chip = page.GetComponentsInChildren<RectTransform>().First(r => r.name == "Taken");
+                Assert.LessOrEqual(-page.anchoredPosition.y - chip.anchoredPosition.y + 42f, layout.field.yMax, "inside the field");
+            }
+        }
+
         [TestCase(1080, 2340)]
         [TestCase(1920, 1080)]
         [TestCase(765, 753)]

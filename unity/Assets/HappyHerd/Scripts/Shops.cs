@@ -428,7 +428,7 @@ namespace HappyHerd
             JustEaten.Clear();
             if (Done) return;
             Time += dt;
-            if (direction.x != 0f && direction.y != 0f) direction *= 0.707f;
+            direction = HerdSim.Pace(direction);
             var to = Sow + direction * (speed * dt);
             Sow = new Vector2(Mathf.Clamp(to.x, Floor.xMin, Floor.xMax), Mathf.Clamp(to.y, Floor.yMin, Floor.yMax));
             for (int i = snacks.Count - 1; i >= 0; i--)

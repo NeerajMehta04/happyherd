@@ -41,7 +41,6 @@ namespace HappyHerd
         Effects effects;
         HunterViews hunterViews;
         Difficulty difficulty;
-        float lastTap = -1f;
         Progress progress;
         Hud hud;
         PigVoice voice;
@@ -68,7 +67,9 @@ namespace HappyHerd
         Screens screens;
         Canvas canvas;
         ScreenLayout layout;
-        bool lifeOver, pressOnUi;
+        bool lifeOver;
+        /// <summary>A screen for fingers: a phone, or one that has been touched.</summary>
+        bool touched;
         QuestViews questViews;
         QuestGameViews questGameViews;
         CrateSowViews crateSows;
@@ -79,7 +80,6 @@ namespace HappyHerd
         readonly Dictionary<Sprite, Sprite> rims = new();
         static readonly Color RimColor = new Color(1f, 0.97f, 0.88f, 0.92f);
         Sprite apple, carrot, berry, mushroom, corn, foodShadow;
-        Vector2? touchStart;
         SpriteRenderer pigShadowRenderer;
 
         public HerdSim Sim => sim;
@@ -617,7 +617,6 @@ namespace HappyHerd
                 if (!paused)
                 {
                     if (keys != null && keys.spaceKey.wasPressedThisFrame) sim.Blast();
-                    if (DoubleTapped()) sim.Blast();
                     sim.Step(dt, ReadDirection());
                     effects.Tick(dt);
                 }
@@ -668,7 +667,8 @@ namespace HappyHerd
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
             hud = UiKit.Node("HUD", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Hud>();
-            hud.Init(() => { if (!paused && !moment.Active) sim.Blast(); }, OpenPause);
+            hud.Init(() => { if (!paused && !moment.Active && !screens.Open) sim.Blast(); }, OpenPause);
+            hud.MouseDead = config.touchDeadZone / config.fieldSize;
             screens = UiKit.Node("Screens", root.transform, 0, 0, 0, 0).gameObject.AddComponent<Screens>();
             screens.Init(StartLife, NewJourney);
             screens.SetMenu(new MenuActions
@@ -692,6 +692,8 @@ namespace HappyHerd
                 },
                 progress = () => progress,
                 quests = () => questBook.quests,
+                // On a computer they stand beside the field all the time.
+                counts = () => layout.thumbs ? hud.Counts(sim, questBook.quests.Count - progress.freedPigs.Count) : null,
             });
         }
 
@@ -740,19 +742,6 @@ namespace HappyHerd
             StartLife();
         }
 
-        /// <summary>Two taps on the field within 0.3s, the touch control for Oink Blast.</summary>
-        bool DoubleTapped()
-        {
-            var pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasReleasedThisFrame) return false;
-            var world = view.ScreenToWorldPoint(pointer.position.ReadValue());
-            float half = config.fieldSize / 2f / PixelsPerUnit;
-            if (Mathf.Abs(world.x) > half || Mathf.Abs(world.y) > half) return false;
-            bool twice = Time.time - lastTap < 0.3f;
-            lastTap = Time.time;
-            return twice;
-        }
-
         SpriteRenderer MakeOverlay(string name, int order)
         {
             var texture = Texture2D.whiteTexture;
@@ -765,7 +754,7 @@ namespace HappyHerd
             return renderer;
         }
 
-        /// <summary>Keyboard (WASD/arrows) plus mouse or touch drag, y down like the web game.</summary>
+        /// <summary>Keyboard (WASD/arrows) plus the stick or a drag on the field, y down like the web game.</summary>
         Vector2 ReadDirection()
         {
             var direction = Vector2.zero;
@@ -778,32 +767,14 @@ namespace HappyHerd
                 if (keys.downArrowKey.isPressed || keys.sKey.isPressed) direction.y += 1;
             }
 
-            var pointer = Pointer.current;
-            // A press that starts on a button is not a drag.
-            if (pointer != null && pointer.press.wasPressedThisFrame)
-                pressOnUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            if (pointer == null || !pointer.press.isPressed || pressOnUi)
-            {
-                touchStart = null;
-                return direction;
-            }
-
-            var position = pointer.position.ReadValue();
-            touchStart ??= position;
-            var drag = (Vector2)(view.ScreenToWorldPoint(position) - view.ScreenToWorldPoint(touchStart.Value))
-                       * PixelsPerUnit;
-            float dead = config.touchDeadZone;
-            if (drag.x < -dead) direction.x -= 1;
-            if (drag.x > dead) direction.x += 1;
-            if (drag.y > dead) direction.y -= 1;   // dragging up the screen
-            if (drag.y < -dead) direction.y += 1;
-            return direction;
+            return direction + hud.Steering.Direction;
         }
 
         void Sync()
         {
             // Fit the field into the space the panels leave.
-            layout = ScreenLayout.For(Screen.width, Screen.height);
+            touched |= Application.isMobilePlatform || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed);
+            layout = ScreenLayout.For(Screen.width, Screen.height, touched);
             canvas.scaleFactor = layout.scale;
             hud.Apply(layout);
             screens.Apply(layout);
@@ -824,7 +795,8 @@ namespace HappyHerd
             if (!paused)
             {
                 walking = sim.Phase == Phase.Playing && (sim.PlayerPosition - lastPosition).sqrMagnitude > 0.01f;
-                if (walking && Mathf.Abs(sim.PlayerPosition.x - lastPosition.x) > 0.05f)
+                // Not for the little sideways drift of a thumb that pushes up or down.
+                if (walking && Mathf.Abs(sim.PlayerPosition.x - lastPosition.x) > Mathf.Max(0.05f, 0.2f * (sim.PlayerPosition - lastPosition).magnitude))
                 {
                     bool right = sim.PlayerPosition.x > lastPosition.x;
                     if (right != facingRight) sinceTurn = 0f;

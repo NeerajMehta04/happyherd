@@ -20,7 +20,7 @@ namespace HappyHerd
         public static readonly Color Dim = Painter.Hex("#7A5A48");
 
         static Font regular, heavy, big;
-        static Sprite card, pill, fill, warm, soft, board, tray, track, fluid, plate, straw, glow, shadow;
+        static Sprite card, pill, fill, warm, soft, board, tray, track, fluid, plate, straw, glow, shadow, disc, discFill;
 
         /// <summary>How deep the lower edge of a button and of a board is.</summary>
         public const float ButtonLip = 5f, BoardLip = 6f;
@@ -83,6 +83,11 @@ namespace HappyHerd
         public static Sprite Board => board != null ? board : board = Slab(8f, 3f, BoardLip, t =>
             Color.Lerp(Painter.Hex("#D6965C"), Painter.Hex("#B06E3E"), t) * (Mathf.Abs(t - 0.22f) < 0.025f || Mathf.Abs(t - 0.84f) < 0.025f ? new Color(0.84f, 0.80f, 0.76f) : Color.white),
             Painter.Hex("#744226"));
+        /// <summary>A round button (its outline, its thick lower edge and an empty face), and the colour that fills it; tint them. Drawn whole, <see cref="DiscTall"/> times as high as wide.</summary>
+        public static Sprite Disc => disc != null ? disc : disc = Slab(DiscRadius, DiscEdge, DiscLip, t => Color.Lerp(Color.white, new Color(0.93f, 0.88f, 0.86f), t), new Color(0.70f, 0.45f, 0.42f), 0f);
+        public static Sprite DiscFill => discFill != null ? discFill : discFill = Slab(DiscRadius, 0f, 0f, t => Color.Lerp(Color.white, new Color(0.97f, 0.70f, 0.50f), t), Color.white, 0.4f);
+        const float DiscRadius = 56f, DiscEdge = 2.8f, DiscLip = 6f, DiscWide = DiscRadius * 2f + 2f;
+        public const float DiscTall = (DiscWide + DiscLip) / DiscWide, DiscInset = DiscEdge / DiscWide;
         /// <summary>One straw, for the ones that fly about; tint it.</summary>
         public static Sprite Straw => straw != null ? straw : straw = Slab(2.6f, 1.2f, 0f, t => Color.white, Color.white);
         /// <summary>White light, brightest in its middle.</summary>

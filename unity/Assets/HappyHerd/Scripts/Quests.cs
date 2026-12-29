@@ -250,10 +250,12 @@ namespace HappyHerd
         void CheckSpin(Vector2 direction)
         {
             if (!Waiting || Visitor.quest.action != QuestAction.Spin || DistanceTo(Visitor) >= Reach(QuestAction.Spin)) return;
-            if (direction.x < 0f) Visitor.spins.Add(0);
-            if (direction.x > 0f) Visitor.spins.Add(1);
-            if (direction.y < 0f) Visitor.spins.Add(2);
-            if (direction.y > 0f) Visitor.spins.Add(3);
+            // Clearly that way: the stick is never quite straight.
+            const float clear = 0.5f;
+            if (direction.x < -clear) Visitor.spins.Add(0);
+            if (direction.x > clear) Visitor.spins.Add(1);
+            if (direction.y < -clear) Visitor.spins.Add(2);
+            if (direction.y > clear) Visitor.spins.Add(3);
             if (Visitor.spins.Count >= 4) Succeed();
         }
 

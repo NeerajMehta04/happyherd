@@ -34,6 +34,9 @@ namespace HappyHerd
         /// <summary>Where a new word starts over one that began at <paramref name="lift"/> and has floated up for a share of its life.</summary>
         public static float Above(float lift, float share) => lift + Rise * share + Step;
 
+        /// <summary>A word's size for a share of its life: whole, and gone at the end.</summary>
+        public static float Leaving(float share) => Mathf.SmoothStep(0f, 1f, (1f - share) / 0.2f);
+
         public void Show(Pop pop)
         {
             // Two at once over the sow: the newer one starts above the older one.
@@ -98,7 +101,9 @@ namespace HappyHerd
                 at.x = Mathf.Clamp(at.x, half, Mathf.Max(half, field.sizeDelta.x - half));
                 float pop = word.age < 0.18f ? Mathf.Lerp(0.5f, 1.2f, word.age / 0.18f) : Mathf.Lerp(1.2f, 1f, (word.age - 0.18f) / 0.12f);
                 if (alarm) pop *= 1f + 0.08f * Mathf.Sin(word.age * 22f);
-                word.label.color = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - t) / 0.35f));
+                // It shrinks away: faded, its letters showed the layers of their edge and looked like a smudge.
+                pop *= Leaving(t);
+                word.label.color = Color.white;
                 var rect = word.label.rectTransform;
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.localScale = Vector3.one * pop;

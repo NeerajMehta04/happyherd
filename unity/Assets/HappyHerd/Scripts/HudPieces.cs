@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace HappyHerd
@@ -178,21 +179,24 @@ namespace HappyHerd
         readonly float hintHeight, clockTop;
         string picture;
         float pop = 1f, time;
+        /// <summary>The strip's room for the task.</summary>
+        public const float TaskAcross = 290f;
 
-        /// <param name="wide">Beside the field there is less room across, so the hint goes under the portrait.</param>
+        /// <param name="wide">Beside the field there is less room across, so the hint goes under the portrait. Otherwise it is a slim strip under the field, with who it is at its right end.</param>
         public VisitorCard(Transform parent, float x, float y, float w, float h, bool wide)
         {
             var root = UiKit.Node("Card", parent, x, y, w, h);
             UiKit.Sheet("Paper", root, 0, 0, w, h, UiKit.Tray);
-            tileAt = wide ? new Rect(9, 9, 84, 88) : new Rect(9, 9, 94, h - 24);
+            tileAt = wide ? new Rect(9, 9, 84, 88) : new Rect(9, 9, 74, h - 24);
             tile = UiKit.Sheet("Tile", root, tileAt.x, tileAt.y, tileAt.width, tileAt.height, UiKit.Warm);
             bust = UiKit.Node("Portrait", root, 0, 0, 10, 10).gameObject.AddComponent<Image>();
             bust.raycastTarget = false;
             float left = tileAt.xMax + 9f, across = w - left - 12f;
-            name = UiKit.Label(root, left, 8, across, 16, "", 12, UiKit.Dim, bold: true);
-            task = UiKit.Word(root, left, 23, across, wide ? 72 : 30, "", 22, Look.Gold, wide ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft, 0f);
-            float hintLeft = wide ? 14f : left, hintAcross = wide ? w - 28f : across, hintTop = wide ? 101f : 54f;
-            clockTop = h - 32f;
+            name = UiKit.Label(root, wide ? left : left + TaskAcross, 8, wide ? across : across - TaskAcross, wide ? 16 : 24, "", wide ? 12 : 13, UiKit.Dim, wide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, true);
+            UiKit.Shrink(name, 8);
+            task = UiKit.Word(root, left, wide ? 23 : 5, wide ? across : TaskAcross, wide ? 72 : 30, "", 22, Look.Gold, wide ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft, 0f);
+            float hintLeft = wide ? 14f : left, hintAcross = wide ? w - 28f : across, hintTop = wide ? 101f : 35f;
+            clockTop = h - (wide ? 32f : 34f);
             hintHeight = clockTop - hintTop - 2f;
             hint = UiKit.Label(root, hintLeft, hintTop, hintAcross, hintHeight, "", 13, UiKit.Ink, TextAnchor.UpperLeft);
             UiKit.Shrink(hint, 9);
@@ -257,10 +261,14 @@ namespace HappyHerd
         readonly Text word, under;
         readonly Sprite calling, resting;
         readonly float width;
+        readonly bool round;
+        /// <summary>Which of its words has room for how big a letter.</summary>
+        readonly int size = 34;
         bool full = true;
         float jump;
 
-        public OinkButton(Transform parent, float x, float y, float w, float h, bool wide, Action press)
+        /// <summary>The wide one of a computer's screen.</summary>
+        public OinkButton(Transform parent, float x, float y, float w, float h, Action press)
         {
             width = w;
             var root = UiKit.Node("Oink", parent, x, y, w, h);
@@ -281,20 +289,65 @@ namespace HappyHerd
             resting = PanelIcons.Sow("calm");
             if (calling != null)
             {
-                float side = wide ? 90f : 84f;
-                face = PanelIcons.Place(back.transform, calling, wide ? 6 : (w - side) / 2f + 3f, wide ? -15 : -20, side, Color.white);
+                face = PanelIcons.Place(back.transform, calling, 6, -15, 90, Color.white);
                 head = UiKit.Centre(face.rectTransform);
             }
-            float left = wide ? 94f : 4f;
-            word = UiKit.Word(back.transform, left, wide ? 8 : 60, w - left - (wide ? 8 : 4), 40, "Oink!", 34, Look.Cream, tilt: wide ? 3f : 2f);
-            under = UiKit.Word(back.transform, left, wide ? 49 : 96, w - left - (wide ? 8 : 4), 18, "", 14, Look.Cream, tilt: 0f);
+            word = UiKit.Word(back.transform, 94, 8, w - 102, 40, "Oink!", size, Look.Cream);
+            under = UiKit.Word(back.transform, 94, 49, w - 102, 18, "", 14, Look.Cream, tilt: 0f);
+        }
+
+        /// <summary>The round one under the right thumb: it fills from below, and calls the moment it is touched.</summary>
+        /// <param name="across">How wide it is; its lower edge and her ears reach past that.</param>
+        public OinkButton(Transform parent, Vector2 middle, float across, Action press)
+        {
+            round = true;
+            size = Mathf.RoundToInt(across * 0.235f);
+            float tall = across * UiKit.DiscTall, edge = across * UiKit.DiscInset;
+            var root = UiKit.Node("Oink", parent, middle.x - across / 2f, middle.y - across / 2f, across, tall);
+            var back = UiKit.Node("Face", root, 0, 0, across, tall).gameObject.AddComponent<Image>();
+            back.sprite = UiKit.Disc;
+            back.color = Painter.Hex("#B98E6C");
+            UiKit.Centre(back.rectTransform);
+            button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            root.gameObject.AddComponent<AtOnce>().press = press;
+            ButtonFeel.On(root.gameObject, back.rectTransform);
+            fluid = UiKit.Node("Fluid", back.transform, edge, edge, across - edge * 2f, across - edge * 2f).gameObject.AddComponent<Image>();
+            fluid.sprite = UiKit.DiscFill;
+            fluid.type = Image.Type.Filled;
+            fluid.fillMethod = Image.FillMethod.Vertical;
+            fluid.fillOrigin = (int)Image.OriginVertical.Bottom;
+            fluid.raycastTarget = false;
+            calling = PanelIcons.Sow("oink");
+            resting = PanelIcons.Sow("calm");
+            if (calling != null)
+            {
+                float side = across * 0.66f;
+                face = PanelIcons.Place(back.transform, calling, (across - side) / 2f + 2f, -across * 0.13f, side, Color.white);
+                head = UiKit.Centre(face.rectTransform);
+            }
+            word = UiKit.Word(back.transform, across * 0.06f, across * 0.5f, across * 0.88f, across * 0.26f, "Oink!", size, Look.Cream, tilt: 2f);
+            under = UiKit.Word(back.transform, across * 0.17f, across * 0.755f, across * 0.66f, across * 0.12f, "", Mathf.RoundToInt(across * 0.09f), Look.Cream, tilt: 0f);
+        }
+
+        /// <summary>Presses as the finger comes down, not as it leaves: a hunter is close.</summary>
+        class AtOnce : MonoBehaviour, IPointerDownHandler
+        {
+            public Action press;
+            public void OnPointerDown(PointerEventData _)
+            {
+                if (GetComponent<Button>().interactable) press();
+            }
         }
 
         public void Set(string says, string below, float charge, Color shade, bool ready, float dt)
         {
-            if (word.text != says) UiKit.Refit(word, says, 34);
-            if (under.text != below) under.text = below;
-            window.sizeDelta = new Vector2(width * Mathf.Clamp01(charge), window.sizeDelta.y);
+            if (word.text != says) UiKit.Refit(word, says, size);
+            if (under.text != below) UiKit.Refit(under, below, round ? Mathf.RoundToInt(size * 0.4f) : 14);
+            if (round) fluid.fillAmount = Mathf.Clamp01(charge);
+            else window.sizeDelta = new Vector2(width * Mathf.Clamp01(charge), window.sizeDelta.y);
             fluid.color = shade;
             button.interactable = ready;
             if (ready && !full) jump = 1f;

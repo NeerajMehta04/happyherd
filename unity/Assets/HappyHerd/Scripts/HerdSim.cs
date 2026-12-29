@@ -96,7 +96,7 @@ namespace HappyHerd
             }
         }
 
-        /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down.</param>
+        /// <param name="direction">Each axis is -1, 0 or 1 (or more if keys and touch agree), y down; from the stick any way, up to 1 long.</param>
         public void Step(float dt, Vector2 direction)
         {
             if (Phase != Phase.Playing) return;
@@ -241,9 +241,13 @@ namespace HappyHerd
 
         float Next() => (float)random.NextDouble();
 
+        /// <summary>Two keys at once are no faster than one; the stick's way is as long as it should be already.</summary>
+        public static Vector2 Pace(Vector2 direction) =>
+            direction.x != 0f && direction.y != 0f && direction.sqrMagnitude > 1.001f ? direction * Diagonal : direction;
+
         void Move(float dt, Vector2 direction)
         {
-            if (direction.x != 0f && direction.y != 0f) direction *= Diagonal;
+            direction = Pace(direction);
             float min = config.fenceMargin, max = config.fieldSize - config.fenceMargin;
             var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * TerrainSpeed * dt);
             PlayerPosition = Map.Slide(PlayerPosition, new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max)), Body);

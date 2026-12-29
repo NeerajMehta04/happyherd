@@ -23,6 +23,8 @@ namespace HappyHerd
         public Action<Difficulty> setDifficulty;
         public Func<Progress> progress;
         public Func<IReadOnlyList<Quest>> quests;
+        /// <summary>What the pause menu counts for a phone, whose thumbs need the room in play; null for none.</summary>
+        public Func<(string what, string number, Sprite icon)[]> counts;
     }
 
     /// <summary>The menus: the title screen, the pause menu, How to Play, Settings and Credits.</summary>
@@ -130,13 +132,18 @@ namespace HappyHerd
             centred = false;
             Show(Screen_.Menu, page =>
             {
-                UiKit.Word(page, 0, 86, page.sizeDelta.x, 54, "Paused", 46, Look.Cream);
-                UiKit.Button(page, 150, 150, PauseWidth, 48, "Resume", UiKit.Go, UiKit.OnAccent, menu.play, 20);
-                MenuButton(page, 150, 206, PauseWidth, "How to Play", () => ShowHowToPlay(ShowPause));
-                MenuButton(page, 150, 254, PauseWidth, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), ShowPause));
-                MenuButton(page, 150, 302, PauseWidth, "Settings", () => ShowSettings(ShowPause));
-                MenuButton(page, 150, 350, PauseWidth, "Back to Title", menu.toTitle);
-                OnShade(UiKit.Label(page, 145, 400, PauseWidth + 10, 24, "Her life waits for you here.", 14, UiKit.Panel, TextAnchor.MiddleCenter, true));
+                var counts = menu.counts?.Invoke();
+                // Higher up when the counts stand under them.
+                float y = counts != null ? 20f : 86f;
+                UiKit.Word(page, 0, y, page.sizeDelta.x, 54, "Paused", 46, Look.Cream);
+                UiKit.Button(page, 150, y + 64, PauseWidth, 48, "Resume", UiKit.Go, UiKit.OnAccent, menu.play, 20);
+                MenuButton(page, 150, y + 120, PauseWidth, "How to Play", () => ShowHowToPlay(ShowPause));
+                MenuButton(page, 150, y + 168, PauseWidth, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), ShowPause));
+                MenuButton(page, 150, y + 216, PauseWidth, "Settings", () => ShowSettings(ShowPause));
+                MenuButton(page, 150, y + 264, PauseWidth, "Back to Title", menu.toTitle);
+                OnShade(UiKit.Label(page, 145, y + 314, PauseWidth + 10, 24, "Her life waits for you here.", 14, UiKit.Panel, TextAnchor.MiddleCenter, true));
+                for (int i = 0; counts != null && i < counts.Length; i++)
+                    new Chip(page, 143 + i % 2 * 110, y + 346 + i / 2 * 48, 104, counts[i].what, counts[i].icon, 17).Set(counts[i].number, 0f);
             }, () => menu.play());
         }
 
@@ -183,13 +190,13 @@ namespace HappyHerd
             Show(Screen_.Menu, page =>
             {
                 Title(page, 0, "How to Play", 32, Look.Gold);
-                HowTo(page, 58, "Move and eat", "Drag a finger, or use the arrow keys.\nEat to stay alive. Hide from hunters.", art =>
+                HowTo(page, 58, "Move and eat", (thumbs ? "Push the stick, or drag on the field." : "Drag a finger, or use the arrow keys.") + "\nEat to stay alive. Hide from hunters.", art =>
                 {
                     Art(art, CharacterArt.Load("sow-calm", 70f, 20f), 8, 14, 78);
                     var apple = PanelIcons.Apple();
                     if (apple != null) Picture(art, "Apple", apple, 84, 56, 30, 30);
                 });
-                HowTo(page, 182, "Oink!", "Double-tap, press Space or the Oink! button.\nIt scares hunters away, then recharges.", art =>
+                HowTo(page, 182, "Oink!", (thumbs ? "Press the Oink! button, or tap the field twice." : "Double-tap, press Space or the Oink! button.") + "\nIt scares hunters away, then recharges.", art =>
                 {
                     var wave = Resources.Load<Texture2D>("Effects/oink-wave");
                     if (wave != null)

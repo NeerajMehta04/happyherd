@@ -27,7 +27,7 @@ namespace HappyHerd
         CanvasGroup group;
         RectTransform page;
         Screen_ current;
-        bool portrait;
+        bool portrait, thumbs;
         Vector2 size;
         Rect field;
         // What the current screen shows, so it can be rebuilt if the window changes shape.
@@ -43,8 +43,9 @@ namespace HappyHerd
 
         public void Apply(ScreenLayout layout)
         {
-            bool changed = portrait != layout.portrait || (size - layout.size).sqrMagnitude > 1f;
+            bool changed = portrait != layout.portrait || thumbs != layout.thumbs || (size - layout.size).sqrMagnitude > 1f;
             portrait = layout.portrait;
+            thumbs = layout.thumbs;
             size = layout.size;
             field = layout.field;
             if (changed && Open) Build();

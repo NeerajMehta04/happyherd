@@ -43,13 +43,15 @@ namespace HappyHerd.Tests
         Transform Panel(string name) => hud.transform.Find(name);
         string[] Words(string panel) => Panel(panel).GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
 
-        [TestCase(1080, 1920)]
-        [TestCase(1170, 2532)]
-        [TestCase(1920, 1080)]
-        [TestCase(1024, 768)]
-        public void EveryPieceKeepsInsideItsPanel(int width, int height)
+        [TestCase(1080, 1920, true)]
+        [TestCase(1170, 2370, true)]
+        [TestCase(1920, 1080, false)]
+        [TestCase(1024, 768, false)]
+        [TestCase(2200, 1115, true)]
+        [TestCase(1334, 750, true)]
+        public void EveryPieceKeepsInsideItsPanel(int width, int height, bool touch)
         {
-            var layout = ScreenLayout.For(width, height);
+            var layout = ScreenLayout.For(width, height, touch);
             hud.Apply(layout);
             Show(new Progress());
             var corners = new Vector3[4];
@@ -132,8 +134,8 @@ namespace HappyHerd.Tests
         [Test]
         public void LongTasksAreMadeToFit()
         {
-            // The phone's card has one line for the task, the wide screen's narrower one has room for more.
-            foreach (var room in new[] { new Vector2(230, 30), new Vector2(156, 72) })
+            // The phone's strip has one line for the task, the wide screen's narrower card has room for more.
+            foreach (var room in new[] { new Vector2(VisitorCard.TaskAcross, 30), new Vector2(156, 72) })
             {
                 var word = UiKit.Word(root.transform, 0, 0, room.x, room.y, "", 22, Look.Gold);
                 foreach (var quest in book.quests)
@@ -144,6 +146,33 @@ namespace HappyHerd.Tests
                     if (word.horizontalOverflow == HorizontalWrapMode.Overflow) Assert.LessOrEqual(word.preferredWidth, room.x, task);
                     else Assert.LessOrEqual(word.preferredHeight, room.y, task);
                 }
+            }
+        }
+
+        [Test]
+        public void WhatHasNoRoomBesideTheThumbsIsCounted()
+        {
+            hud.Apply(ScreenLayout.For(1170, 2370));
+            Show(new Progress());
+            CollectionAssert.DoesNotContain(Words("Quest"), "Fed");
+            CollectionAssert.AreEqual(new[] { "Friends", "Spring", "Fed", "Taken" }, hud.Counts(sim, 20).Select(c => c.what).ToArray());
+            CollectionAssert.AllItemsAreNotNull(hud.Counts(sim, 20).Select(c => c.icon).ToArray());
+            hud.Apply(ScreenLayout.For(1920, 1080));
+            Show(new Progress());
+            CollectionAssert.IsSubsetOf(new[] { "Fed", "Taken", "Spring", "Friends" }, Words("Quest"), "a computer shows them all the time");
+        }
+
+        [Test]
+        public void EveryHintCanBeReadInTheStrip()
+        {
+            hud.Apply(ScreenLayout.For(1170, 2370));
+            Show(new Progress());
+            var hint = Panel("Quest").GetComponentsInChildren<Text>().First(t => t.text.StartsWith("Eat, and stay safe"));
+            foreach (var quest in book.quests)
+            {
+                var made = new TextGenerator();
+                made.Populate(quest.hint, hint.GetGenerationSettings(new Vector2(hint.rectTransform.rect.width, 19f)));
+                Assert.GreaterOrEqual(made.characterCountVisible, quest.hint.Length, quest.hint);
             }
         }
     }
