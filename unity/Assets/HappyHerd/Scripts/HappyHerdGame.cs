@@ -62,6 +62,7 @@ namespace HappyHerd
         float tint;
         /// <summary>The dark wash that lifts as she arrives in a new place; seconds since it began (-1: none).</summary>
         SpriteRenderer veil;
+        CaptureView captureView;
         float veilTime = -1f;
         public const float VeilSeconds = 1.1f;
         Screens screens;
@@ -213,6 +214,22 @@ namespace HappyHerd
             seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 44), snowField.GetComponent<SpriteRenderer>());
             glow = MakeOverlay("Dawn and Dusk", 47);
             crateTint = MakeOverlay("Crate Tint", 49);
+            captureView = new GameObject("Carried Off").AddComponent<CaptureView>();
+            captureView.transform.SetParent(transform, false);
+            captureView.Init(config.fieldSize);
+            captureView.PickedUp += at => effects.Burst(at, Painter.Hex("#E8D8B0"), 8, Shape.Puff);
+            captureView.DoorsShut += at =>
+            {
+                voice.Thud();
+                effects.Rattle();
+                effects.Burst(at, Painter.Hex("#E8D8B0"), 8, Shape.Puff);
+            };
+            crateView.Landed += at =>
+            {
+                voice.Clang();
+                effects.Rattle();
+                foreach (float side in new[] { -40f, 40f }) effects.Burst(at + new Vector2(side, 14f), Painter.Hex("#E8D8B0"), 5, Shape.Puff);
+            };
             veil = MakeOverlay("Arrival Veil", 46);
             tint = 0f;
 
@@ -292,11 +309,14 @@ namespace HappyHerd
             voice.Stop();
             effects.Clear();
             hunterViews.Clear();
+            captureView.Clear();
             forestViews.Clear();
             questViews.Clear();
             questGameViews.Clear();
             crateSows.Clear();
             sim = new HerdSim(config, book: questBook, progress: progress) { Difficulty = difficulty };
+            cratePaint = config.CaptivePlace < 0 ? null : PigCoats.PaintCrates(config.Place(config.CaptivePlace),
+                questBook.quests.FindAll(q => q.captive && !progress.completedQuests.Contains(q.id)));
             bool newborn = FreshenStart();
             sim.PigFreed += pig =>
             {
@@ -444,6 +464,8 @@ namespace HappyHerd
                 hud.ShowPlace(Journey.Arrival(config, sim.PlaceIndex, sim.PigsToGo, sim.CameBack, sim.SneakedIn));
                 if (!place.captive) ProgressStore.Save(progress);   // how far she got is kept, even if the page is closed
                 veilTime = 0f;
+                // Carried in, she wakes in the dark, and the light comes up on her crate.
+                if (place.captive && !sim.SneakedIn) { veilTime = -1f; captureView.Wake(); }
                 lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
             };
             sim.BarnOpened += () =>
@@ -589,8 +611,24 @@ namespace HappyHerd
             }
         }
 
+        System.Collections.IEnumerator cratePaint;
+
+        /// <summary>
+        /// The pigs who wait in the Shed get their coats while she is still outside: a few thousandths of a second each
+        /// frame, more when nothing moves or she is on her way in.
+        /// </summary>
+        void PaintCrates()
+        {
+            if (cratePaint == null) return;
+            bool hurry = paused || screens.InMenu || sim.Captor != null || sim.Place.captive;
+            float till = Time.realtimeSinceStartup + (hurry ? 0.009f : 0.003f);
+            while (Time.realtimeSinceStartup < till)
+                if (!cratePaint.MoveNext()) { cratePaint = null; return; }
+        }
+
         void Update()
         {
+            PaintCrates();
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             var keys = Keyboard.current;
             if (screens.InMenu)
@@ -617,6 +655,9 @@ namespace HappyHerd
                 if (!paused)
                 {
                     if (keys != null && keys.spaceKey.wasPressedThisFrame) sim.Blast();
+                    // A new tap (after the first moment) or Space goes straight to the barn doors.
+                    if (sim.Captor != null && (keys != null && keys.spaceKey.wasPressedThisFrame
+                        || Pointer.current != null && Pointer.current.press.wasPressedThisFrame)) sim.HurryCaught();
                     sim.Step(dt, ReadDirection());
                     effects.Tick(dt);
                 }
@@ -630,7 +671,8 @@ namespace HappyHerd
             Sync();
             hunterViews.Sync(sim);
             forestViews.Sync(sim);
-            crateView.Sync(sim);
+            crateView.Sync(sim, paused ? 0f : dt);
+            captureView.Sync(sim, paused ? 0f : dt);
             terrainViews.Sync(sim, paused ? 0f : dt);
             roadOutView.Sync(sim, paused ? 0f : dt);
             crateSows.Sync(sim);
@@ -647,6 +689,7 @@ namespace HappyHerd
             if (sim.Phase != Phase.Playing && !lifeOver) EndOfLife();
             hud.Hush = moment.Active;
             hud.Quiet = paused || screens.InMenu;
+            hud.Dark = captureView.IsDark;
             hud.Refresh(sim, questBook.quests.Count - progress.freedPigs.Count, config.fieldSize,
                 sim.Getaway != null ? getawayView.SowAt(sim.Getaway) : sim.PlayerPosition,
                 paused || screens.InMenu ? 0f : dt);
@@ -823,9 +866,9 @@ namespace HappyHerd
             pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, bounce * 3f), config.fieldSize);
 
             // A cold grey wash while the world runs slow.
-            tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? 0.22f : 0f, Time.deltaTime * 0.5f);
+            tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? (sim.Place.captive ? 0.1f : 0.22f) : 0f, Time.deltaTime * 0.5f);
             crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
-            if (sim.CaughtLeft > 0f) veil.color = new Color(0.16f, 0.1f, 0.07f, 0.85f * Mathf.SmoothStep(0f, 1f, sim.CaughtShare));   // carried off
+            if (sim.CaughtLeft > 0f && sim.Captor == null) veil.color = new Color(0.16f, 0.1f, 0.07f, 0.85f * Mathf.SmoothStep(0f, 1f, sim.CaughtShare));   // she slips into the barn
             else if (veilTime >= 0f)
             {
                 veil.color = new Color(0.16f, 0.1f, 0.07f, VeilAlpha(veilTime));
@@ -838,7 +881,8 @@ namespace HappyHerd
             pigShadowRenderer.sortingOrder = pigRenderer.sortingOrder - 1;
             pigShadow.position = ToWorld(sim.PlayerPosition + new Vector2(0, config.playerRadius + 2), config.fieldSize);
             // The drawn crate has the sow in it.
-            bool inPicture = crateView.Drawn && sim.CrateStage != CrateStage.None;
+            // So does the farmer's, once he has her in his arms.
+            bool inPicture = crateView.Drawn && sim.CrateStage != CrateStage.None || sim.CarryShare > 0f && captureView.Drawn;
             pigRenderer.enabled = !inPicture;
             pigShadow.gameObject.SetActive(!inPicture);
 

@@ -221,7 +221,7 @@ namespace HappyHerd
         void SyncCues(HerdSim sim)
         {
             var v = sim.Visitor;
-            bool waiting = v != null && !v.leaving && visitorRoot != null;
+            bool waiting = v != null && !v.leaving && visitorRoot != null && sim.Captor == null;   // not while a farmer carries her off
             float ppu = HappyHerdGame.PixelsPerUnit;
 
             if (bubble != null)

@@ -68,17 +68,147 @@ namespace HappyHerd.Tests
 
             var where = sim.PlayerPosition;
             Assert.IsFalse(sim.Blast(), "her Oink does nothing as he carries her off");
-            Run(config.captureSeconds * 0.5f, Vector2.right);
+            Run(config.captureGrabSeconds + 0.3f, Vector2.right);
             Assert.AreEqual(where, sim.PlayerPosition, "she can't walk away");
-            Assert.That(sim.CaughtShare, Is.InRange(0.3f, 0.7f));
+            Assert.That(sim.CaughtShare, Is.InRange(0.2f, 0.7f));
 
-            Run(config.captureSeconds * 0.5f + 0.1f);
+            CarriedIn();
             Assert.AreEqual("Shed", arrived);
             Assert.AreEqual(CrateStage.Nursing, sim.CrateStage);
             Assert.IsEmpty(sim.Farmers, "he is not in there with her yet");
             Assert.AreEqual(config.Place(0).crateSpot, sim.CratePosition, "a crate of her own");
             foreach (var other in sim.CratedSows)
                 Assert.Greater(Vector2.Distance(other.centre, sim.CratePosition), 40f, "beside the others, not on one");
+        }
+
+        /// <summary>Until he has carried her into the Shed. Returns the seconds it took.</summary>
+        float CarriedIn()
+        {
+            float t = 0f;
+            for (; t < 10f && sim.CaughtLeft > 0f; t += 0.05f) sim.Step(0.05f, Vector2.zero);
+            return t;
+        }
+
+        [Test]
+        public void HeHoldsHerCarriesHerToTheBarnAndTheDoorsShut()
+        {
+            var door = sim.Place.barnDoor;
+            sim.PlayerPosition = new Vector2(400f, 380f);   // a long way off
+            Catch();
+            var from = sim.PlayerPosition;
+            Assert.IsNotNull(sim.Captor);
+            Assert.AreEqual(0f, sim.CarryShare, "first he holds her");
+            Assert.AreEqual(from, sim.CarriedAt);
+            float last = Vector2.Distance(from, door);
+            bool shutting = false;
+            for (int i = 0; i < 200 && sim.Captor != null; i++)
+            {
+                float away = Vector2.Distance(sim.CarriedAt, door);
+                Assert.LessOrEqual(away, last + 0.01f, "nearer and nearer to the barn");
+                last = away;
+                if (sim.ShutShare > 0f) { shutting = true; Assert.AreEqual(0f, away, 0.01f, "at the door as it shuts"); }
+                sim.Step(0.05f, Vector2.zero);
+            }
+            Assert.IsTrue(shutting);
+            Assert.IsTrue(sim.Place.captive);
+            Assert.AreEqual(0f, sim.CarryShare);
+        }
+
+        [Test]
+        public void FromBesideTheBarnHeWalksRoundItsCorner()
+        {
+            var door = new Vector2(98f, 113f);
+            var way = HerdSim.OnTheWay(new Vector2(220f, 60f), door, 0.5f);
+            Assert.Greater(way.y, door.y, "in front of the barn, not through it");
+            Assert.AreEqual(door, HerdSim.OnTheWay(new Vector2(220f, 60f), door, 1f));
+            Assert.AreEqual(new Vector2(220f, 60f), HerdSim.OnTheWay(new Vector2(220f, 60f), door, 0f));
+        }
+
+        [Test]
+        public void TheSecondTimeIsQuickerAndATapHurriesIt()
+        {
+            var spot = new Vector2(330f, 330f);
+            sim.PlayerPosition = spot;
+            Catch();
+            float first = CarriedIn();
+            Assert.That(first, Is.InRange(1.8f, 3.2f), "a short scene");
+            for (int i = 0; i < 2000 && sim.CrateStage != CrateStage.Weaned; i++) sim.Step(0.05f, Vector2.zero);
+            Assert.IsTrue(sim.Blast());
+            RunOut();
+            sim.PlayerPosition = spot;
+            Catch();
+            sim.HurryCaught();
+            Assert.Less(sim.CarryShare, 0.1f, "not in the very first moment: that may be a tap for an Oink");
+            Run(config.captureGrabSeconds);
+            sim.HurryCaught();
+            Assert.AreEqual(1f, sim.CarryShare, "straight to the doors");
+            Assert.Less(CarriedIn(), config.captureShutSeconds + 0.1f);
+            Assert.IsTrue(sim.Place.captive);
+            Assert.AreEqual(CrateStage.Nursing, sim.CrateStage);
+        }
+
+        [Test]
+        public void TheLightClosesOnTheDoorsAndComesUpOnHerCrate()
+        {
+            Assert.AreEqual(0f, CaptureView.Closing(0f, 0f).dark, "as he catches her all is still bright");
+            Assert.That(CaptureView.Closing(1f, 0f).dark, Is.InRange(0.4f, 0.8f), "the field stays in sight round them");
+            Assert.AreEqual((0f, 1f), CaptureView.Closing(1f, 1f), "quite dark at the end");
+            Assert.AreEqual(1f, CaptureView.Waking(0f).dark);
+            Assert.AreEqual(0f, CaptureView.Waking(CaptureView.WakeSeconds).dark, 0.001f);
+            Assert.AreEqual(new[] { 0, 1, 2, 3, 0 }, System.Array.ConvertAll(new[] { 0f, 1.57f, 3.14f, 4.71f, 6.28f }, CaptureView.StepFrame));
+            foreach (var name in new[] { "farmer-carry-1", "farmer-carry-mid", "farmer-carry-2" })
+                Assert.IsNotNull(Resources.Load<Texture2D>("Characters/" + name), name);
+        }
+
+        [Test]
+        public void TheWaitingPigsArePaintedLittleByLittleAheadOfTime()
+        {
+            var shed = config.Place(config.CaptivePlace);
+            var hazel = book.quests.Find(q => q.pigName == "Hazel");
+            PigCoats.Use(book);
+            Assert.IsNull(PigCoats.Crated(hazel));
+            int slices = 0;
+            for (var work = PigCoats.PaintCrates(shed, new[] { hazel }); work.MoveNext();) slices++;
+            Assert.Greater(slices, 300, "many small slices, so the game never stops for it");
+            var pictures = PigCoats.Crated(hazel);
+            Assert.AreEqual(3, pictures.Length);
+
+            // Row by row, and with what a blink shares with the picture before it, the paint is the same as all at once.
+            var source = PlaceArt.Picture(shed, "crate-sow-blink");
+            Color32[] slowly = null;
+            (Color32[], Color32[]) twin = default;
+            for (var work = CoatArt.PaintSlowly(PlaceArt.Picture(shed, "crate-sow"), hazel, PigLayout.Lying, hazel.id, default, (_, d, p) => twin = (d, p)); work.MoveNext();) { }
+            for (var work = CoatArt.PaintSlowly(source, hazel, PigLayout.Lying, hazel.id, twin, (_, __, p) => slowly = p); work.MoveNext();) { }
+            var atOnce = CoatArt.Paint(source, hazel, PigLayout.Lying, hazel.id, true).GetPixels32();
+            int other = 0;
+            for (int i = 0; i < atOnce.Length; i++)
+                if (Mathf.Abs(atOnce[i].r - slowly[i].r) + Mathf.Abs(atOnce[i].g - slowly[i].g) + Mathf.Abs(atOnce[i].b - slowly[i].b) > 6) other++;
+            Assert.Less(other, atOnce.Length / 200, "but for a spot by her eye that the blink would move");
+        }
+
+        [Test]
+        public void ThePlacesWallsAreFinishedPictures()
+        {
+            // The game's own places, as they are in the Inspector. If this fails: menu Happy Herd > Paint the Places' Walls.
+            var own = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/HappyHerd/Data/GameConfig.asset");
+            foreach (var name in new[] { "Shed", "Town", "Forest" })
+            {
+                var place = System.Array.Find(own.places, p => p.name == name);
+                Assert.IsNotNull(Resources.Load<Texture2D>("Places/" + PlaceArt.BakedName(place)), name);
+            }
+        }
+
+        [Test]
+        public void HerCrateStandsFreeInItsStall()
+        {
+            var shed = config.Place(config.CaptivePlace);
+            foreach (var name in new[] { "crate-sow", "crate-nurse-1", "crate-nurse-2", "crate-sow-blink", "crate-sow-up" })
+                Assert.IsNotNull(PlaceArt.Picture(shed, name), name);
+            Catch();
+            CarriedIn();
+            Assert.IsTrue(sim.CrateFits(sim.CratePosition), "between two posts, touching neither");
+            Assert.AreEqual(4, CrateView.FlatFrame(CrateStage.Nursing, 4f));
+            Assert.AreEqual(5, CrateView.FlatFrame(CrateStage.Weaned, 1f));
         }
 
         [Test]
@@ -165,7 +295,7 @@ namespace HappyHerd.Tests
             Assert.IsNotNull(sim.Visitor, "a visitor is on the Farm");
             string id = sim.Visitor.quest.id;
             Catch();
-            Run(config.captureSeconds + 0.1f);
+            CarriedIn();
             Assert.IsNull(sim.Visitor, "left behind outside");
             Run(config.farrowSeconds + 1f);
             Assert.IsTrue(sim.Blast());
@@ -182,7 +312,7 @@ namespace HappyHerd.Tests
         {
             sim.AddFriend("Bella", Color.cyan, new Vector2(60f, 60f));
             Catch();
-            Run(config.captureSeconds + 0.1f);
+            CarriedIn();
             Assert.IsEmpty(sim.Friends);
             Run(config.farrowSeconds + 1f);
             sim.Blast();

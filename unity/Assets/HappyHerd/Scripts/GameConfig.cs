@@ -99,7 +99,7 @@ namespace HappyHerd
         {
             new PlaceSettings("Shed", 0f)
             {
-                captive = true, agePace = 0.25f, crateSpot = new Vector2(204f, 318f),
+                captive = true, agePace = 0.25f, crateSpot = new Vector2(192f, 330f),
                 map = ShedMap, butchers = false, hay = false, mud = false,
                 indoor = true, dark = true, foodAtTroughs = true, patrol = true, breakOut = true, look = PlaceLook.Barn,
                 sowTint = new Color(0.97f, 0.9f, 0.8f), maxFarmers = 1,
@@ -267,8 +267,16 @@ namespace HappyHerd
         public float AgeTo(int index) => Place(index).ageTo > 0f ? Place(index).ageTo : EndAge(index);
 
         [Header("Caught on the Farm: into the Shed and out again")]
-        [Tooltip("Seconds the field stands still and goes dark as the farmer carries her off to the Shed.")]
-        public float captureSeconds = 1.2f;
+        [Tooltip("Seconds the farmer holds her, with the field going dim round them, before he walks off with her.")]
+        public float captureGrabSeconds = 0.6f;
+        [Tooltip("How fast he carries her to the barn (px/s).")]
+        public float captureWalkSpeed = 260f;
+        [Tooltip("The shortest and the longest his walk to the barn takes (seconds), however far it is.")]
+        public Vector2 captureWalkSeconds = new Vector2(0.5f, 1.7f);
+        [Tooltip("Seconds for the barn doors to shut behind them and all to go dark.")]
+        public float captureShutSeconds = 0.8f;
+        [Tooltip("From the second time in a life it all goes quicker: this share of the time.")]
+        public float captureAgain = 0.6f;
         [Tooltip("Once out of the crate, seconds until the Shed's first visitor comes in.")]
         public float insideFirstVisitSeconds = 3f;
         [Tooltip("Seconds between one visitor leaving the Shed and the next coming in.")]

@@ -139,7 +139,8 @@ namespace HappyHerd.Tests
             farmer.state = HunterState.Chasing;
             Run(0.1f);
             Assert.AreNotEqual(CrateStage.None, sim.CrateStage, "he took a piglet");
-            Assert.IsTrue(sim.Map.Fits(sim.CratePosition, sim.Map.cell), $"the crate is clear of walls at {sim.CratePosition}");
+            Assert.IsTrue(sim.CrateFits(sim.CratePosition), $"the crate is clear of walls and the other crates at {sim.CratePosition}");
+            Assert.Less(Vector2.Distance(sim.CratePosition, new Vector2(84f, 204f)), 40f, "and close to where she stood");
         }
 
         [Test]

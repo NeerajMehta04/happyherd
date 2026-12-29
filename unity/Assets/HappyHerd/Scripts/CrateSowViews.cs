@@ -16,10 +16,10 @@ namespace HappyHerd
         /// <summary>The picture is this much wider than the crate's squares, so she and her piglets can be seen.</summary>
         public const float Oversize = 1.3f;
         /// <summary>Where the crate's middle is across the picture: the open gate swings out past its left end.</summary>
-        const float CrateMiddle = 0.532f;
+        public const float CrateMiddle = 0.532f;
         const float BlinkSeconds = 0.16f, PopSeconds = 0.35f;
 
-        class Shown { public CratedSow sow; public SpriteRenderer look; public Sprite[] frames; public bool free; public float pop = 1f; }
+        class Shown { public CratedSow sow; public SpriteRenderer look; public Sprite[] frames; public bool free, painted; public float pop = 1f; }
 
         float fieldSize;
         IReadOnlyList<CratedSow> shownList;
@@ -49,6 +49,7 @@ namespace HappyHerd
             for (int i = 0; i < shown.Count; i++)
             {
                 var s = shown[i];
+                if (!s.painted && Coated(s.sow, s.frames[3]) is Sprite[] coated) { s.frames = coated; s.painted = true; }
                 // During a Freedom Moment her gate waits for the release.
                 bool free = sim.IsFree(s.sow) && (Holding == null || s.sow.quest != Holding);
                 if (free && !s.free) s.pop = 0f;   // her gate has just swung open
@@ -68,42 +69,36 @@ namespace HappyHerd
             }
         }
 
+        static Sprite Fit(Texture2D t, float width) => t == null ? null : Sprite.Create(t, new Rect(0, 0, t.width, t.height),
+            new Vector2(CrateMiddle, 0.5f), t.width / (width / HappyHerdGame.PixelsPerUnit));
+
+        /// <summary>Lying, blinking, looking up in her breed's coat, and her open crate; null while she is still being painted.</summary>
+        Sprite[] Coated(CratedSow sow, Sprite open)
+        {
+            string key = sow.quest.pigName + "@" + sow.length;
+            if (coats.TryGetValue(key, out var frames)) return frames;
+            var pictures = PigCoats.Crated(sow.quest);
+            if (pictures == null) return null;
+            float width = sow.length * Oversize;
+            return coats[key] = new[] { Fit(pictures[0], width), Fit(pictures[1], width), Fit(pictures[2], width), open };
+        }
+
         void Build(HerdSim sim, IReadOnlyList<CratedSow> list)
         {
             Clear();
             shownList = list;
             if (list == null) return;
-            float ppu = HappyHerdGame.PixelsPerUnit;
-            var open = Load(sim.Place, "crate-open");
             foreach (var sow in list)
             {
                 float width = sow.length * Oversize;
-                Sprite Fit(Texture2D t) => t == null ? null : Sprite.Create(t, new Rect(0, 0, t.width, t.height),
-                    new Vector2(CrateMiddle, 0.5f), t.width / (width / ppu));
-                var openSprite = Fit(open);
-                Sprite[] frames;
-                if (sow.quest == null) frames = new[] { openSprite, openSprite, openSprite, openSprite };
-                else
-                {
-                    string key = sow.quest.pigName + "@" + width;
-                    if (!coats.TryGetValue(key, out frames))
-                    {
-                        // In her breed's coat and markings, lying on her side.
-                        Sprite Coated(string piece)
-                        {
-                            var picture = Load(sim.Place, piece);
-                            return picture == null ? null : Fit(CharacterArt.Recoat(picture, sow.quest, piece == "crate-sow-up" ? PigLayout.LookingUp : PigLayout.Lying, sow.quest.id) ?? picture);
-                        }
-                        var calm = Coated("crate-sow");
-                        var blink = Coated("crate-sow-blink") ?? calm;
-                        var up = Coated("crate-sow-up") ?? calm;
-                        coats[key] = frames = new[] { calm, blink, up, openSprite };
-                    }
-                }
+                Sprite open = Fit(Load(sim.Place, "crate-open"), width), plain = Fit(Load(sim.Place, "crate-sow"), width);
+                // A pig freed before is not in there any more; one who waits is in the drawing's pink until her coat is painted.
+                bool gone = sim.IsFree(sow) && (Holding == null || sow.quest != Holding);
+                var frames = gone ? new[] { open, open, open, open } : new[] { plain, plain, plain, open };
                 // On the floor like the plain crates: under the food and everyone walking about.
                 var view = HappyHerdGame.Make(sow.quest != null ? "Crate: " + sow.quest.pigName : "Crate", frames[0], 0, transform);
                 view.position = HappyHerdGame.ToWorld(sow.centre, fieldSize);
-                shown.Add(new Shown { sow = sow, look = view.GetComponent<SpriteRenderer>(), frames = frames, free = sim.IsFree(sow) });
+                shown.Add(new Shown { sow = sow, look = view.GetComponent<SpriteRenderer>(), frames = frames, free = sim.IsFree(sow), painted = gone });
             }
         }
     }

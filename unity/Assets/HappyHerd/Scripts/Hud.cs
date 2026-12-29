@@ -22,6 +22,8 @@ namespace HappyHerd
         /// <summary>Where the stick or a finger on the field sends her.</summary>
         public Steering Steering { get; } = new Steering();
         readonly List<Text> babyLabels = new();
+        /// <summary>The field is quite dark as she is taken to the Shed: no small words hang in it.</summary>
+        public bool Dark { get; set; }
         readonly List<Text> friendLabels = new();
         Text roadLabel;
         readonly Text[] orbLabels = new Text[3];
@@ -295,7 +297,7 @@ namespace HappyHerd
 
             // The task, big, beside a visitor who has just arrived.
             float since = waiting && visitor.Arrived ? visitor.intro + (visitor.intro >= sim.QuestIntroSeconds ? visitor.duration - visitor.timer : 0f) : -1f;
-            cue.enabled = !Hush && sim.Room == null && !Quiet && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
+            cue.enabled = !Hush && sim.Captor == null && sim.Room == null && !Quiet && since >= 0f && since < sim.QuestIntroSeconds + CueLinger;
             if (cue.enabled)
             {
                 cue.text = QuestCues.Verb(visitor.quest);
@@ -320,7 +322,7 @@ namespace HappyHerd
             for (int i = 0; i < babyLabels.Count; i++)
             {
                 // Their faces are under the road and the green shop's room, so their words wait too.
-                babyLabels[i].enabled = sim.Getaway == null && sim.Room == null && i < sim.TakenBabies.Count;
+                babyLabels[i].enabled = !Dark && sim.Getaway == null && sim.Room == null && i < sim.TakenBabies.Count;
                 if (!babyLabels[i].enabled) continue;
                 babyLabels[i].text = HerdSim.BabyPhase(sim.TakenBabies[i].timer, sim.BabyDuration);
                 PlaceOverField(babyLabels[i], new Vector2(56 + i * 42, 80), fieldSize);
@@ -406,6 +408,21 @@ namespace HappyHerd
         {
             if (sim.Getaway != null) { RefreshChaseCard(sim.Getaway, dt); return; }
             var visitor = sim.Visitor;
+            if (sim.Captor != null)
+            {
+                card.Set("The farmer", "Caught!", "He is taking her to the barn.", "farmer", Painter.Hex("#FFD98A"), -1f, "", false, dt);
+                return;
+            }
+            if (sim.CrateStage != CrateStage.None && (visitor == null || visitor.leaving))
+            {
+                // She can't walk or eat in there, so the card is about the crate until she is out of it.
+                var straw = Painter.Hex("#FFD98A");
+                if (sim.CrateStage == CrateStage.Nursing)
+                    card.Set("The crate", "Locked in!", "Her piglet is nursing. Soon she can break out.", "piglet", straw,
+                        sim.NursingLeft / sim.FarrowSeconds, Mathf.CeilToInt(sim.NursingLeft) + "s", false, dt);
+                else card.Set("The crate", "Break out!", "Press Oink to break the crate open.", "sow-oink", straw, -1f, "", false, dt);
+                return;
+            }
             if (visitor == null || visitor.leaving)
             {
                 var leaf = Painter.Hex("#BFE38A");

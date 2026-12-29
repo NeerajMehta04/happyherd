@@ -73,6 +73,41 @@ namespace HappyHerd
             done(() => Finish(standing, w, h, readable), walk);
         }
 
+        /// <summary>
+        /// <see cref="Paint"/> one row at a time, one each time it is moved on. A picture that is mostly the same as one
+        /// already painted (<paramref name="twin"/>: its drawing and its paint) takes the rows they share from it.
+        /// </summary>
+        public static System.Collections.IEnumerator PaintSlowly(Texture2D source, Quest pig, PigLayout layout, string seed,
+            (Color32[] drawn, Color32[] painted) twin, System.Action<Texture2D, Color32[], Color32[]> done)
+        {
+            if (source == null || !source.isReadable) yield break;
+            int w = source.width, h = source.height;
+            var drawn = source.GetPixels32();
+            var pixels = (Color32[])drawn.Clone();
+            bool paired = twin.drawn != null && twin.drawn.Length == drawn.Length;
+            var places = SpotPlaces(pig, layout, seed, drawn, w, h);
+            yield return null;
+            for (int y = 0; y < h; y++)
+            {
+                bool same = paired;
+                for (int i = y * w; same && i < (y + 1) * w; i++)
+                    same = drawn[i].r == twin.drawn[i].r && drawn[i].g == twin.drawn[i].g && drawn[i].b == twin.drawn[i].b && drawn[i].a == twin.drawn[i].a;
+                if (same) { System.Array.Copy(twin.painted, y * w, pixels, y * w, w); continue; }
+                Colour(pixels, places, w, h, y, y + 1, pig, layout, seed);
+                yield return null;
+            }
+            done(Finish(pixels, w, h, false), drawn, pixels);
+        }
+
+        /// <summary>Where her spots are, and the piglets'.</summary>
+        static (List<Vector3> hers, List<Vector3> young) SpotPlaces(Quest pig, PigLayout layout, string seed, Color32[] standing, int w, int h)
+        {
+            float aspect = (float)w / h;
+            int hash = Hash(seed);
+            return (Spots(pig.pattern, layout, aspect, hash, standing, w, h, false),
+                layout.young == null ? null : Spots(pig.pattern, layout, aspect, hash, standing, w, h, true));
+        }
+
         /// <summary>Rows painted in one go when it is spread over frames.</summary>
         const int Slice = 16;
 
@@ -86,12 +121,14 @@ namespace HappyHerd
 
         /// <summary>Paints the rows <paramref name="from"/> (counted from the bottom) up to <paramref name="to"/> of <paramref name="pixels"/>.</summary>
         /// <param name="standing">The drawing that places her spots.</param>
-        static void Colour(Color32[] pixels, Color32[] standing, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed)
+        static void Colour(Color32[] pixels, Color32[] standing, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed) =>
+            Colour(pixels, SpotPlaces(pig, layout, seed, standing, w, h), w, h, from, to, pig, layout, seed);
+
+        static void Colour(Color32[] pixels, (List<Vector3> hers, List<Vector3> young) places, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed)
         {
             float aspect = (float)w / h;
             int hash = Hash(seed);
-            var spots = Spots(pig.pattern, layout, aspect, hash, standing, w, h, false);
-            var youngSpots = layout.young == null ? null : Spots(pig.pattern, layout, aspect, hash, standing, w, h, true);
+            var (spots, youngSpots) = places;
             bool marked = pig.pattern != CoatPattern.Plain, coloured = marked || pig.parts != PigParts.None;
             // Streaks and her snout, tail and eyes have edges of their own: only the rest needs the wave.
             bool wavy = marked && pig.pattern != CoatPattern.Brindled || (pig.parts & (PigParts.Feet | PigParts.HindFeet | PigParts.Belly | PigParts.Blaze)) != 0;

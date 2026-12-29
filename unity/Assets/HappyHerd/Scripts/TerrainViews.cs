@@ -174,8 +174,10 @@ namespace HappyHerd
         {
             if (barn == null) return;
             bool open = sim.BarnOpen || sim.SneakedIn && sim.CaughtLeft > 0f;
-            barn.sprite = barnPiece.frames[open ? 1 : 0];
-            if (barnSnow != null) barnSnow.sprite = open && barnPiece.winterOpen != null ? barnPiece.winterOpen : barnPiece.winter;
+            // A farmer who carries her in finds it open too, and it shuts behind them.
+            bool wide = open || sim.CarryShare > 0.25f && sim.ShutShare < CaptureView.DoorsShutAt;
+            barn.sprite = barnPiece.frames[wide ? 1 : 0];
+            if (barnSnow != null) barnSnow.sprite = wide && barnPiece.winterOpen != null ? barnPiece.winterOpen : barnPiece.winter;
             barnGlow = Mathf.MoveTowards(barnGlow, open ? 1f : 0f, Time.deltaTime * 2f);
             barnLight.enabled = barnCircle.enabled = barnGlow > 0f;
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
@@ -219,7 +221,7 @@ namespace HappyHerd
                 if (!floorSprites.TryGetValue(shownPlace, out var drawn))
                     floorSprites[shownPlace] = drawn = PlaceArt.FloorPicture(sim.Place, fieldSize, ppu);
                 if (!wallSprites.TryGetValue(shownPlace, out var sprite))
-                    wallSprites[shownPlace] = sprite = PlaceArt.Map(sim.Map, sim.Place, fieldSize, ppu, paintFloor: drawn == null);
+                    wallSprites[shownPlace] = sprite = PlaceArt.Walls(sim.Map, sim.Place, fieldSize, ppu, paintFloor: drawn == null);
                 floor.sprite = drawn;
                 // An open field's drawn grass lies under the winter snow; an indoor or walled place's floor over it.
                 floor.sortingOrder = sim.Place.look == PlaceLook.Field ? -4 : -2;

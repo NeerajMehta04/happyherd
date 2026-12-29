@@ -144,6 +144,7 @@ namespace HappyHerd
             painted.Clear();
             walks.Clear();
             laughing.Clear();
+            crated.Clear();
             if (book == null) return;
             foreach (var quest in book.quests)
                 if (!string.IsNullOrEmpty(quest.pigName)) byName[quest.pigName] = quest;
@@ -232,6 +233,36 @@ namespace HappyHerd
                 if (!laughing.ContainsKey(id)) laughing[id] = whole();
             });
             while (laugh.MoveNext()) yield return null;
+        }
+
+        static readonly Dictionary<string, Texture2D[]> crated = new Dictionary<string, Texture2D[]>();
+
+        /// <summary>Her in her crate in her breed's coat: lying, blinking, looking up. Null until <see cref="PaintCrates"/> has painted her.</summary>
+        public static Texture2D[] Crated(Quest quest) => crated.TryGetValue(quest.id ?? "", out var pictures) ? pictures : null;
+
+        /// <summary>
+        /// Paints these pigs in their crates one row of a picture at a time. Four of them all at once would stop the
+        /// game for seconds, so it is done little by little long before she is taken to them.
+        /// </summary>
+        public static System.Collections.IEnumerator PaintCrates(PlaceSettings place, IEnumerable<Quest> quests)
+        {
+            Texture2D lying = PlaceArt.Picture(place, "crate-sow"), blink = PlaceArt.Picture(place, "crate-sow-blink"), up = PlaceArt.Picture(place, "crate-sow-up");
+            if (lying == null) yield break;
+            foreach (var quest in new List<Quest>(quests))
+            {
+                string id = quest.id ?? "";
+                if (crated.ContainsKey(id)) continue;
+                var made = new Texture2D[3];
+                (Color32[], Color32[]) twin = default;
+                var work = CoatArt.PaintSlowly(lying, quest, PigLayout.Lying, id, default, (t, drawn, painted) => { made[0] = t; twin = (drawn, painted); });
+                while (work.MoveNext()) yield return null;
+                work = CoatArt.PaintSlowly(blink, quest, PigLayout.Lying, id, twin, (t, _, __) => made[1] = t);
+                while (work.MoveNext()) yield return null;
+                work = CoatArt.PaintSlowly(up, quest, PigLayout.LookingUp, id, default, (t, _, __) => made[2] = t);
+                while (work.MoveNext()) yield return null;
+                made[0] ??= lying;
+                crated[id] = new[] { made[0], made[1] ?? made[0], made[2] ?? made[0] };
+            }
         }
 
         static Texture2D[] Steps() => new[] { Resources.Load<Texture2D>("Characters/sow-walk-1-large"), Resources.Load<Texture2D>("Characters/sow-walk-2-large") };

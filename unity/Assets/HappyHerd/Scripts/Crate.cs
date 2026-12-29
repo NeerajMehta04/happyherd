@@ -30,11 +30,40 @@ namespace HappyHerd
             return done < 4f / 24f ? "Nursing" : done < 10f / 24f ? "Weaner" : "Finisher";
         }
 
+        /// <summary>Half the length and depth of the Shed's flat crate.</summary>
+        static readonly Vector2 CrateHalf = new Vector2(44f, 18f);
+
+        /// <summary>Whether the Shed's flat crate stands clear of walls, posts and the other crates here.</summary>
+        public bool CrateFits(Vector2 centre)
+        {
+            for (int x = -4; x <= 4; x++)
+                for (int y = -1; y <= 1; y++)
+                    if (!Map.Fits(centre + new Vector2(CrateHalf.x * x / 4f, CrateHalf.y * y), 1f)) return false;
+            return true;
+        }
+
+        /// <summary>The spot closest to her with room for the flat crate.</summary>
+        Vector2 RoomForCrate(Vector2 near)
+        {
+            if (CrateFits(near)) return near;
+            const float step = 6f;
+            Vector2 best = near;
+            float closest = float.MaxValue;
+            for (float x = CrateHalf.x; x <= config.fieldSize - CrateHalf.x; x += step)
+                for (float y = CrateHalf.y; y <= config.fieldSize - CrateHalf.y; y += step)
+                {
+                    var at = new Vector2(x, y);
+                    float away = (at - near).sqrMagnitude;
+                    if (away < closest && CrateFits(at)) { best = at; closest = away; }
+                }
+            return best;
+        }
+
         void CloseCrate()
         {
             float margin = config.crateMargin, size = config.fieldSize;
             // On open floor: in a walled place, a square clear of walls all round.
-            CratePosition = Map.NearestOpen(new Vector2(Mathf.Clamp(PlayerPosition.x, margin, size - margin),
+            CratePosition = Place.captive ? RoomForCrate(PlayerPosition) : Map.NearestOpen(new Vector2(Mathf.Clamp(PlayerPosition.x, margin, size - margin),
                 Mathf.Clamp(PlayerPosition.y, margin, size - margin)), Map.cell);
             PlayerPosition = CratePosition;
             CrateStage = CrateStage.Nursing;

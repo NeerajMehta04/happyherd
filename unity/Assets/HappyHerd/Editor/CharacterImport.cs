@@ -9,7 +9,7 @@ namespace HappyHerd.EditorTools
     class CharacterImport : AssetPostprocessor
     {
         /// <summary>Raise this when the settings below change, so every picture is brought in again.</summary>
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         void OnPreprocessTexture()
         {
@@ -22,8 +22,8 @@ namespace HappyHerd.EditorTools
             importer.alphaIsTransparency = true;
             importer.wrapMode = UnityEngine.TextureWrapMode.Clamp;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            // A place's floor is drawn about its own size and its wall piece is only read; the rest are drawn smaller.
-            bool floorOrWall = place && (assetPath.EndsWith("-floor.png") || assetPath.EndsWith("-wall.png"));
+            // A place's floor and its finished walls (WallBake) are drawn about their own size and its wall piece is only read; the rest are drawn smaller.
+            bool floorOrWall = place && (assetPath.EndsWith("-floor.png") || assetPath.EndsWith("-wall.png") || assetPath.Contains("/baked-"));
             importer.mipmapEnabled = !floorOrWall;
             // The freed friends are repainted from the calm sow, every picture of her gets a light outline made
             // from it, and the walls are cut from the wall piece.

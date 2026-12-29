@@ -30,6 +30,22 @@ namespace HappyHerd
                 texture.width / (fieldSize / ppu));
         }
 
+        /// <summary>
+        /// A place's walls take seconds to paint, too long as she arrives, so they are painted once when the game is
+        /// built (WallBake) and only shown here. The name holds a number made from the map: after a change to the map
+        /// the old picture is not used, and the walls are painted as before until the next build.
+        /// </summary>
+        public static string BakedName(PlaceSettings place)
+        {
+            uint hash = 2166136261;
+            foreach (char c in (place.map ?? "").Replace("\r", "") + place.look + place.indoor) hash = unchecked((hash ^ c) * 16777619);
+            return $"baked-{place.name.ToLowerInvariant()}-{hash:x8}";
+        }
+
+        /// <summary>The walls of a place over its drawn floor: the finished picture, or else painted now.</summary>
+        public static Sprite Walls(MapGrid map, PlaceSettings place, float fieldSize, float ppu, bool paintFloor) =>
+            (paintFloor ? null : FloorPicture(BakedName(place), fieldSize, ppu)) ?? Map(map, place, fieldSize, ppu, paintFloor);
+
         /// <summary>Null when there is nothing to paint (an open field with no walls).</summary>
         /// <param name="paintFloor">False when a drawn floor lies underneath.</param>
         public static Sprite Map(MapGrid map, PlaceSettings place, float fieldSize, float ppu, bool paintFloor = true)

@@ -99,6 +99,32 @@ namespace HappyHerd
             bell.Play();
         }
 
+        /// <summary>The crate's gate falls shut: iron on iron. Soft in Gentle.</summary>
+        public void Clang()
+        {
+            if (Mode == SoundMode.Off) return;
+            if (clang == null) clang = Made("Clang", 0.7f, t =>
+            {
+                float tone = 0f;
+                foreach (float pitch in new[] { 311f, 842f, 1307f, 2093f }) tone += Mathf.Sin(2f * Mathf.PI * pitch * t) * Mathf.Exp(-t * (5f + pitch / 260f));
+                return tone * 0.3f * Mathf.Clamp01(t / 0.002f);
+            });
+            clang.volume = Mode == SoundMode.Gentle ? 0.12f : 0.35f;
+            clang.Play();
+        }
+
+        /// <summary>The barn doors fall shut: a dull wooden thud.</summary>
+        public void Thud()
+        {
+            if (Mode == SoundMode.Off) return;
+            if (thud == null) thud = Made("Thud", 0.35f, t =>
+                (Mathf.Sin(2f * Mathf.PI * (95f - 60f * t) * t) + 0.4f * Mathf.Sin(2f * Mathf.PI * 212f * t) * Mathf.Exp(-t * 30f)) * 0.8f * Mathf.Exp(-t * 13f) * Mathf.Clamp01(t / 0.003f));
+            thud.volume = Mode == SoundMode.Gentle ? 0.25f : 0.5f;
+            thud.Play();
+        }
+
+        AudioSource clang, thud;
+
         AudioSource Made(string name, float seconds, System.Func<float, float> sound)
         {
             const int rate = 22050;

@@ -140,7 +140,12 @@ namespace HappyHerd
         {
             sow = sim.PlayerPosition;
             var alive = new HashSet<Hunter>();
-            foreach (var f in sim.Farmers) { alive.Add(f); SyncFarmer(f, sim.Place.dark); }
+            foreach (var f in sim.Farmers)
+            {
+                alive.Add(f);
+                SyncFarmer(f, sim.Place.dark);
+                hunters[f].root.SetActive(f != sim.Captor || sim.CarryShare <= 0f);   // CaptureView draws him with her in his arms
+            }
             foreach (var b in sim.Butchers) { alive.Add(b); SyncButcher(b, sim.Age); }
 
             var gone = new List<Hunter>();

@@ -24,11 +24,43 @@ namespace HappyHerd
         float insideTime, visitTimer;
         readonly List<Friend> leftOutside = new List<Friend>();
 
-        /// <summary>Seconds until he has carried her in: the field stands still and goes dark.</summary>
+        /// <summary>Seconds until he has carried her in (or she has slipped in): the field stands still meanwhile.</summary>
         public float CaughtLeft { get; private set; }
         /// <summary>0 as he catches her, 1 as it is quite dark.</summary>
-        public float CaughtShare => CaughtLeft > 0f && GoingDark > 0f ? 1f - Mathf.Clamp01(CaughtLeft / GoingDark) : 0f;
-        float GoingDark => SneakedIn ? config.sneakSeconds : config.captureSeconds;
+        public float CaughtShare => CaughtLeft > 0f && caughtSeconds > 0f ? 1f - Mathf.Clamp01(CaughtLeft / caughtSeconds) : 0f;
+        float caughtSeconds, grabSeconds, carrySeconds, shutSeconds;
+        Vector2 caughtAt;
+
+        /// <summary>The farmer who carries her off, from the catch until she is in the Shed; null otherwise.</summary>
+        public Hunter Captor { get; private set; }
+        float CaughtTime => caughtSeconds - CaughtLeft;
+        /// <summary>He holds her, he walks with her to the barn, the doors shut behind them: each from 0 to 1.</summary>
+        public float GrabShare => Captor == null ? 0f : Mathf.Clamp01(CaughtTime / grabSeconds);
+        public float CarryShare => Captor == null ? 0f : Mathf.Clamp01((CaughtTime - grabSeconds) / carrySeconds);
+        public float ShutShare => Captor == null ? 0f : Mathf.Clamp01((CaughtTime - grabSeconds - carrySeconds) / shutSeconds);
+        /// <summary>Where he is with her on the way to the barn door.</summary>
+        public Vector2 CarriedAt => Place.barnDoor == Vector2.zero ? caughtAt : OnTheWay(caughtAt, Place.barnDoor, CarryShare);
+
+        /// <summary>The way to the barn door, a share from 0 to 1 of it: straight there, or round the barn's corner from beside it.</summary>
+        public static Vector2 OnTheWay(Vector2 from, Vector2 door, float share)
+        {
+            var corner = from.y < door.y + 16f ? new Vector2(Mathf.Max(from.x, door.x + 52f), door.y + 16f) : from;
+            float first = Vector2.Distance(from, corner), second = Vector2.Distance(corner, door), gone = share * (first + second);
+            return gone < first ? Vector2.Lerp(from, corner, gone / first) : second > 0f ? Vector2.Lerp(corner, door, (gone - first) / second) : door;
+        }
+
+        static float WayLength(Vector2 from, Vector2 door)
+        {
+            var middle = OnTheWay(from, door, 0.5f);
+            return Vector2.Distance(from, middle) + Vector2.Distance(middle, door);
+        }
+
+        /// <summary>The player has seen enough: straight to the barn doors shutting. Not in the first moment, when she may still tap an Oink.</summary>
+        public void HurryCaught()
+        {
+            if (Captor != null && GrabShare >= 1f) CaughtLeft = Mathf.Min(CaughtLeft, shutSeconds);
+        }
+
         /// <summary>A farmer is carrying her off to the Shed.</summary>
         public event Action CarriedOff;
 
@@ -72,18 +104,25 @@ namespace HappyHerd
             if (atBarnDoor < config.barnEnterSeconds) return;
             atBarnDoor = 0f;
             takenIn = SneakedIn = true;
-            CaughtLeft = Mathf.Max(0.01f, config.sneakSeconds);
+            CaughtLeft = caughtSeconds = Mathf.Max(0.01f, config.sneakSeconds);
             SlippedIn?.Invoke();
         }
 
         /// <summary>He has her: off to the Shed, every time; into a crate on the spot when she is in there already.</summary>
-        void Seize()
+        void Seize(Hunter by)
         {
             if (Place.captive) caughtInside++;
             if (Place.captive || config.CaptivePlace < 0) { CloseCrate(); return; }
             takenIn = true;
             SneakedIn = false;   // this time she didn't come by herself
-            CaughtLeft = Mathf.Max(0.01f, config.captureSeconds);
+            Captor = by;
+            caughtAt = PlayerPosition;
+            float pace = timesInside > 0 ? config.captureAgain : 1f;
+            float walk = Place.barnDoor == Vector2.zero ? 0f : WayLength(caughtAt, Place.barnDoor) / Mathf.Max(1f, config.captureWalkSpeed);
+            grabSeconds = Mathf.Max(0.01f, config.captureGrabSeconds * pace);
+            carrySeconds = Mathf.Max(0.01f, Mathf.Clamp(walk, config.captureWalkSeconds.x, config.captureWalkSeconds.y) * pace);
+            shutSeconds = Mathf.Max(0.01f, config.captureShutSeconds * pace);
+            CaughtLeft = caughtSeconds = grabSeconds + carrySeconds + shutSeconds;
             Shout("Caught!", PopKind.Bad);
             CarriedOff?.Invoke();
         }
@@ -94,6 +133,7 @@ namespace HappyHerd
             CaughtLeft -= dt;
             if (CaughtLeft > 0f) return;
             CaughtLeft = 0f;
+            Captor = null;
             cameFrom = PlaceIndex;
             ComeBackLater();
             // Friends stay outside, and are there when she gets back.

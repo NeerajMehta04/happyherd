@@ -323,7 +323,7 @@ namespace HappyHerd
             farmer.fleeVelocity = away * 95f + new Vector2(Next() - 0.5f, Next() - 0.5f) * 25f;
             BabyGrabbed?.Invoke();
             DropPapers();
-            Seize();
+            Seize(farmer);
         }
 
         void UpdateButchers(float dt)

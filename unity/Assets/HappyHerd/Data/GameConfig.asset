@@ -40,7 +40,7 @@ MonoBehaviour:
     startAge: 0
     captive: 1
     agePace: 0.25
-    crateSpot: {x: 204, y: 318}
+    crateSpot: {x: 192, y: 330}
     barnDoor: {x: 0, y: 0}
     farmers: 1
     butchers: 0
@@ -354,7 +354,11 @@ MonoBehaviour:
   arrivalCalmSeconds: 4
   visitorWalkIn: 170
   visitorWalkSpeed: 70
-  captureSeconds: 1.2
+  captureGrabSeconds: 0.6
+  captureWalkSpeed: 260
+  captureWalkSeconds: {x: 0.5, y: 1.7}
+  captureShutSeconds: 0.8
+  captureAgain: 0.6
   insideFirstVisitSeconds: 3
   insideVisitGapSeconds: 3
   insideMinSeconds: 15
