@@ -115,7 +115,7 @@ namespace HappyHerd
             UpdateRoad(dt);
             UpdatePlace(dt);
             if (Phase != Phase.Playing || Getaway != null) return;
-            UpdateNeeds(dt);
+            UpdateNeeds(dt, real);
             if (Phase != Phase.Playing) return;
             UpdateDay(dt);
             UpdateSeason();
@@ -170,10 +170,13 @@ namespace HappyHerd
             Age += dt * left * Place.agePace / (config.daysPerYear * config.dayLength);
         }
 
-        void UpdateNeeds(float dt)
+        void UpdateNeeds(float dt, float real)
         {
-            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * SeasonRules.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * dt);
-            if (Hunger == 0f)
+            // Locked in the crate she can't look for food: she grows hungry slowly, and hunger takes no life in there.
+            bool lockedIn = CrateStage != CrateStage.None;
+            float hungry = lockedIn ? real * config.crateHunger : dt;
+            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * SeasonRules.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * hungry);
+            if (Hunger == 0f && !lockedIn)
             {
                 Life = Mathf.Max(0f, Life - config.starveDamage * dt);
                 if (Life <= 0f) { EndLife(Phase.GameOver, LifeEnd.Starved); return; }
@@ -182,7 +185,7 @@ namespace HappyHerd
                 ? Mathf.Min(MaxHappy, Happy + config.happyGain * (1f + Perks[PerkKind.HappyGain]) * dt)
                 : Mathf.Max(0f, Happy - config.happyLoss * dt);
 
-            if (Hunger < config.starveWarningBelow && CrateStage == CrateStage.None &&   // locked in, she can't look for any
+            if (Hunger < config.starveWarningBelow && !lockedIn &&
                 Mathf.FloorToInt(elapsed / 4f) != Mathf.FloorToInt((elapsed - dt) / 4f))   // every 4 seconds, once
                 Shout("Find food!", PopKind.Bad);
         }

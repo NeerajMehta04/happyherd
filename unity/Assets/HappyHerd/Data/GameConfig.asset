@@ -449,6 +449,7 @@ MonoBehaviour:
   babyHappyLoss: 10
   farrowSeconds: 15
   crateTimeScale: 0.4
+  crateHunger: 0.2
   crateMargin: 70
   minMaxLife: 30
   minMaxHappy: 20

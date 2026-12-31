@@ -475,6 +475,8 @@ namespace HappyHerd
         public float farrowSeconds = 15f;
         [Tooltip("How slowly the rest of the world runs while she is locked in (1 is normal).")]
         public float crateTimeScale = 0.4f;
+        [Tooltip("How fast she grows hungry while locked in (1 is normal). Hunger takes no life in there.")]
+        [Range(0f, 1f)] public float crateHunger = 0.2f;
         [Tooltip("How close to the fence the crate may close, so it fits on the field.")]
         public float crateMargin = 70f;
         public float minMaxLife = 30f;

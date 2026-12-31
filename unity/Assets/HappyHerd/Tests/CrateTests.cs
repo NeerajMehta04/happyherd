@@ -127,6 +127,36 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void SheGrowsHungrySlowlyWhileLockedIn()
+        {
+            TakeABaby();
+            config.hungerDrain = 3.5f;
+            float perSecond = config.hungerDrain * config.crateHunger;
+            float before = sim.Hunger;
+            Run(10f);
+            Assert.AreEqual(10f * perSecond, before - sim.Hunger, 0.1f, "while the piglet nurses");
+            Run(config.farrowSeconds);
+            Assert.AreEqual(CrateStage.Weaned, sim.CrateStage);
+            before = sim.Hunger;
+            Run(10f);
+            Assert.AreEqual(10f * perSecond, before - sim.Hunger, 0.1f, "and while the crate waits for her Oink");
+        }
+
+        [Test]
+        public void HungerTakesNoLifeUntilSheIsOutOfTheCrate()
+        {
+            TakeABaby();
+            config.hungerDrain = 1000f;
+            float life = sim.Life;
+            Run(config.farrowSeconds + 5f);
+            Assert.AreEqual(0f, sim.Hunger);
+            Assert.AreEqual(life, sim.Life);
+            Assert.IsTrue(sim.Blast());
+            Run(1f);
+            Assert.AreEqual(life - config.starveDamage, sim.Life, 0.5f);
+        }
+
+        [Test]
         public void BabyStagesFollowTheFourSixFourteenWeekSplit()
         {
             Assert.AreEqual("Nursing", HerdSim.BabyPhase(90f, 90f));
