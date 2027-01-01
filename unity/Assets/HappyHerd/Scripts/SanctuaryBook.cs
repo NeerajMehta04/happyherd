@@ -92,9 +92,12 @@ namespace HappyHerd
         public const string Oak = "Places/map-forest-tree", AppleTree = "Places/map-farm-tree", Hedge = "Places/map-town-hedge", FriendshipTree = "Places/sanctuary-tree", Shelter = "Places/sanctuary-shelter", Bridge = "Places/sanctuary-bridge",
             Barn = "Places/farm-barn-open", Straw = "Places/farm-hay", Bale = "Places/getaway-bale", Log = "Places/sanctuary-log", Truck = "Places/farm-truck", Fern = "Places/forest-fern",
             Berries = "Places/sanctuary-berries", Bramble = "Places/sanctuary-bramble", Sunflower = "Places/sanctuary-sunflower", Soil = "Places/sanctuary-soil", Garden = "Places/sanctuary-garden", SunflowerBed = "Places/sanctuary-sunflower-bed", Carrot = "Places/sanctuary-carrot", Fence = "Places/sanctuary-fence",
-            Mud = "Places/farm-mud", Apple = "Food/apple", Mushroom = "Food/mushroom", Founder = "Characters/sanctuary-founder", Child = "Characters/child", Deer = "Characters/deer-graze", Jay = "Characters/jay";
+            Mud = "Places/farm-mud", Apple = "Food/apple", Mushroom = "Places/sanctuary-mushroom", BareBush = "Places/sanctuary-bush", BerryFood = "Food/berries", MushroomFood = "Food/mushroom-brown", CarrotFood = "Food/carrot", Founder = "Characters/sanctuary-founder", Child = "Characters/child", Deer = "Characters/deer-graze", Jay = "Characters/jay";
 
         public static bool IsCarrot(string picture) => picture.StartsWith(Carrot);
+        public static bool IsMushroom(string picture) => picture.StartsWith(Mushroom);
+        /// <summary>What there is to eat of something that grows here, as a picture; null for nothing.</summary>
+        public static string FoodOf(string picture) => picture == Berries ? BerryFood : IsMushroom(picture) ? MushroomFood : null;
         public static bool IsSunflower(string picture) => picture.StartsWith(Sunflower) && picture != SunflowerBed;
 
         [ContextMenu("Apply the default homes")]
@@ -136,9 +139,15 @@ namespace HappyHerd
             Add("Asha", 1060, 440, HomeLife.Wander, "Asha, a Meishan. She keeps cool under the trees.", "a cool hollow of ferns", 1060, 380, 410, "Ferns", 1090, 590, hollow.ToArray());
             Add("Rosie", 2465, 1665, HomeLife.Wander, "Rosie, a British Saddleback. She waits under the trees for apples.", "more apple trees", 2450, 1600, 420, "", 0, 0,
                 T(AppleTree, 2300, 1560, 240), T(AppleTree, 2560, 1520, 250, true), T(AppleTree, 2620, 1720, 245), T(AppleTree, 2285, 1850, 235, true));
-            var ring = new List<HomeThing> { T(Oak, 160, 2080, 290), T(Oak, 560, 2110, 300, true), T(Oak, 200, 2450, 300), T(Oak, 640, 2420, 290) };
-            for (int i = 0; i < 11; i++) ring.Add(T(Mushroom, 380 + Mathf.Cos(i / 11f * Mathf.PI * 2f) * 130f, 2300 + Mathf.Sin(i / 11f * Mathf.PI * 2f) * 80f, i % 3 != 0 ? 38 : 50));
-            Add("Dolly", 330, 2270, HomeLife.Wander, "Dolly, a Mangalica. Her curly coat keeps her warm.", "a ring of mushrooms", 360, 2240, 460, "Mushrooms", 400, 2450, ring.ToArray());
+            // The trees stand clear of the ring. Brown mushrooms, good to eat: alone, by twos and by threes, never quite even.
+            var ring = new List<HomeThing> { T(Oak, 150, 2080, 290), T(Oak, 590, 2090, 300, true), T(Oak, 110, 2500, 300), T(Oak, 735, 2490, 290) };
+            for (int i = 0; i < 11; i++)
+            {
+                float turn = (i + (i * 5 % 4 - 1.5f) * 0.11f) / 11f * Mathf.PI * 2f, far = 1f + (i * 7 % 5 - 2) * 0.03f;
+                int kind = i * 2 % 3;
+                ring.Add(T(kind == 0 ? Mushroom : Mushroom + "-" + (kind + 1), 430 + Mathf.Cos(turn) * 172f * far, 2312 + Mathf.Sin(turn) * 104f * far, (kind == 0 ? 54 : kind == 1 ? 62 : 44) + i * 3 % 4 * 3, i % 2 == 1));
+            }
+            Add("Dolly", 400, 2295, HomeLife.Wander, "Dolly, a Mangalica. Her curly coat keeps her warm.", "a ring of mushrooms", 400, 2260, 460, "Mushrooms", 430, 2470, ring.ToArray());
             // Four rows of carrots on the ridges of their bed, and a fence behind it.
             var carrots = new List<HomeThing> { T(Garden, 2365, 768, 224), T(Fence, 2281, 553, 74), T(Fence, 2448, 553, 74), T(Hedge, 2590, 500, 120), T(Hedge, 2110, 520, 110, true) };
             for (int i = 0; i < 28; i++)

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What a pig does when she isn't standing or walking: the drawn poses (Resources/Characters/pig-*.png).</summary>
-    public enum PigPose { Asleep, Digging, Swimming }
+    public enum PigPose { Asleep, Digging, Swimming, Rolling, Leaping }
 
     /// <summary>
     /// All the friends in their own coats, small, on one picture (Resources/Places/friends-sheet-*.png): standing, two
@@ -21,22 +21,25 @@ namespace HappyHerd
         /// <summary>How wide the medal is in its cell.</summary>
         public const int Medal = 200;
 
-        /// <summary>The poses have a sheet of their own (friends-poses-*.png), as they are wider: the same pixels to a unit.</summary>
-        public const int PoseWide = 292, PoseColumns = 7, Poses = 3;
+        /// <summary>The poses have sheets of their own, as they are wider: the same pixels to a unit. Each sheet holds some of them in turn.</summary>
+        public const int PoseWide = 292, PoseColumns = 7;
+        public static readonly (string kind, int first, int count)[] PoseSheets = { ("-poses-", 0, 3), ("-plays-", 3, 2) };
         /// <summary>Each pose's picture, how wide and tall it is in pixels beside a standing pig of <see cref="Tall"/>, and where her parts are.</summary>
         public static readonly (string picture, int wide, int tall, PigLayout layout)[] Drawn =
         {
             ("Characters/pig-asleep", 281, 167, PigLayout.Asleep), ("Characters/pig-digging", 290, 193, PigLayout.Digging), ("Characters/pig-swimming", 285, 202, PigLayout.Swimming),
+            ("Characters/pig-rolling", 290, 183, PigLayout.Rolling), ("Characters/pig-leaping", 266, 194, PigLayout.Leaping),
         };
 
-        static Texture2D sheet, poses;
+        static Texture2D sheet;
+        static readonly Texture2D[] poses = new Texture2D[PoseSheets.Length];
         static string loaded;
         static readonly List<string> order = new List<string>();
         static readonly Dictionary<string, Sprite> cut = new Dictionary<string, Sprite>();
 
         public static string NameOf(IReadOnlyList<Quest> quests)
         {
-            var all = new StringBuilder("3");
+            var all = new StringBuilder("4");
             foreach (var q in quests)
                 all.Append('|').Append(q.id).Append(q.pigName).Append((int)q.pattern).Append((int)q.parts).Append(Hex(q.coat)).Append(Hex(q.marks)).Append(Hex(q.marks2)).Append(Hex(q.partColour)).Append(Hex(q.skin));
             uint hash = 2166136261;
@@ -56,22 +59,24 @@ namespace HappyHerd
             order.Clear();
             foreach (var quest in quests) order.Add(quest.pigName);
             sheet = Resources.Load<Texture2D>("Places/" + name);
-            poses = Resources.Load<Texture2D>("Places/" + PosesOf(name));
+            for (int i = 0; i < poses.Length; i++) poses[i] = Resources.Load<Texture2D>("Places/" + PosesOf(name, i));
         }
 
-        public static string PosesOf(string sheetName) => sheetName.Replace("-sheet-", "-poses-");
+        public static string PosesOf(string sheetName, int i) => sheetName.Replace("-sheet-", PoseSheets[i].kind);
 
-        public static bool Ready => sheet != null && poses != null;
+        public static bool Ready => sheet != null && System.Array.TrueForAll(poses, p => p != null);
 
-        /// <summary>A friend asleep, digging or swimming, at the size of one who stands <paramref name="height"/> units tall.</summary>
+        /// <summary>A friend asleep, digging, swimming, rolling or leaping, at the size of one who stands <paramref name="height"/> units tall.</summary>
         public static Sprite Pose(string name, PigPose pose, float height, float sunk = 0f)
         {
             int pig = order.IndexOf(name);
-            if (poses == null || pig < 0) return null;
+            int on = System.Array.FindLastIndex(PoseSheets, s => (int)pose >= s.first);
+            var page = poses[on];
+            if (page == null || pig < 0) return null;
             string key = name + pose + "/" + height + "/" + sunk;
             if (cut.TryGetValue(key, out var sprite) && sprite != null) return sprite;
-            int cell = pig * Poses + (int)pose, tall = Drawn[(int)pose].tall, off = Mathf.RoundToInt(tall * sunk);
-            return cut[key] = Sprite.Create(poses, new Rect(cell % PoseColumns * PoseWide, poses.height - (cell / PoseColumns + 1) * Cell + Foot + off, PoseWide, tall - off),
+            int cell = pig * PoseSheets[on].count + (int)pose - PoseSheets[on].first, tall = Drawn[(int)pose].tall, off = Mathf.RoundToInt(tall * sunk);
+            return cut[key] = Sprite.Create(page, new Rect(cell % PoseColumns * PoseWide, page.height - (cell / PoseColumns + 1) * Cell + Foot + off, PoseWide, tall - off),
                 new Vector2(0.5f, 0f), Tall * HappyHerdGame.PixelsPerUnit / height, 0, SpriteMeshType.FullRect);
         }
 

@@ -533,6 +533,65 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void HerMarkingsStayOnTheSamePartsOfHerWhateverSheDoes()
+        {
+            var book = ScriptableObject.CreateInstance<QuestBook>();
+            try
+            {
+                var poses = PigSheet.Drawn.Select(d => (d.picture, d.layout)).ToList();
+                poses.Add(("Characters/sow-calm-large", PigLayout.Standing));
+                poses.Add(("Characters/sow-happy-large", PigLayout.Laughing));
+                foreach (var (file, layout) in poses)
+                {
+                    // Her own pictures are kept as files the game can't read.
+                    var drawing = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    drawing.LoadImage(System.IO.File.ReadAllBytes("Assets/HappyHerd/Resources/" + file + ".png"));
+                    int w = drawing.width, h = drawing.height;
+                    Color32[] Coat(string id)
+                    {
+                        var coated = CoatArt.Paint(drawing, book.quests.Find(q => q.id == id), layout, id, true);
+                        var pixels = coated.GetPixels32();
+                        Object.DestroyImmediate(coated);
+                        return pixels;
+                    }
+                    Color32 At(Color32[] pixels, Vector2 p) => pixels[Mathf.Clamp((int)((1f - p.y) * h), 0, h - 1) * w + Mathf.Clamp((int)(p.x * w), 0, w - 1)];
+                    Vector2 Place(PigPlace place) => layout.places[(int)place];
+                    bool Shown(PigPlace place) => Place(place) != Vector2.zero;
+
+                    foreach (var id in new[] { "journalist", "author" })
+                    {
+                        var coat = Coat(id);
+                        Assert.Greater(At(coat, Place(PigPlace.Foreleg)).g, 130, $"{file}, {id}: her front leg is white");
+                        if (Shown(PigPlace.Shoulder)) Assert.Greater(At(coat, Place(PigPlace.Shoulder)).g, 130, $"{file}, {id}: and her shoulder");
+                        foreach (var black in new[] { PigPlace.Loin, PigPlace.Rump, PigPlace.Haunch, PigPlace.LeftEar, PigPlace.RightEar })
+                            if (Shown(black)) Assert.Less(At(coat, Place(black)).g, 110, $"{file}, {id}: her {black} is black");
+                    }
+                    foreach (var id in new[] { "investigator", "schoolteacher" })
+                    {
+                        var coat = Coat(id);
+                        var own = Breeds.Spots[id];
+                        foreach (var place in new[] { PigPlace.LeftEar, PigPlace.RightEar, PigPlace.Shoulder, PigPlace.Foreleg, PigPlace.Back, PigPlace.Rump, PigPlace.Haunch })
+                        {
+                            if (!Shown(place)) continue;
+                            bool marked = own.Any(s => s.place == place);
+                            // Only a place with nothing of a neighbour's over it says that she has none there.
+                            if (marked) Assert.Less(At(coat, Place(place)).b, 110, $"{file}, {id}: the mark on her {place}");
+                            else if (place == PigPlace.LeftEar || place == PigPlace.RightEar || place == PigPlace.Foreleg)
+                                Assert.Greater(At(coat, Place(place)).b, 110, $"{file}, {id}: no mark on her {place}");
+                        }
+                    }
+                    // The marks of her head go by her eyes.
+                    Assert.Less((layout.OnStandingHead(layout.leftEye.middle) - PigLayout.Standing.leftEye.middle).magnitude, 0.03f, file);
+                    Assert.Less((layout.OnStandingHead(layout.rightEye.middle) - PigLayout.Standing.rightEye.middle).magnitude, 0.03f, file);
+                    Assert.IsTrue(layout.OnHead(layout.snout.middle), file);
+                    Assert.IsFalse(layout.OnHead(Place(PigPlace.Foreleg)), file);
+                    Object.DestroyImmediate(drawing);
+                }
+            }
+            finally { Object.DestroyImmediate(book); }
+        }
+
+        [Test]
         public void ThePigletsInTheCrateHaveMarkingsOfTheirOwn()
         {
             var shed = GameConfig.DefaultPlaces()[0];

@@ -111,7 +111,7 @@ namespace HappyHerd.Tests
                 deeds.Add(At(land, thing.Foot - new Vector2(0f, thing.height / 2f)));
                 deeds.Add(At(land, thing.Foot + new Vector2(0f, 20f)));
             }
-            foreach (var deed in new[] { Deed.Roll, Deed.Dig, Deed.Munch, Deed.Pull, Deed.Road, Deed.Nuzzle, Deed.Push }) Assert.IsTrue(deeds.Contains(deed), deed.ToString());
+            foreach (var deed in new[] { Deed.Roll, Deed.Dig, Deed.Munch, Deed.Pull, Deed.Road, Deed.Nuzzle, Deed.Push, Deed.Pick }) Assert.IsTrue(deeds.Contains(deed), deed.ToString());
             static Deed At(Sanctuary land, Vector2 spot) { StandAt(land, spot); return land.Offer; }
         }
 
@@ -145,7 +145,7 @@ namespace HappyHerd.Tests
             Assert.IsTrue(land.Drop(friend.at + new Vector2(150f, 30f)) || land.Drop(friend.at - new Vector2(150f, 30f)));
             Assert.IsFalse(land.Drop(new Vector2(640f, 1690f)), "none in the pond");
             int munched = 0;
-            land.Munched += _ => munched++;
+            land.Munched += (_, _) => munched++;
             Run(land, 9f);
             Assert.AreEqual(1, munched);
             Assert.IsEmpty(land.Apples);
@@ -288,13 +288,14 @@ namespace HappyHerd.Tests
             var log = land.Logs.First(l => l.thing.x < 800f);
             StandAt(land, new Vector2(log.thing.x, log.Y + 40f));
             Assert.IsNull(land.LogUnder(land.Her, out _));
-            bool up = false;
+            bool up = false, leapt = false;
             for (float t = 0f; t < 1f && land.Her.y > log.Y - 70f; t += 0.02f)
             {
                 land.Step(0.02f, Vector2.down);   // y down: this is away from the window
+                leapt |= land.Leap > 0f;
                 up |= land.LogUnder(land.Her, out float lift) != null && lift > 20f;
             }
-            Assert.IsTrue(up);
+            Assert.IsTrue(up && leapt);
             Assert.Less(land.Her.y, log.Y - 60f, "and down on the other side");
             StandAt(land, new Vector2(log.thing.x - 60f, log.Middle));
             Assert.AreNotEqual(Deed.Push, land.Offer, "not the one she stands on");
@@ -313,7 +314,7 @@ namespace HappyHerd.Tests
             land.Act();
             Run(land, 2f);
             Assert.Less(log.shift, -40f, "away from her");
-            CollectionAssert.AreEqual(new[] { "Food/mushroom" }, found);
+            CollectionAssert.AreEqual(new[] { SanctuaryBook.MushroomFood }, found);
             string popped = "";
             land.Popped += (text, _, _) => popped = text;
             StandAt(land, new Vector2(log.thing.x, log.Y + 20f));
@@ -342,6 +343,60 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void WhatLooksGoodToEatCanBeEatenAndGrowsAgain()
+        {
+            var land = With(20);
+            var eaten = new List<string>();
+            land.Munched += (_, food) => eaten.Add(food);
+            foreach (var thing in land.Things.Where(t => t.picture == SanctuaryBook.Berries || SanctuaryBook.IsMushroom(t.picture)).ToList())
+            {
+                string food = SanctuaryBook.FoodOf(thing.picture);
+                StandAt(land, thing.Foot + new Vector2(0f, 30f));
+                Assert.AreEqual(Deed.Pick, land.Offer, $"{thing.picture} at {thing.Foot}");
+                Assert.AreEqual("Munch!", Sanctuary.Word(land.Offer));
+                var snack = land.Snack;
+                Assert.AreEqual(food, SanctuaryBook.FoodOf(snack.picture));
+                eaten.Clear();
+                land.Act();
+                Run(land, 1f);
+                CollectionAssert.Contains(eaten, food);
+                Assert.Less(land.Size(snack), 1f, "it is gone");
+                Run(land, 20f);
+                Assert.AreEqual(1f, land.Size(snack), "and grows again");
+            }
+        }
+
+        [Test]
+        public void SheEatsAMushroomSheWalksOverAndWhatSheDigsUp()
+        {
+            var land = With(20);
+            var eaten = new List<string>();
+            land.Munched += (_, food) => eaten.Add(food);
+            var mushroom = land.Things.First(t => SanctuaryBook.IsMushroom(t.picture));
+            StandAt(land, mushroom.Foot - new Vector2(50f, 0f));
+            Run(land, 0.5f, Vector2.right);
+            CollectionAssert.Contains(eaten, SanctuaryBook.MushroomFood);
+            var bed = land.Things.First(t => t.picture == SanctuaryBook.Garden);
+            StandAt(land, bed.Foot - new Vector2(0f, bed.height / 2f));
+            eaten.Clear();
+            land.Act();
+            Run(land, 2.6f);
+            CollectionAssert.Contains(eaten, SanctuaryBook.CarrotFood);
+        }
+
+        [Test]
+        public void NoTreeStandsOverTheMushrooms()
+        {
+            var land = With(20);
+            foreach (var mushroom in land.Things.Where(t => SanctuaryBook.IsMushroom(t.picture)))
+            {
+                Assert.IsFalse(Sanctuary.IsWater(mushroom.Foot, 10f));
+                foreach (var tree in land.Things.Where(t => t.picture == SanctuaryBook.Oak || t.picture == SanctuaryBook.AppleTree))
+                    Assert.IsFalse(mushroom.y < tree.y && mushroom.y > tree.y - tree.height && Mathf.Abs(mushroom.x - tree.x) < tree.height * 0.45f, $"{mushroom.Foot} is behind the tree at {tree.Foot}");
+            }
+        }
+
+        [Test]
         public void TheStrawHouseIsOpenInFrontAndHasWalls()
         {
             var land = With(20);
@@ -366,8 +421,17 @@ namespace HappyHerd.Tests
             }
             int pigs = quests.quests.Count;
             foreach (int size in new[] { PigSheet.Columns * PigSheet.Cell, Mathf.CeilToInt(pigs * PigSheet.PerPig / (float)PigSheet.Columns) * PigSheet.Cell,
-                PigSheet.PoseColumns * PigSheet.PoseWide, Mathf.CeilToInt(pigs * PigSheet.Poses / (float)PigSheet.PoseColumns) * PigSheet.Cell })
+                PigSheet.PoseColumns * PigSheet.PoseWide })
                 Assert.LessOrEqual(size, 2048, "a bigger sheet is shrunk when it is imported");
+            int next = 0;
+            foreach (var (_, first, count) in PigSheet.PoseSheets)
+            {
+                Assert.AreEqual(next, first);
+                next += count;
+                Assert.LessOrEqual(Mathf.CeilToInt(pigs * count / (float)PigSheet.PoseColumns) * PigSheet.Cell, 2048);
+            }
+            Assert.AreEqual(next, PigSheet.Drawn.Length);
+            Assert.AreEqual(next, System.Enum.GetValues(typeof(PigPose)).Length);
         }
 
         [Test]

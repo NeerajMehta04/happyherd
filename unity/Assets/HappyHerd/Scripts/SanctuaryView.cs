@@ -29,6 +29,11 @@ namespace HappyHerd
             public float sway, half, lean;
             public Sanctuary.Log log;
             public Sprite calm, alert;
+            /// <summary>The berries in a bush, each hanging from its stalk.</summary>
+            public Transform[] fruits;
+            /// <summary>How far its leaves have turned see-through.</summary>
+            public float open;
+            public Material plain;
         }
 
         class Pig
@@ -50,11 +55,16 @@ namespace HappyHerd
         readonly Dictionary<(Sprite, int), Sprite> cuts = new Dictionary<(Sprite, int), Sprite>();
         readonly Dictionary<string, Sprite> pictures = new Dictionary<string, Sprite>();
         readonly List<(Transform node, SpriteRenderer picture, Vector2 at, float t)> treasures = new List<(Transform, SpriteRenderer, Vector2, float)>();
-        bool whole, hidden;
-        /// <summary>The gap in the leaves, and how far round her it reaches.</summary>
-        Transform gap;
-        float gapSize;
-        const float Gap = 78f;
+        bool whole;
+        /// <summary>For the leaves before her: see-through round her, with a soft rim.</summary>
+        Material seeThrough;
+        MaterialPropertyBlock leaves;
+        static readonly int Window = Shader.PropertyToID("_Window"), Open = Shader.PropertyToID("_Open");
+        /// <summary>Where the five bunches hang in a bush's picture of 230 by 190, and how tall one is.</summary>
+        static readonly Vector2[] Bunches = { new Vector2(65, 40), new Vector2(131, 22), new Vector2(187, 58), new Vector2(91, 104), new Vector2(155, 112) };
+        const float Bunch = 54f / 190f;
+        /// <summary>How far round her the leaves are see-through.</summary>
+        const float WindowReach = 104f;
 
         Transform sow, sowShade, sowRing, sowStraw;
         SpriteRenderer sowPicture;
@@ -205,9 +215,8 @@ namespace HappyHerd
                 green.Add(picture);
             }
             foreach (var circle in Sanctuary.Heart) Green(circle, circle.z, null);
-            var blob = Resources.Load<Texture2D>("Places/sanctuary-blob");
-            gapSize = 0f;
-            if (blob != null) gap = Mask("Gap in the Leaves", root, blob, StandOrder, 30).transform;
+            if (seeThrough == null && Resources.Load<Shader>("Shaders/SeeThrough") is Shader shader && shader != null) seeThrough = new Material(shader);
+            leaves ??= new MaterialPropertyBlock();
         }
 
         static SpriteMask Mask(string name, Transform parent, Texture2D blob, int from, int to)
@@ -242,13 +251,15 @@ namespace HappyHerd
         void Put(HomeThing thing, Sanctuary.Friend owner)
         {
             bool log = thing.picture == SanctuaryBook.Log, flat = Flat(thing.picture);
-            var texture = Resources.Load<Texture2D>(thing.picture);
+            bool berries = thing.picture == SanctuaryBook.Berries;
+            string shown = berries ? SanctuaryBook.BareBush : thing.picture;
+            var texture = Resources.Load<Texture2D>(shown);
             if (texture == null) return;
             var stand = new Stand { thing = thing, owner = owner, root = new GameObject(thing.picture.Substring(thing.picture.IndexOf('/') + 1)) };
             stand.root.transform.SetParent(root, false);
             stand.root.transform.position = World(thing.Foot);
             float wide = thing.height * texture.width / texture.height;
-            stand.calm = Picture(thing.picture, thing.height, log ? 0.5f : 0f);
+            stand.calm = Picture(shown, thing.height, log ? 0.5f : 0f);
             if (log) stand.log = land.Logs.Find(l => l.thing == thing);
             if (thing.picture == SanctuaryBook.Bridge) Make("Front", Picture(thing.picture + "-front", thing.height), Order(thing.y - 12f), stand.root.transform);
             else if (!flat && !SanctuaryBook.IsCarrot(thing.picture))
@@ -261,6 +272,16 @@ namespace HappyHerd
             }
             stand.body = Make("Body", stand.calm, flat ? FlatOrder : Order(thing.y - Depth(thing)), stand.root.transform);
             stand.picture = stand.body.GetComponent<SpriteRenderer>();
+            stand.plain = stand.picture.sharedMaterial;
+            if (berries)
+            {
+                stand.fruits = new Transform[Bunches.Length];
+                for (int i = 0; i < Bunches.Length; i++)
+                {
+                    var bunch = stand.fruits[i] = Make("Berries", Picture(SanctuaryBook.BerryFood, thing.height * Bunch, 1f), Order(thing.y) + 1, stand.root.transform);
+                    bunch.localPosition = new Vector3((Bunches[i].x - 115f) * (thing.flipped ? -1f : 1f), 190f - Bunches[i].y) * (thing.height / 190f / HappyHerdGame.PixelsPerUnit);
+                }
+            }
             stand.scale = new Vector3((thing.flipped ? -1f : 1f) * (thing.width > 0f ? thing.width / wide : 1f), 1f, 1f);
             if (log) stand.body.localPosition = new Vector3(0f, thing.height / 2f / HappyHerdGame.PixelsPerUnit);
             stand.body.localScale = stand.scale;
@@ -327,7 +348,7 @@ namespace HappyHerd
             return cuts[key] = Sprite.Create(sprite.texture, new Rect(r.x, r.y + off, r.width, r.height - off), new Vector2(0.5f, 0f), sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
-        const float WadeCut = 0.27f, SwimCut = 0.24f, MudCut = 0.1f;
+        const float WadeCut = 0.27f, SwimCut = 0.24f, MudCut = 0.1f, RollCut = 0.08f;
 
         public void Sync(float dt)
         {
@@ -345,15 +366,7 @@ namespace HappyHerd
                 float t = friend != null && friend == land.Growing ? Mathf.Clamp01(land.Grown / GrowSeconds) : 1f;
                 mask.localScale = Vector3.one * (size * (1f - Mathf.Pow(1f - t, 3f)));
             }
-            hidden = false;
             foreach (var stand in stands) Sync(stand, dt);
-            if (gap != null)
-            {
-                gapSize = Mathf.MoveTowards(gapSize, hidden ? 1f : 0f, dt * 5f);
-                if (!hidden) gapSize = 0f;
-                gap.position = World(land.Her - new Vector2(0f, 52f));
-                gap.localScale = Vector3.one * (Gap * BlobReach * gapSize);
-            }
             var tree = land.Things.Find(t => t.picture == SanctuaryBook.FriendshipTree);
             for (int i = 0; i < pigs.Count; i++) Sync(pigs[i], i, tree, dt);
             SyncHer(dt);
@@ -405,29 +418,55 @@ namespace HappyHerd
                 grown = t <= 0f ? 0f : ButtonFeel.Back(t);
             }
             bool carrot = SanctuaryBook.IsCarrot(thing.picture);
-            if (carrot) grown *= land.Size(thing);
+            if (carrot || SanctuaryBook.IsMushroom(thing.picture)) grown *= land.Size(thing);
+            if (stand.fruits != null)
+                for (int i = 0; i < stand.fruits.Length; i++)
+                {
+                    // One bunch after another ripens.
+                    float ripe = Mathf.Clamp01(land.Size(thing) * 1.8f - i * 0.2f);
+                    stand.fruits[i].localScale = Vector3.one * ripe;
+                    stand.fruits[i].localRotation = Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(time * 1.1f + i * 2f) + (land.Doing == Deed.Pick && land.Snack == thing ? 14f * Mathf.Sin(time * 24f + i) : 0f));
+                }
             stand.root.transform.localScale = new Vector3(grown, grown, 1f);
             if (stand.log != null) Roll(stand);
             if (thing.picture == SanctuaryBook.Jay && land.Logs.Find(l => Mathf.Abs(l.thing.x - thing.x) < l.Half && Mathf.Abs(l.thing.y - 38f - thing.y) < 24f) is Sanctuary.Log perch)
                 // It flutters up while its log rolls.
                 stand.root.transform.position = World(thing.Foot + new Vector2(0f, perch.shift - 46f * Mathf.Sin(perch.rolling * Mathf.PI)));
             if (carrot || SanctuaryBook.IsSunflower(thing.picture)) stand.lean = Mathf.Lerp(stand.lean, Lean(thing), 1f - Mathf.Exp(-dt * 9f));
-            if (stand.sway > 0f) stand.body.localRotation = Quaternion.Euler(0f, 0f, stand.lean + stand.sway * Mathf.Sin(time * 0.9f + thing.x * 0.02f));
+            if (stand.sway > 0f) stand.body.localRotation = Quaternion.Euler(0f, 0f, stand.lean + stand.sway * Mathf.Sin(time * 0.9f + thing.x * 0.02f)
+                + (land.Doing == Deed.Munch && land.Shaken == thing ? 2.6f * Mathf.Sin(time * 26f) * Mathf.Clamp01((land.DoingLeft - 1.4f) / 0.8f) : 0f));
             if (stand.alert != null)
             {
                 var sprite = (land.Her - thing.Foot).magnitude < 270f ? stand.alert : stand.calm;
                 if (stand.picture.sprite != sprite) stand.picture.sprite = sprite;
             }
-            // The leaves part round her when she walks behind a tree (a faded tree would be a haze over the picture).
-            if (thing.height > 200f && Tree(thing.picture)) Part(stand, Behind(stand, 14f));
-            if (thing.picture == SanctuaryBook.Shelter) Part(stand, Behind(stand, 150f));
+            // The leaves before her turn see-through round her, and only there.
+            if (Tree(thing.picture) || thing.picture == SanctuaryBook.Hedge || stand.fruits != null) SeeThrough(stand, Behind(stand, thing.height > 200f ? 14f : 6f), dt);
+            if (thing.picture == SanctuaryBook.Shelter) SeeThrough(stand, Behind(stand, 150f), dt);
         }
 
-        void Part(Stand stand, bool behind)
+        void SeeThrough(Stand stand, bool behind, float dt)
         {
-            hidden |= behind;
-            var to = behind ? SpriteMaskInteraction.VisibleOutsideMask : SpriteMaskInteraction.None;
-            if (stand.picture.maskInteraction != to) stand.picture.maskInteraction = to;
+            if (seeThrough == null || stand.open <= 0f && !behind) return;
+            stand.open = Mathf.MoveTowards(stand.open, behind ? 1f : 0f, dt * 4f);
+            var at = World(land.Her - new Vector2(0f, 54f));
+            float reach = WindowReach / HappyHerdGame.PixelsPerUnit;
+            var around = new Vector4(at.x, at.y, reach, reach);
+            Clear(stand.picture, stand, around);
+            if (stand.fruits != null) foreach (var bunch in stand.fruits) Clear(bunch.GetComponent<SpriteRenderer>(), stand, around);
+        }
+
+        void Clear(SpriteRenderer picture, Stand stand, Vector4 around)
+        {
+            bool open = stand.open > 0f;
+            var material = open ? seeThrough : stand.plain;
+            if (picture.sharedMaterial != material) picture.sharedMaterial = material;
+            if (!open) { picture.SetPropertyBlock(null); return; }
+            // The sprite's own picture is in the renderer's block too.
+            picture.GetPropertyBlock(leaves);
+            leaves.SetVector(Window, around);
+            leaves.SetFloat(Open, Mathf.SmoothStep(0f, 1f, stand.open) * (stand.thing.height > 200f ? 1f : 0.7f));   // a bush is soon gone altogether
+            picture.SetPropertyBlock(leaves);
         }
 
         bool Behind(Stand stand, float deep) => !Far && land.Her.y < stand.thing.y - deep && land.Her.y > stand.thing.y - stand.thing.height * 0.98f && Mathf.Abs(land.Her.x - stand.thing.x) < stand.half;
@@ -438,10 +477,17 @@ namespace HappyHerd
             float height = book.friendHeight * f.size;
             bool wet = Sanctuary.IsWater(f.at), muddy = !wet && land.IsMud(f.at), nest = f.Settled && f.home.life == HomeLife.Rest;
             bool digs = f.eating > 0f || f.Settled && f.home.life == HomeLife.Dig, lies = nest || muddy && f.Settled;
+            // In the mud she turns on her back now and then, and always when the sow does.
+            bool rolls = lies && muddy && (land.Doing == Deed.Roll || Mathf.Repeat(time + f.phase * 3f, 13f) < 3.5f), runs = f.moving && (f.apple != null || f.called > 0f) && !wet && !muddy;
+            var log = land.LogUnder(f.at, out float lift);
+            float gallop = Mathf.Abs(Mathf.Sin(f.step * 0.5f));
+            bool leaps = f.moving && (log != null || runs && gallop > 0.45f);
+            // Whoever lies in the mud is muddy too.
+            pig.picture.color = Color.Lerp(pig.picture.color, muddy ? new Color(0.88f, 0.75f, 0.62f) : Color.white, Mathf.Clamp01(dt * 3f));
             float cut = wet || muddy ? WadeCut : 0f;
             int frame = f.moving ? 1 + CharacterArt.WalkFrame(f.step) : 0;
-            var posed = wet ? PigSheet.Pose(f.name, PigPose.Swimming, height, SwimCut) : lies ? PigSheet.Pose(f.name, PigPose.Asleep, height, muddy ? MudCut : 0f)
-                : digs && !muddy ? PigSheet.Pose(f.name, PigPose.Digging, height) : null;
+            var posed = wet ? PigSheet.Pose(f.name, PigPose.Swimming, height, SwimCut) : rolls ? PigSheet.Pose(f.name, PigPose.Rolling, height, RollCut) : lies ? PigSheet.Pose(f.name, PigPose.Asleep, height, muddy ? MudCut : 0f)
+                : digs && !muddy ? PigSheet.Pose(f.name, PigPose.Digging, height) : leaps ? PigSheet.Pose(f.name, PigPose.Leaping, height) : null;
             var sprite = posed ?? PigSheet.Pig(f.name, frame, height, cut) ?? Cut(PigCoats.Standing(f.name, book.friendHeight, 0f), cut);
             if (pig.picture.sprite != sprite) pig.picture.sprite = sprite;
             if (f.side != pig.side) { pig.side = f.side; pig.turned = 0f; }
@@ -450,9 +496,10 @@ namespace HappyHerd
             float hop = f.hop > 0f ? Mathf.Abs(Mathf.Sin(f.hop * 7f)) * 16f : pose.lift * 1.6f, tilt = 0f;
             if (f.eating > 0f) tilt = (posed ? 0f : 6f) + 5f * Mathf.Abs(Mathf.Sin(time * 12f));
             else if (digs) tilt = (posed ? -1f : 7f) + 5f * Mathf.Max(0f, Mathf.Sin(time * 3f + f.phase));
+            else if (rolls) tilt = 11f * Mathf.Sin(time * 6f + f.phase);
+            else if (runs) hop = 13f * gallop;
             else if (wet) { hop = 2.5f * Mathf.Sin(time * 2.2f + f.phase); tilt = 2f * Mathf.Sin(time * 1.6f + f.phase); }
             hop += Sanctuary.BridgeLift(f.at);
-            var log = land.LogUnder(f.at, out float lift);
             hop += lift;
             int order = log != null ? Order(Mathf.Max(f.at.y, log.Y)) + 1 : Order(f.at.y);
             pig.body.position = World(f.at - new Vector2(0f, hop));
@@ -469,7 +516,13 @@ namespace HappyHerd
             pig.face.sortingOrder = Order(tree.y) + 1;
             var shown = stands.Find(s => s.thing == tree);
             pig.face.color = growing ? Color.clear : Color.white;
-            if (shown != null) pig.face.maskInteraction = shown.picture.maskInteraction;
+            // Her medal hangs among the leaves.
+            if (shown != null && (shown.open > 0f || pig.face.sharedMaterial == seeThrough))
+            {
+                var at = World(land.Her - new Vector2(0f, 54f));
+                float reach = WindowReach / HappyHerdGame.PixelsPerUnit;
+                Clear(pig.face, shown, new Vector4(at.x, at.y, reach, reach));
+            }
         }
 
         /// <summary>What lies round her feet: a shadow, a ring of water or mud, or straw.</summary>
@@ -496,8 +549,9 @@ namespace HappyHerd
             var mood = doing == Deed.Oink ? Mood.Oink : rest ? Mood.Sleepy : doing == Deed.Dig || doing == Deed.Pull ? Mood.Calm : doing != Deed.None ? Mood.Happy : Mood.Calm;
             float cut = wet || muddy ? WadeCut : 0f;
             var posed = wet ? PigSheet.Hers(PigPose.Swimming, book.sowHeight, SwimCut) : rest ? PigSheet.Hers(PigPose.Asleep, book.sowHeight)
-                : doing == Deed.Roll ? PigSheet.Hers(PigPose.Asleep, book.sowHeight, MudCut)
-                : doing == Deed.Dig || doing == Deed.Pull || doing == Deed.Push ? PigSheet.Hers(PigPose.Digging, book.sowHeight) : null;
+                : doing == Deed.Roll ? PigSheet.Hers(PigPose.Rolling, book.sowHeight, RollCut)
+                : doing == Deed.Dig || doing == Deed.Pull || doing == Deed.Push || doing == Deed.Pick && land.Snack != null && SanctuaryBook.IsMushroom(land.Snack.picture) ? PigSheet.Hers(PigPose.Digging, book.sowHeight)
+                : land.Leap > 0f ? PigSheet.Hers(PigPose.Leaping, book.sowHeight) : null;
             if (posed != null) sowPicture.sprite = posed;
             else if (moods != null)
             {
@@ -512,13 +566,21 @@ namespace HappyHerd
             float hop = pose.lift * 1.8f, tilt = land.Moving ? 3f : 0f;
             if (doing == Deed.Dig || doing == Deed.Pull) tilt = (posed ? -2f : 9f) + 7f * Mathf.Abs(Mathf.Sin(time * 9f));
             else if (doing == Deed.Push) tilt = (posed ? 3f : 9f) + 3f * Mathf.Sin(time * 11f);
-            else if (doing == Deed.Roll) tilt = 14f * Mathf.Sin(time * 6f);
+            else if (doing == Deed.Pick) tilt = (posed ? -2f : 4f) + 5f * Mathf.Abs(Mathf.Sin(time * 12f));
+            else if (doing == Deed.Roll) tilt = 13f * Mathf.Sin(time * 7f);
             else if (doing == Deed.Splash || doing == Deed.Nuzzle || doing == Deed.Munch) hop = Mathf.Abs(Mathf.Sin(time * 7f)) * 12f;
             if (wet && doing != Deed.Splash) { hop = 2.5f * Mathf.Sin(time * 2.2f); tilt = 2f * Mathf.Sin(time * 1.6f); }
             hop += Sanctuary.BridgeLift(land.Her);
             var log = land.LogUnder(land.Her, out float lift);
             hop += lift;
-            if (log != null && doing == Deed.None) tilt += 2.5f * Mathf.Sin(time * 3.4f);   // keeping her balance
+            if (land.Leap > 0f && posed != null)
+            {
+                // Nose up, over, and nose down.
+                float t = 1f - land.Leap / Sanctuary.LeapSeconds;
+                hop += 16f * Mathf.Sin(t * Mathf.PI);
+                tilt = Mathf.Lerp(-9f, 9f, t);
+            }
+            else if (log != null && doing == Deed.None) tilt += 2.5f * Mathf.Sin(time * 3.4f);   // keeping her balance
             float grow = posed != null || sowPicture.sprite == null || moods == null ? 1f : book.sowHeight / (moods[0].rect.height / moods[0].pixelsPerUnit * HappyHerdGame.PixelsPerUnit);
             sow.position = World(land.Her - new Vector2(0f, hop));
             // The drawing faces left.

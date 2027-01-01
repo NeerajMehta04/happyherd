@@ -242,8 +242,15 @@ namespace HappyHerd
         /// <summary>The land comes up out of the dark.</summary>
         public void Rise() => veilLeft = 1f;
 
-        Sprite FaceFor(Deed deed)
+        readonly Dictionary<string, Sprite> foods = new Dictionary<string, Sprite>();
+        Sprite FaceFor(Deed deed, HomeThing snack)
         {
+            if (deed == Deed.Pick && snack != null)
+            {
+                string food = SanctuaryBook.FoodOf(snack.picture);
+                if (!foods.TryGetValue(food, out var shown)) foods[food] = shown = PanelIcons.FromTexture(Resources.Load<Texture2D>(food));
+                return shown;
+            }
             if (faces.TryGetValue(deed, out var face)) return face;
             return faces[deed] = deed switch
             {
@@ -251,6 +258,7 @@ namespace HappyHerd
                 Deed.Rest => PanelIcons.Sow("sleepy"),
                 Deed.Munch => PanelIcons.Apple(),
                 Deed.Pull => PanelIcons.FromTexture(Resources.Load<Texture2D>("Food/carrot")),
+                Deed.Roll => PanelIcons.FromTexture(Resources.Load<Texture2D>("Characters/pig-rolling")),
                 Deed.Nuzzle => PanelIcons.Load("happy"),
                 Deed.Road => PanelIcons.Portrait("farm-truck"),
                 _ => PanelIcons.Sow("happy"),
@@ -263,7 +271,7 @@ namespace HappyHerd
             saidFor += dt;
             line.color = new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, Mathf.Clamp01(0.25f + saidFor * 4f));
             home.Set($"{land.Friends.Count} of {land.Pigs}", dt);
-            act.Set(Sanctuary.Word(land.Offer), "", 1f, land.Offer == Deed.Oink || land.Offer == Deed.Nuzzle ? Painter.Hex("#FF8FA3") : UiKit.Go, land.Doing == Deed.None || land.DoingLeft < 0.3f, dt, FaceFor(land.Offer));
+            act.Set(Sanctuary.Word(land.Offer), "", 1f, land.Offer == Deed.Oink || land.Offer == Deed.Nuzzle ? Painter.Hex("#FF8FA3") : UiKit.Go, land.Doing == Deed.None || land.DoingLeft < 0.3f, dt, FaceFor(land.Offer, land.Snack));
             if (farOn != view.Far) { farOn = view.Far; Paint(); }
 
             words.place = view.ToWindow;

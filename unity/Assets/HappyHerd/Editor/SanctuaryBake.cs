@@ -23,12 +23,17 @@ namespace HappyHerd.EditorTools
             }
             var quests = AssetDatabase.LoadAssetAtPath<QuestBook>("Assets/HappyHerd/Data/QuestBook.asset");
             if (quests == null) return;
-            string name = PigSheet.NameOf(quests.quests), now = name + ".png", poses = PigSheet.PosesOf(name) + ".png";
+            string name = PigSheet.NameOf(quests.quests), now = name + ".png";
             // Sheets of older coats, painted by this tool.
-            foreach (var kind in new[] { "friends-sheet-*.png", "friends-poses-*.png" })
-                foreach (var old in Directory.GetFiles(Folder, kind))
-                    if (Path.GetFileName(old) != now && Path.GetFileName(old) != poses) AssetDatabase.DeleteAsset(Folder + Path.GetFileName(old));
-            if (!File.Exists(Folder + poses)) PaintPoses(quests, poses);
+            foreach (var old in Directory.GetFiles(Folder, "friends-sheet-*.png"))
+                if (Path.GetFileName(old) != now) AssetDatabase.DeleteAsset(Folder + Path.GetFileName(old));
+            for (int i = 0; i < PigSheet.PoseSheets.Length; i++)
+            {
+                string poses = PigSheet.PosesOf(name, i) + ".png";
+                foreach (var old in Directory.GetFiles(Folder, "friends" + PigSheet.PoseSheets[i].kind + "*.png"))
+                    if (Path.GetFileName(old) != poses) AssetDatabase.DeleteAsset(Folder + Path.GetFileName(old));
+                if (!File.Exists(Folder + poses)) PaintPoses(quests, poses, PigSheet.PoseSheets[i].first, PigSheet.PoseSheets[i].count);
+            }
             if (File.Exists(Folder + now)) return;
 
             const int cell = PigSheet.Cell;
@@ -56,15 +61,15 @@ namespace HappyHerd.EditorTools
             Debug.Log("Happy Herd: painted " + now);
         }
 
-        /// <summary>Everyone asleep, digging and swimming.</summary>
-        static void PaintPoses(QuestBook quests, string name)
+        /// <summary>Everyone in some of the poses.</summary>
+        static void PaintPoses(QuestBook quests, string name, int first, int count)
         {
             const int cell = PigSheet.Cell, wide = PigSheet.PoseWide;
-            int width = PigSheet.PoseColumns * wide, height = Mathf.CeilToInt(quests.quests.Count * PigSheet.Poses / (float)PigSheet.PoseColumns) * cell;
+            int width = PigSheet.PoseColumns * wide, height = Mathf.CeilToInt(quests.quests.Count * count / (float)PigSheet.PoseColumns) * cell;
             var pixels = new Color[width * height];
-            for (int pose = 0; pose < PigSheet.Poses; pose++)
+            for (int pose = 0; pose < count; pose++)
             {
-                var (picture, across, tall, layout) = PigSheet.Drawn[pose];
+                var (picture, across, tall, layout) = PigSheet.Drawn[first + pose];
                 string file = "Assets/HappyHerd/Resources/" + picture + ".png";
                 if (!File.Exists(file)) { Debug.LogWarning("Happy Herd: no " + file); return; }
                 var drawing = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -73,7 +78,7 @@ namespace HappyHerd.EditorTools
                 {
                     var painted = CoatArt.Paint(drawing, quests.quests[pig], layout, quests.quests[pig].id, true);
                     var source = painted.GetPixels();
-                    int at = pig * PigSheet.Poses + pose, x = at % PigSheet.PoseColumns * wide + (wide - across) / 2, y = height - (at / PigSheet.PoseColumns + 1) * cell + PigSheet.Foot;
+                    int at = pig * count + pose, x = at % PigSheet.PoseColumns * wide + (wide - across) / 2, y = height - (at / PigSheet.PoseColumns + 1) * cell + PigSheet.Foot;
                     float step = painted.width / (float)across;
                     for (int j = 0; j < tall; j++)
                         for (int i = 0; i < across; i++)

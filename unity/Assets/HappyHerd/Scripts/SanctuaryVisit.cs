@@ -134,14 +134,13 @@ namespace HappyHerd
             sanctuary.Did += OnDeed;
             sanctuary.Found += (at, picture) =>
             {
-                voice.Play(Call.Eat);
                 sanctuaryView.Show(at, picture);
                 effects.Burst(Here(at - new Vector2(0f, 60f)), Painter.Hex("#FFD166"), 10, Shape.Sparkle);
             };
-            sanctuary.Munched += at =>
+            sanctuary.Munched += (at, food) =>
             {
                 voice.Play(Call.Eat);
-                effects.Burst(Here(at - new Vector2(0f, 14f)), Painter.Hex("#D92B1E"), 5);
+                effects.Burst(Here(at - new Vector2(0f, 14f)), Painter.Hex(food == SanctuaryBook.BerryFood ? "#5B2A86" : food == SanctuaryBook.MushroomFood ? "#B87440" : food == SanctuaryBook.CarrotFood ? "#F08A24" : "#D92B1E"), food == SanctuaryBook.BerryFood ? 9 : 5);
             };
             sanctuary.Washed += () => effects.Burst(Here(sanctuary.Her), Painter.Hex("#C9F0FF"), 14);
             sanctuary.RoadAsked += () =>

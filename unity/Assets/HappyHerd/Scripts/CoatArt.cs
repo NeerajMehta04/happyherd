@@ -99,12 +99,41 @@ namespace HappyHerd
             done(Finish(pixels, w, h, false), drawn, pixels);
         }
 
+        /// <summary>A spot as it is painted: where (on her head: in the standing picture), its radius and its colour.</summary>
+        struct Spot
+        {
+            public Vector2 at;
+            public float radius;
+            public bool second;
+            /// <summary>What it stays on: her head (placed as in the standing picture), an ear, her body, or anything at all.</summary>
+            public On on;
+        }
+
+        enum On { Anything, Head, Ear, Body }
+
+        /// <summary>Her own spots where this picture shows them, or null for a pig who has none written down.</summary>
+        static List<Spot> OwnSpots(Quest pig, PigLayout layout)
+        {
+            if (pig.pattern != CoatPattern.Spots && pig.pattern != CoatPattern.Patches) return null;
+            if (layout.places == null || !Breeds.Spots.TryGetValue(pig.id ?? "", out var own)) return null;
+            var spots = new List<Spot>();
+            float head = layout.head.half.y / PigLayout.Standing.head.half.y;
+            foreach (var s in own)
+            {
+                if (s.place == PigPlace.Head) { spots.Add(new Spot { at = s.at, radius = s.radius, second = s.second, on = On.Head }); continue; }
+                var at = layout.places[(int)s.place];
+                bool ear = s.place == PigPlace.LeftEar || s.place == PigPlace.RightEar;
+                if (at != Vector2.zero) spots.Add(new Spot { at = at, radius = s.radius * (ear ? head : layout.bodyScale), second = s.second, on = ear ? On.Ear : On.Body });
+            }
+            return spots;
+        }
+
         /// <summary>Where her spots are, and the piglets'.</summary>
-        static (List<Vector3> hers, List<Vector3> young) SpotPlaces(Quest pig, PigLayout layout, string seed, Color32[] standing, int w, int h)
+        static (List<Spot> hers, List<Spot> young) SpotPlaces(Quest pig, PigLayout layout, string seed, Color32[] standing, int w, int h)
         {
             float aspect = (float)w / h;
             int hash = Hash(seed);
-            return (Spots(pig.pattern, layout, aspect, hash, standing, w, h, false),
+            return (OwnSpots(pig, layout) ?? Spots(pig.pattern, layout, aspect, hash, standing, w, h, false),
                 layout.young == null ? null : Spots(pig.pattern, layout, aspect, hash, standing, w, h, true));
         }
 
@@ -124,7 +153,7 @@ namespace HappyHerd
         static void Colour(Color32[] pixels, Color32[] standing, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed) =>
             Colour(pixels, SpotPlaces(pig, layout, seed, standing, w, h), w, h, from, to, pig, layout, seed);
 
-        static void Colour(Color32[] pixels, (List<Vector3> hers, List<Vector3> young) places, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed)
+        static void Colour(Color32[] pixels, (List<Spot> hers, List<Spot> young) places, int w, int h, int from, int to, Quest pig, PigLayout layout, string seed)
         {
             float aspect = (float)w / h;
             int hash = Hash(seed);
@@ -215,12 +244,17 @@ namespace HappyHerd
             return (1f - Mathf.Sqrt(x * x + y * y)) * Mathf.Min(oval.half.x, oval.half.y);
         }
 
-        static float Marked(CoatPattern pattern, PigLayout layout, Vector2 p, float aspect, float wave, List<Vector3> spots, int hash, out bool second)
+        static float Marked(CoatPattern pattern, PigLayout layout, Vector2 p, float aspect, float wave, List<Spot> spots, int hash, out bool second)
         {
             second = false;
             switch (pattern)
             {
                 case CoatPattern.Band:
+                    if (layout.belt != null)
+                    {
+                        float deep = PigLayout.Depth(layout.belt, p, aspect) + wave;
+                        return deep <= -Soft || layout.OnHead(p) ? 0f : Edge(deep);
+                    }
                     // Its edges bend round her body, and her head is in front of it.
                     float along = Mathf.Clamp01((p.y - layout.band.yMin) / layout.band.height) * 2f - 1f;
                     float bend = 0.035f * (1f - along * along);
@@ -228,40 +262,56 @@ namespace HappyHerd
                     inside = Mathf.Min(inside, Mathf.Min(p.y - layout.band.yMin, layout.band.yMax - p.y)) + wave;
                     return Edge(Mathf.Min(inside, -Mathf.Max(Inside(layout.head, p, aspect), Inside(layout.ear, p, aspect))));
                 case CoatPattern.Face:
-                    return Edge(Inside(layout.face, p, aspect) + wave * 1.4f);
+                    return Edge(Inside(PigLayout.Standing.face, layout.OnStandingHead(p), HeadAspect(layout, aspect)) + wave * 1.4f);
                 case CoatPattern.Spots: case CoatPattern.Patches:
-                    return Edge(Nearest(spots, p, aspect, out second) + wave * (pattern == CoatPattern.Patches ? 1.8f : 1f));
+                    return Spotted(spots, layout, p, aspect, wave * (pattern == CoatPattern.Patches ? 1.8f : 1f), out second);
                 case CoatPattern.Brindled: return Streaks(layout, p, aspect, hash, out second);
                 case CoatPattern.BellyFlecks: return Fleck(p, aspect, hash, out second) * Edge(Inside(layout.belly, p, aspect) + wave);
                 default: return 0f;
             }
         }
 
+        /// <summary>Width over height of the picture her head is measured in: the standing one.</summary>
+        static float HeadAspect(PigLayout layout, float aspect) => layout.upright ? aspect : StandingAspect;
+        const float StandingAspect = 504f / 520f;
+
+        /// <summary>How much of a spot covers a point, each only on the part of her it belongs to, and whether it has the second colour.</summary>
+        static float Spotted(List<Spot> spots, PigLayout layout, Vector2 p, float aspect, float wave, out bool second)
+        {
+            second = false;
+            float most = -1f, headAspect = HeadAspect(layout, aspect);
+            var head = layout.OnStandingHead(p);
+            bool looked = false, onHead = false;
+            foreach (var spot in spots)
+            {
+                bool there = spot.on == On.Head;
+                float dx = there ? (head.x - spot.at.x) * headAspect : (p.x - spot.at.x) * aspect, dy = (there ? head.y : p.y) - spot.at.y;
+                float deep = spot.radius - Mathf.Sqrt(dx * dx + dy * dy);
+                if (deep <= most || deep + wave <= -Soft) continue;
+                if (spot.on != On.Anything)
+                {
+                    if (!looked) { onHead = layout.OnHead(p); looked = true; }
+                    if (onHead != (spot.on != On.Body)) continue;
+                    // Her snout stays clean, also when it hangs down over her chin.
+                    if (there && Inside(layout.snout, p, aspect) > -0.012f) continue;
+                }
+                most = deep;
+                second = spot.second;
+            }
+            return most <= -1f ? 0f : Edge(most + wave);
+        }
+
         /// <summary>The piglets' markings: the same kind as their mother's, but each their own and small.</summary>
-        static float MarkedYoung(CoatPattern pattern, PigLayout layout, Vector2 p, float aspect, float wave, List<Vector3> spots, int hash, out bool second)
+        static float MarkedYoung(CoatPattern pattern, PigLayout layout, Vector2 p, float aspect, float wave, List<Spot> spots, int hash, out bool second)
         {
             second = false;
             switch (pattern)
             {
                 case CoatPattern.Band: return Edge(Mathf.Min(p.y - layout.youngBelt.x, layout.youngBelt.y - p.y) + wave * 0.6f);
-                case CoatPattern.Spots: case CoatPattern.Patches: return Edge(Nearest(spots, p, aspect, out second) + wave * 0.5f);
+                case CoatPattern.Spots: case CoatPattern.Patches: return Spotted(spots, layout, p, aspect, wave * 0.5f, out second);
                 case CoatPattern.Brindled: return Streaks(layout, p, aspect, hash, out second);
                 default: return 0f;
             }
-        }
-
-        /// <summary>How far inside the nearest spot a point is, and whether that spot has the second colour.</summary>
-        static float Nearest(List<Vector3> spots, Vector2 p, float aspect, out bool second)
-        {
-            float most = -1f;
-            second = false;
-            for (int i = 0; i < spots.Count; i++)
-            {
-                float dx = (p.x - spots[i].x) * aspect, dy = p.y - spots[i].y;
-                float d = spots[i].z - Mathf.Sqrt(dx * dx + dy * dy);
-                if (d > most) { most = d; second = i % 2 == 1; }
-            }
-            return most;
         }
 
         static float Part(PigParts parts, PigLayout layout, Vector2 p, float aspect, float wave)
@@ -278,18 +328,26 @@ namespace HappyHerd
             }
             if ((parts & PigParts.Feet) != 0 || (parts & PigParts.HindFeet) != 0 && p.x > layout.hind)
             {
-                if (layout.hooves == null) Add(Edge(p.y - layout.feet + wave));
+                if (layout.hooves == null)
+                {
+                    // Her chin may lie as low as her feet.
+                    float foot = Edge(p.y - layout.feet + wave);
+                    if (foot > most && !layout.OnHead(p)) Add(foot);
+                }
                 // Her chin may lie as low as her feet, in front of them.
                 else foreach (var hoof in layout.hooves) Add(Edge(Mathf.Min(Inside(hoof, p, aspect) + wave, -Inside(layout.head, p, aspect))));
             }
             if ((parts & PigParts.TailTip) != 0) Add(Edge(layout.tailRadius - new Vector2((p.x - layout.tail.x) * aspect, p.y - layout.tail.y).magnitude));
             if ((parts & PigParts.Belly) != 0) Add(Edge(Inside(layout.belly, p, aspect) + wave));
-            if ((parts & PigParts.Blaze) != 0 && p.y < layout.snout.middle.y)
+            if ((parts & PigParts.Blaze) != 0)
             {
                 // Narrow between her eyes, wider down to her snout, ending on her brow.
-                float top = layout.face.middle.y - layout.face.half.y * 0.95f, down = Mathf.InverseLerp(top, layout.snout.middle.y, p.y);
-                float middle = Mathf.Lerp(layout.face.middle.x, layout.snout.middle.x, down * down);
-                Add(Edge(Mathf.Min(Mathf.Lerp(0.030f, 0.085f, down * down) * Mathf.Sqrt(Mathf.Clamp01((p.y - top) / 0.09f)) - Mathf.Abs(p.x - middle) * aspect, p.y - top) + wave));
+                var on = PigLayout.Standing;
+                var q = layout.OnStandingHead(p, true);
+                float top = on.face.middle.y - on.face.half.y * 0.95f, down = Mathf.InverseLerp(top, on.snout.middle.y, q.y);
+                float middle = Mathf.Lerp(on.face.middle.x, on.snout.middle.x, down * down);
+                if (q.y < on.snout.middle.y)
+                    Add(Edge(Mathf.Min(Mathf.Lerp(0.030f, 0.085f, down * down) * Mathf.Sqrt(Mathf.Clamp01((q.y - top) / 0.09f)) - Mathf.Abs(q.x - middle) * HeadAspect(layout, aspect), q.y - top) + wave));
             }
             if ((parts & PigParts.EyeRims) != 0)
                 Add(0.7f * Mathf.SmoothStep(0f, 1f, 1f + Mathf.Max(Inside(layout.leftEye, p, aspect), Inside(layout.rightEye, p, aspect)) / 0.016f));
@@ -305,13 +363,17 @@ namespace HappyHerd
             second = false;
             // Her tail is black, like the rest of her under the streaks.
             if (new Vector2((p.x - layout.tail.x) * aspect, p.y - layout.tail.y).magnitude < layout.tailRadius * 1.1f) return 0f;
-            float x = p.x * aspect + (hash & 1023) * 0.37f, y = p.y;
+            // Seen from the side, the streaks are those of her head and of her side, wherever those are in the picture.
+            bool head = layout.side == null || layout.OnHead(p);
+            var q = head ? layout.OnStandingHead(p) : layout.OnSide(p);
+            if (head) q.x *= HeadAspect(layout, aspect);
+            float x = q.x + (hash & 1023) * 0.37f, y = q.y;
             // Single hairs, long and slanting a little.
             float hair = Mathf.PerlinNoise((x + y * 0.25f) * 110f, y * 16f) - 0.5f;
             float band = Mathf.PerlinNoise((x + 0.05f * Mathf.Sin(y * 9f)) * 8.5f, y * 2.4f + 7f) - 0.52f;
             float streak = Mathf.SmoothStep(0f, 1f, (band + hair * 0.42f + 0.07f) / 0.14f) * 0.95f;
             // Grey hairs in the middle of her face, thinning out towards its edge.
-            float grey = Mathf.SmoothStep(0f, 1f, (Inside(layout.face, p, aspect) - 0.02f) / 0.16f + hair * 1.7f - 0.35f) * 0.62f;
+            float grey = !head ? 0f : Mathf.SmoothStep(0f, 1f, (Inside(PigLayout.Standing.face, layout.OnStandingHead(p), HeadAspect(layout, aspect)) - 0.02f) / 0.16f + hair * 1.7f - 0.35f) * 0.62f;
             second = grey > streak * 0.5f;
             return second ? grey : streak;
         }
@@ -332,12 +394,12 @@ namespace HappyHerd
         }
 
         /// <summary>
-        /// The spots of a spotted coat: x, y (fractions of the picture) and radius (of its height). Each lands on her,
+        /// Spots for the piglets, and for a spotted pig with none of her own in <see cref="Breeds.Spots"/>. Each lands on her,
         /// clear of the others, and her snout and eyes stay clean (a patch may lie over an eye).
         /// </summary>
-        static List<Vector3> Spots(CoatPattern pattern, PigLayout layout, float aspect, int hash, Color32[] pixels, int w, int h, bool young)
+        static List<Spot> Spots(CoatPattern pattern, PigLayout layout, float aspect, int hash, Color32[] pixels, int w, int h, bool young)
         {
-            var spots = new List<Vector3>();
+            var spots = new List<Spot>();
             bool patches = pattern == CoatPattern.Patches;
             if (!patches && pattern != CoatPattern.Spots) return spots;
             int count = patches ? 6 : 9;
@@ -355,8 +417,8 @@ namespace HappyHerd
                 if (!patches && Mathf.Max(Inside(layout.leftEye, at, aspect), Inside(layout.rightEye, at, aspect)) > -radius - 0.01f) continue;
                 bool clear = true;
                 foreach (var s in spots)
-                    if (new Vector2((s.x - at.x) * aspect, s.y - at.y).magnitude < (s.z + radius) * (patches ? 1.15f : 1.7f)) { clear = false; break; }
-                if (clear) spots.Add(new Vector3(at.x, at.y, radius));
+                    if (new Vector2((s.at.x - at.x) * aspect, s.at.y - at.y).magnitude < (s.radius + radius) * (patches ? 1.15f : 1.7f)) { clear = false; break; }
+                if (clear) spots.Add(new Spot { at = at, radius = radius, second = spots.Count % 2 == 1 });
             }
             return spots;
         }

@@ -27,7 +27,7 @@ def save(im,name,wide=None):
     if wide:im=im.convert('RGBa').resize((wide,round(im.height*wide/im.width)),Image.LANCZOS).convert('RGBA')
     im.save((out+'/'+name.split('/')[-1] if out else R+name)+'.png');print(name,im.size)
 
-for p in('asleep','digging','swimming'):save(cut('pig-'+p)[0],'Characters/pig-'+p,600)
+for p in('asleep','digging','swimming','rolling','leaping'):save(cut('pig-'+p)[0],'Characters/pig-'+p,600)
 save(cut('sanctuary-tree')[0],'Places/sanctuary-tree')
 save(cut('sanctuary-shelter')[0],'Places/sanctuary-shelter',640)
 

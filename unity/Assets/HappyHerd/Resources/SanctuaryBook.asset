@@ -541,103 +541,103 @@ MonoBehaviour:
       width: 0
       flipped: 1
   - pig: Dolly
-    spot: {x: 330, y: 2270}
+    spot: {x: 400, y: 2295}
     life: 0
     line: Dolly, a Mangalica. Her curly coat keeps her warm.
     gift: a ring of mushrooms
-    land: {x: 360, y: 2240}
+    land: {x: 400, y: 2260}
     reach: 460
     place: Mushrooms
-    sign: {x: 400, y: 2450}
+    sign: {x: 430, y: 2470}
     things:
     - picture: Places/map-forest-tree
-      x: 160
+      x: 150
       y: 2080
       height: 290
       width: 0
       flipped: 0
     - picture: Places/map-forest-tree
-      x: 560
-      y: 2110
+      x: 590
+      y: 2090
       height: 300
       width: 0
       flipped: 1
     - picture: Places/map-forest-tree
-      x: 200
-      y: 2450
+      x: 110
+      y: 2500
       height: 300
       width: 0
       flipped: 0
     - picture: Places/map-forest-tree
-      x: 640
-      y: 2420
+      x: 735
+      y: 2490
       height: 290
       width: 0
       flipped: 0
-    - picture: Food/mushroom
-      x: 510
-      y: 2300
+    - picture: Places/sanctuary-mushroom
+      x: 590.96246
+      y: 2302.8
+      height: 54
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-mushroom-3
+      x: 577.5451
+      y: 2365.4507
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-mushroom-2
+      x: 500.4918
+      y: 2413.6667
+      height: 68
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-mushroom
+      x: 390.82034
+      y: 2410.0588
+      height: 57
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-mushroom-3
+      x: 327.09976
+      y: 2399.1982
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-mushroom-2
+      x: 276.3765
+      y: 2342.4749
+      height: 71
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-mushroom
+      x: 266.57074
+      y: 2279.5798
+      height: 60
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-mushroom-3
+      x: 324.1027
+      y: 2222.262
+      height: 47
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-mushroom-2
+      x: 390.8204
+      y: 2213.9412
+      height: 62
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-mushroom
+      x: 498.49677
+      y: 2213.2104
+      height: 63
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-mushroom-3
+      x: 568.69244
+      y: 2261.7563
       height: 50
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 489.36295
-      y: 2343.2512
-      height: 38
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 434.00394
-      y: 2372.7705
-      height: 38
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 361.49908
-      y: 2379.1858
-      height: 50
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 294.8681
-      y: 2360.46
-      height: 38
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 255.2659
-      y: 2322.5386
-      height: 38
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 255.26591
-      y: 2277.4614
-      height: 50
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 294.8681
-      y: 2239.54
-      height: 38
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 361.4991
-      y: 2220.8142
-      height: 38
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 434.00397
-      y: 2227.2295
-      height: 50
-      width: 0
-      flipped: 0
-    - picture: Food/mushroom
-      x: 489.36298
-      y: 2256.7488
-      height: 38
       width: 0
       flipped: 0
   - pig: Eva
