@@ -72,12 +72,12 @@ namespace HappyHerd
         readonly int size;
         float jump;
 
-        public Chip(Transform parent, float x, float y, float w, string title, Sprite picture, int size = 19)
+        public Chip(Transform parent, float x, float y, float w, string title, Sprite picture, int size = 19, Color? tint = null)
         {
             this.size = size;
             root = UiKit.Centre(UiKit.Node(title, parent, x, y, w, Height));
             UiKit.Sheet("Plate", root, 10, 1, w - 10, Height - 2, UiKit.Plate);
-            if (picture != null) icon = PanelIcons.Place(root, picture, 0, 2, 38, Color.white);
+            if (picture != null) icon = PanelIcons.Place(root, picture, 0, 2, 38, tint ?? Color.white);
             room = w - 44f;
             name = UiKit.Label(root, 40, 4, room, 15, title, 11, Painter.Hex("#FFE3B8"), TextAnchor.MiddleCenter, true);
             UiKit.Shrink(name, 7);

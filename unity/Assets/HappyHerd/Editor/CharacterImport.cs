@@ -55,7 +55,8 @@ namespace HappyHerd.EditorTools
             var importer = (TextureImporter)assetImporter;
             if (!Drawn || importer.isReadable || !importer.mipmapEnabled || context.selectedBuildTarget != BuildTarget.WebGL) return;
             bool background = assetPath.Contains("floor") || assetPath.EndsWith("-sky.png") || assetPath.EndsWith("-meadow.png") || assetPath.EndsWith("-green-room.png");
-            EditorUtility.CompressTexture(texture, background ? UnityEngine.TextureFormat.ASTC_6x6
+            // The Sanctuary's ground is five big soft pictures: coarser blocks halve them and don't show.
+            EditorUtility.CompressTexture(texture, assetPath.Contains("/sanctuary-floor") ? UnityEngine.TextureFormat.ASTC_8x8 : background ? UnityEngine.TextureFormat.ASTC_6x6
                 : assetPath.Contains("/Resources/Places/") ? UnityEngine.TextureFormat.ASTC_5x5 : UnityEngine.TextureFormat.ASTC_4x4, 100);
         }
 

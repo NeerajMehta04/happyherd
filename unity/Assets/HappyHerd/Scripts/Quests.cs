@@ -32,6 +32,8 @@ namespace HappyHerd
         public LifeEnd lastEnd;
         /// <summary>A sow has got to the Sanctuary at the end of the road.</summary>
         public bool reachedSanctuary;
+        /// <summary>The friends who were home the last time someone was at the Sanctuary; the others arrive at the next visit.</summary>
+        public List<string> welcomed = new List<string>();
         /// <summary>The tips already shown, one entry each time, so each is shown only the first few times.</summary>
         public List<string> tips = new List<string>();
         /// <summary>A sow has been inside the Shed. Until then nothing speaks of captivity.</summary>

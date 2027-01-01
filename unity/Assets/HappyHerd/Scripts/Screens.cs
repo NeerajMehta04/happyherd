@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace HappyHerd
 {
-    /// <summary>The Life Ended, Nirvana, journal and true ending screens (the menus are in MenuScreens.cs).</summary>
+    /// <summary>The Life Ended, journal and true ending screens (the menus are in MenuScreens.cs).</summary>
     public partial class Screens : MonoBehaviour
     {
         static readonly string[] JournalLines =
@@ -21,7 +21,7 @@ namespace HappyHerd
             "All 20 pigs are free — the story must be told.",
         };
 
-        enum Screen_ { None, LifeEnded, Nirvana, Journal, TrueEnd, Title, Menu, Road }
+        enum Screen_ { None, LifeEnded, Journal, TrueEnd, Title, Menu, Road }
 
         Action reincarnate, newJourney;
         CanvasGroup group;
@@ -100,7 +100,6 @@ namespace HappyHerd
             }
             bool dusk = current == Screen_.Menu && overGame;
             var shade = dusk ? PauseShade : Painter.Hex(current == Screen_.LifeEnded ? "#F3D9CF"
-                : current == Screen_.Nirvana ? "#E4F1D6"
                 : current == Screen_.TrueEnd ? "#DDF0CE"
                 : "#F4E6CC");
             var back = UiKit.Box(transform, 0, 0, size.x, size.y, shade, UiKit.Shape.Plain);
@@ -187,54 +186,6 @@ namespace HappyHerd
             UiKit.Label(page, left + width - 32, y + 23, 80, 16, Journey.End, 12, open >= stops.Count ? UiKit.Ink : UiKit.Dim, TextAnchor.MiddleCenter, true);
         }
 
-        /// <summary>
-        /// The end of the road: she reached the Sanctuary, a real place on the ground, where the pigs she freed
-        /// live too, each by name in her own coat. No halo and no rising: they are alive and safe.
-        /// </summary>
-        public void ShowSanctuary(HerdSim sim, GameConfig config, Action openJournal) => Show(Screen_.Nirvana, page =>
-        {
-            var green = Painter.Hex("#2F7D32");
-            var scene = UiKit.Node("Sanctuary", page, 20, 0, SanctuaryArt.Width, SanctuaryArt.Height);
-            Picture(scene, "Meadow", SanctuaryArt.Backdrop(), 0, 0, SanctuaryArt.Width, SanctuaryArt.Height);
-
-            var names = new List<string>();
-            foreach (var pig in sim.Progress.freedPigs) names.Add(pig.name);
-            var spots = SanctuaryArt.Spots(names.Count, out float size);
-            for (int i = 0; i < names.Count; i++)
-            {
-                var coat = SuperArt.CoatColor(names[i]);
-                var sprite = PigCoats.Standing(names[i], 51f, 14f) ?? SuperArt.FriendPig(14f, HappyHerdGame.PixelsPerUnit, names[i], coat);
-                var image = Picture(scene, names[i], sprite, spots[i].x, spots[i].y, size, size);
-                if (i % 2 == 1)
-                {
-                    // Some face the other way: mirrored about the left edge, so moved back by her width.
-                    image.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-                    image.rectTransform.anchoredPosition += new Vector2(size, 0f);
-                }
-            }
-            var sow = CharacterArt.Load("sow-happy", 70f, 20f);
-            if (sow != null) Picture(scene, "Her", sow, SanctuaryArt.Width / 2f - 38f, SanctuaryArt.Height - 86f, 76, 76);
-            // The names last, so in a crowd no one in front hides them.
-            var (tagHeight, tagDown) = SanctuaryArt.Tag(names.Count, size);
-            for (int i = 0; i < names.Count; i++) NameTag(scene, spots[i].x + size / 2f, spots[i].y + tagDown, tagHeight, names[i]);
-
-            Title(page, 234, "The " + Journey.End, 34, Look.Leaf);
-            Body(page, 280, 44, $"A pig can live <b>{config.lifespanYears:0} years</b>. Here, she will.\nHer friends opened the road, and she is safe.", 15, UiKit.Ink);
-            Body(page, 326, 40, Journey.LivingHere(names), 13, UiKit.Dim);
-            Numbers(page, 368, (sim.Fed.ToString(), "FED"), (sim.Day.ToString(), "DAYS"), (names.Count.ToString(), "FRIENDS"));
-            // After the end of the road the next life begins where a pig still waits, or where she picks.
-            UiKit.Button(page, 50, 436, 195, 44, "Live again", UiKit.Go, UiKit.OnAccent, () => ShowWhereTo(() => ShowSanctuary(sim, config, openJournal)), 18);
-            UiKit.Button(page, 255, 436, 195, 44, "The Herd", UiKit.Panel, UiKit.Ink, openJournal, 18);
-        });
-
-        /// <summary>A name on a small paper tag, so it can be read on the grass.</summary>
-        static void NameTag(Transform parent, float centre, float y, float height, string name)
-        {
-            float width = 14f + name.Length * 6f;
-            var tag = UiKit.Box(parent, centre - width / 2f, y, width, height, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
-            UiKit.Label(tag.transform, 0, 0, width, height, name, height < 14f ? 9 : 10, UiKit.Ink, TextAnchor.MiddleCenter, true);
-        }
-
         /// <summary>The drawn Sanctuary meadow across the whole window, behind the title: where the road leads.</summary>
         static void MeadowBehind(Transform parent, Vector2 window)
         {
@@ -254,7 +205,8 @@ namespace HappyHerd
             return image;
         }
 
-        public void ShowTrueEnd() => Show(Screen_.TrueEnd, page =>
+        /// <param name="home">To the Sanctuary, where all 20 live now.</param>
+        public void ShowTrueEnd(Action home) => Show(Screen_.TrueEnd, page =>
         {
             var green = Painter.Hex("#2F7D32");
             Title(page, 30, "All 20 Pigs Free", 38, Look.Gold);
@@ -262,7 +214,8 @@ namespace HappyHerd
             Body(page, 180, 50, "This is a story that could be true.\nIt isn't yet.", 15, UiKit.Dim);
             Body(page, 250, 24, "<b>Real sanctuaries that make it possible:</b>", 14, green);
             Body(page, 280, 50, "Farm Sanctuary · The Gentle Barn\nEdgar's Mission · Pigs Peace Sanctuary", 13, UiKit.Dim);
-            UiKit.Button(page, 150, 360, 200, 46, "Begin Again", Painter.Hex("#6CC04A"), UiKit.OnAccent, newJourney, 18);
+            UiKit.Button(page, 110, 350, 280, 54, "See them all at home", UiKit.Go, UiKit.OnAccent, home, 21);
+            UiKit.Button(page, 150, 420, 200, 42, "Begin Again", UiKit.Panel, UiKit.Ink, newJourney, 16);
         });
 
         /// <param name="leave">From a menu: a Back button that goes here, in place of Reincarnate and New Journey.</param>

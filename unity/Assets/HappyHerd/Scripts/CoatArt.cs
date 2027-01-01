@@ -276,8 +276,12 @@ namespace HappyHerd
                 egg.half.x *= 1f + 0.14f * Mathf.Clamp((p.y - egg.middle.y) / Mathf.Max(egg.half.y, 0.001f), -1f, 1f);
                 Add(Edge(Inside(egg, p, aspect)));
             }
-            if ((parts & PigParts.Feet) != 0) Add(Edge(p.y - layout.feet + wave));
-            if ((parts & PigParts.HindFeet) != 0 && p.x > layout.hind) Add(Edge(p.y - layout.feet + wave));
+            if ((parts & PigParts.Feet) != 0 || (parts & PigParts.HindFeet) != 0 && p.x > layout.hind)
+            {
+                if (layout.hooves == null) Add(Edge(p.y - layout.feet + wave));
+                // Her chin may lie as low as her feet, in front of them.
+                else foreach (var hoof in layout.hooves) Add(Edge(Mathf.Min(Inside(hoof, p, aspect) + wave, -Inside(layout.head, p, aspect))));
+            }
             if ((parts & PigParts.TailTip) != 0) Add(Edge(layout.tailRadius - new Vector2((p.x - layout.tail.x) * aspect, p.y - layout.tail.y).magnitude));
             if ((parts & PigParts.Belly) != 0) Add(Edge(Inside(layout.belly, p, aspect) + wave));
             if ((parts & PigParts.Blaze) != 0 && p.y < layout.snout.middle.y)

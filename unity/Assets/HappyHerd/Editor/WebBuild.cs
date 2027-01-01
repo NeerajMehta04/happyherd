@@ -22,6 +22,7 @@ namespace HappyHerd.EditorTools
             var optimization = Optimization();
             object before = optimization?.GetValue(null);
             WallBake.Run();
+            SanctuaryBake.Run();
             try
             {
                 PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace HappyHerd
 {
     /// <summary>Reads input, steps the simulation and draws it.</summary>
-    public class HappyHerdGame : MonoBehaviour
+    public partial class HappyHerdGame : MonoBehaviour
     {
         /// <summary>Field pixels per Unity unit: the 480px field is 10 units wide.</summary>
         public const float PixelsPerUnit = 48f;
@@ -289,6 +289,7 @@ namespace HappyHerd
 
         public void StartLife()
         {
+            LeaveSanctuary();
             ClearFoodViews();
             moment.Stop();
             crateSows.Holding = null;
@@ -630,6 +631,8 @@ namespace HappyHerd
         {
             PaintCrates();
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            if (setsOut) return;
+            if (InSanctuary) { TickSanctuary(dt); return; }
             var keys = Keyboard.current;
             if (screens.InMenu)
             {
@@ -664,7 +667,6 @@ namespace HappyHerd
             }
             else
             {
-                // She reached the Sanctuary: a real place on the ground, shown on the screen that follows.
                 effects.Tick(dt);
                 if (keys != null && keys.rKey.wasPressedThisFrame) StartLife();
             }
@@ -722,6 +724,7 @@ namespace HappyHerd
                 road = () => FreshStart.Road(config, questBook.quests, progress),
                 // An older save got there by living to the full age.
                 sanctuary = () => progress.reachedSanctuary || progress.bestAge >= config.lifespanYears,
+                visit = EnterSanctuary,
                 toTitle = screens.ShowTitle,
                 newJourney = NewJourney,
                 sound = () => voice.Mode,
@@ -755,7 +758,8 @@ namespace HappyHerd
         public void StepAway()
         {
             if (sim == null || progress == null) return;
-            OpenPause();
+            if (InSanctuary) OpenSanctuaryMenu();
+            else OpenPause();
             ProgressStore.Save(progress);
         }
 
@@ -769,13 +773,13 @@ namespace HappyHerd
             lifeOver = true;
             moment.Stop();
             ProgressStore.Save(progress);
-            if (sim.Phase == Phase.Nirvana) screens.ShowSanctuary(sim, config, OpenJournal);
+            if (sim.Phase == Phase.Nirvana) EnterSanctuary();   // a place to live in, not a screen
             else screens.ShowLifeEnded(sim, config, questBook.quests, OpenJournal);
         }
 
         void OpenJournal() => screens.ShowJournal(progress, questBook.quests);
 
-        void ShowTrueEnd() => screens.ShowTrueEnd();
+        void ShowTrueEnd() => screens.ShowTrueEnd(EnterSanctuary);
 
         void NewJourney()
         {
@@ -798,7 +802,9 @@ namespace HappyHerd
         }
 
         /// <summary>Keyboard (WASD/arrows) plus the stick or a drag on the field, y down like the web game.</summary>
-        Vector2 ReadDirection()
+        Vector2 ReadDirection() => KeysDirection() + hud.Steering.Direction;
+
+        static Vector2 KeysDirection()
         {
             var direction = Vector2.zero;
             var keys = Keyboard.current;
@@ -810,7 +816,7 @@ namespace HappyHerd
                 if (keys.downArrowKey.isPressed || keys.sKey.isPressed) direction.y += 1;
             }
 
-            return direction + hud.Steering.Direction;
+            return direction;
         }
 
         void Sync()

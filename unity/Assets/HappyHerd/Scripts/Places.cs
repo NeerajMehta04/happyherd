@@ -155,15 +155,6 @@ namespace HappyHerd
             return "";
         }
 
-        /// <summary>Who lives at the Sanctuary with her: the pigs freed so far.</summary>
-        public static string LivingHere(List<string> names)
-        {
-            if (names.Count == 0) return "She is the first of the herd to arrive. Free the others and they will live here too.";
-            if (names.Count == 1) return $"{names[0]} lives here with her.";
-            if (names.Count <= 4) return $"{string.Join(", ", names.GetRange(0, names.Count - 1))} and {names[names.Count - 1]} live here with her.";
-            return $"{names[0]}, {names[1]}, {names[2]} and {names.Count - 3} more live here with her.";
-        }
-
         /// <summary>The first news of a life: born on the Farm, or already some way along the road.</summary>
         public static string Beginning(GameConfig config, int place, int toGo) =>
             (config.Place(place).startAge <= 0f ? $"Born {In(config.Place(place))}." : $"{Years(config.Place(place).startAge)} years old, {In(config.Place(place))}.")

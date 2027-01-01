@@ -17,6 +17,8 @@ namespace HappyHerd
         public Func<IReadOnlyList<StartChoice>> road;
         public Func<bool> sanctuary;
         public Action toTitle, newJourney;
+        /// <summary>Off to the Sanctuary for a while, once someone has reached it.</summary>
+        public Action visit;
         public Func<SoundMode> sound;
         public Action<SoundMode> setSound;
         public Func<Difficulty> difficulty;
@@ -90,11 +92,40 @@ namespace HappyHerd
                 UiKit.Button(page, 120, 304, 260, 56, PlayLabel(progress), UiKit.Go, UiKit.OnAccent, menu.play, 30);
                 UiKit.Box(page, 90, 361, 320, 22, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
                 Body(page, 361, 22, JourneyLine(progress, menu.quests().Count), 13, UiKit.Ink);
+                if (CanVisit)
+                {
+                    MenuButton(page, 72, 392, 172, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), ShowTitle));
+                    MenuButton(page, 256, 392, 172, Journey.End, menu.visit);
+                    MenuButton(page, 72, 444, 114, "How to Play", () => ShowHowToPlay(ShowTitle));
+                    MenuButton(page, 193, 444, 114, "Settings", () => ShowSettings(ShowTitle));
+                    MenuButton(page, 314, 444, 114, "Credits", () => ShowCredits(ShowTitle));
+                    return;
+                }
                 MenuButton(page, 72, 392, 172, "How to Play", () => ShowHowToPlay(ShowTitle));
                 MenuButton(page, 256, 392, 172, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), ShowTitle));
                 MenuButton(page, 72, 444, 172, "Settings", () => ShowSettings(ShowTitle));
                 MenuButton(page, 256, 444, 172, "Credits", () => ShowCredits(ShowTitle));
             });
+        }
+
+        /// <summary>The Sanctuary has been reached, so it can be visited at any time.</summary>
+        bool CanVisit => menu.visit != null && menu.sanctuary != null && menu.sanctuary();
+
+        /// <summary>The Sanctuary's pause menu, over the still land.</summary>
+        /// <param name="onLabel">What going on means: back to the life that waits, or a new one.</param>
+        public void ShowSanctuaryMenu(string onLabel, Action resume, Action goOn, Action toTitle)
+        {
+            overGame = bare = centred = true;
+            void Again() => ShowSanctuaryMenu(onLabel, resume, goOn, toTitle);
+            Show(Screen_.Menu, page =>
+            {
+                UiKit.Word(page, 0, 60, page.sizeDelta.x, 54, "Resting", 46, Look.Cream);
+                UiKit.Button(page, 130, 126, 240, 50, "Stay here", UiKit.Go, UiKit.OnAccent, resume, 21);
+                MenuButton(page, 130, 186, 240, onLabel, goOn);
+                MenuButton(page, 130, 238, 240, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), Again));
+                MenuButton(page, 130, 290, 240, "Settings", () => ShowSettings(Again));
+                MenuButton(page, 130, 342, 240, "Back to Title", toTitle);
+            }, resume);
         }
 
         /// <summary>The next life, one tap away: a button for each place on the road she has reached, the last one lit.</summary>

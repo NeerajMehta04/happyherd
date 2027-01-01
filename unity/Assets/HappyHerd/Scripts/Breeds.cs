@@ -265,6 +265,14 @@ namespace HappyHerd
             }
         }
 
+        /// <summary>For the small pictures of the Sanctuary (the editor paints them): her standing and her two steps, readable.</summary>
+        public static Texture2D[] ForSheet(Quest quest)
+        {
+            var steps = CoatArt.Walk(Drawing, Steps(), WalkLine, quest, PigLayout.Standing, quest.id, true);
+            var standing = CoatArt.Paint(Drawing, quest, PigLayout.Standing, quest.id, true);
+            return steps == null || standing == null ? null : new[] { standing, steps[0], steps[1] };
+        }
+
         static Texture2D[] Steps() => new[] { Resources.Load<Texture2D>("Characters/sow-walk-1-large"), Resources.Load<Texture2D>("Characters/sow-walk-2-large") };
 
         /// <summary>Above this share of the height the walking pictures are the standing one.</summary>
@@ -289,6 +297,8 @@ namespace HappyHerd
         public Oval mouth;
         /// <summary>Below this line are her feet; right of <see cref="hind"/> (a fraction of the width) the back ones.</summary>
         public float feet, hind;
+        /// <summary>Her feet one by one, where no single line has them all below it; null: everything under <see cref="feet"/>.</summary>
+        public Oval[] hooves;
         /// <summary>The band over the shoulders and front legs (her head stays in front of it).</summary>
         public Rect band;
         public Vector2 tail; public float tailRadius;
@@ -326,6 +336,39 @@ namespace HappyHerd
             leftEye = new Oval(0.268f, 0.347f, 0.052f, 0.026f),
             rightEye = new Oval(0.603f, 0.354f, 0.064f, 0.030f),
             mouth = new Oval(0.426f, 0.600f, 0.098f, 0.050f),
+        };
+
+        /// <summary><c>pig-asleep</c>: lying on her belly with her eyes shut.</summary>
+        public static readonly PigLayout Asleep = new PigLayout
+        {
+            head = new Oval(0.362f, 0.540f, 0.422f, 0.409f), face = new Oval(0.308f, 0.564f, 0.295f, 0.314f), snout = new Oval(0.295f, 0.676f, 0.145f, 0.114f),
+            leftEye = new Oval(0.191f, 0.595f, 0.083f, 0.035f), rightEye = new Oval(0.423f, 0.466f, 0.098f, 0.047f),
+            belly = new Oval(0.710f, 0.829f, 0.167f, 0.067f), ear = new Oval(0.512f, 0.167f, 0.181f, 0.153f),
+            hooves = new[] { new Oval(0.139f, 0.906f, 0.090f, 0.067f), new Oval(0.463f, 0.933f, 0.122f, 0.079f), new Oval(0.777f, 0.902f, 0.114f, 0.075f) },
+            feet = 0.82f, hind = 0.62f,
+            band = new Rect(0.544f, -0.1f, 0.170f, 1.2f), tail = new Vector2(0.955f, 0.440f), tailRadius = 0.079f,
+        };
+
+        /// <summary><c>pig-digging</c>: her snout down in the soil.</summary>
+        public static readonly PigLayout Digging = new PigLayout
+        {
+            head = new Oval(0.344f, 0.624f, 0.363f, 0.360f), face = new Oval(0.282f, 0.633f, 0.269f, 0.295f), snout = new Oval(0.243f, 0.891f, 0.127f, 0.096f),
+            leftEye = new Oval(0.175f, 0.692f, 0.055f, 0.070f), rightEye = new Oval(0.392f, 0.662f, 0.077f, 0.085f),
+            belly = new Oval(0.787f, 0.716f, 0.133f, 0.063f), ear = new Oval(0.559f, 0.365f, 0.107f, 0.148f),
+            hooves = new[] { new Oval(0.565f, 0.928f, 0.107f, 0.077f), new Oval(0.752f, 0.836f, 0.070f, 0.059f), new Oval(0.908f, 0.858f, 0.077f, 0.074f) },
+            feet = 0.77f, hind = 0.68f,
+            band = new Rect(0.573f, -0.1f, 0.165f, 1.2f), tail = new Vector2(0.937f, 0.083f), tailRadius = 0.081f,
+        };
+
+        /// <summary><c>pig-swimming</c>: paddling, her mouth open in a laugh.</summary>
+        public static readonly PigLayout Swimming = new PigLayout
+        {
+            head = new Oval(0.283f, 0.389f, 0.351f, 0.329f), face = new Oval(0.239f, 0.398f, 0.250f, 0.266f), snout = new Oval(0.184f, 0.459f, 0.116f, 0.090f),
+            leftEye = new Oval(0.145f, 0.323f, 0.057f, 0.060f), rightEye = new Oval(0.353f, 0.343f, 0.073f, 0.070f), mouth = new Oval(0.246f, 0.574f, 0.097f, 0.057f),
+            belly = new Oval(0.628f, 0.814f, 0.200f, 0.067f), ear = new Oval(0.539f, 0.173f, 0.100f, 0.123f),
+            hooves = new[] { new Oval(0.154f, 0.855f, 0.077f, 0.057f), new Oval(0.329f, 0.937f, 0.093f, 0.070f), new Oval(0.810f, 0.908f, 0.070f, 0.063f), new Oval(0.958f, 0.822f, 0.077f, 0.070f) },
+            feet = 0.74f, hind = 0.70f,
+            band = new Rect(0.534f, -0.1f, 0.170f, 1.2f), tail = new Vector2(0.855f, 0.411f), tailRadius = 0.073f,
         };
 
         /// <summary><c>shed-crate-sow</c>: lying on her side in the crate, head on the left.</summary>

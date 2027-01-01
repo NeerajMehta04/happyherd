@@ -34,7 +34,7 @@ namespace HappyHerd.Tests
             screens.Init(() => done.Add("reincarnate"), () => done.Add("new journey"));
             screens.SetMenu(new MenuActions
             {
-                play = () => done.Add("play"), toTitle = () => done.Add("title"), newJourney = () => done.Add("new journey"),
+                play = () => done.Add("play"), visit = () => done.Add("visit"), toTitle = () => done.Add("title"), newJourney = () => done.Add("new journey"),
                 sound = () => sound, setSound = m => sound = m,
                 difficulty = () => difficulty, setDifficulty = d => difficulty = d,
                 progress = () => progress, quests = () => book.quests,
@@ -134,10 +134,35 @@ namespace HappyHerd.Tests
             Named("Town").onClick.Invoke();
             CollectionAssert.AreEqual(new[] { "start 3", "start 1", "start 2", "back", "start 2" }, done, "a tap where she stands begins there");
 
-            screens.ShowSanctuary(sim, config, () => { });
+            screens.ShowSanctuaryMenu("Live again", () => done.Add("stay"), () => screens.ShowWhereTo(() => { }), () => done.Add("title"));
             ButtonsFit();
+            screens.Back();
+            Assert.AreEqual("stay", done.Last(), "Escape closes it");
             Click("Live again");
             Assert.IsNotNull(Named("Town"));
+        }
+
+        [TestCase(1170, 2370)]
+        [TestCase(1920, 1080)]
+        public void TheSanctuaryCanBeVisitedOnceSomeoneHasReachedIt(int width, int height)
+        {
+            screens.Apply(ScreenLayout.For(width, height));
+            screens.ShowTitle();
+            Assert.IsNull(Find(Journey.End), "nobody has been there");
+            progress.reachedSanctuary = true;
+            screens.ShowTitle();
+            ButtonsFit();
+            Click(Journey.End);
+            Assert.AreEqual("visit", done.Last());
+            screens.ShowWhereTo(() => { });
+            ButtonsFit();
+            Named(Journey.End).onClick.Invoke();
+            Assert.AreEqual(2, done.Count(d => d == "visit"), "its sign on the road map takes her there too");
+            bool home = false;
+            screens.ShowTrueEnd(() => home = true);
+            ButtonsFit();
+            Click("See them all at home");
+            Assert.IsTrue(home);
         }
 
         [TestCase(1080, 2340)]

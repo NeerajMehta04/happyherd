@@ -1,0 +1,828 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d0f375c8924f074b815247946c3dddf, type: 3}
+  m_Name: SanctuaryBook
+  m_EditorClassIdentifier: HappyHerd::HappyHerd.SanctuaryBook
+  start: {x: 1470, y: 1465}
+  walkSpeed: 210
+  wadeShare: 0.6
+  sowHeight: 114
+  friendHeight: 104
+  across: 690
+  mostApples: 28
+  appleSmell: 640
+  oinkReach: 520
+  treats: 3
+  arrivalSeconds: 5
+  arrivalMost: 3
+  always:
+  - picture: Places/sanctuary-tree
+    x: 1400
+    y: 1290
+    height: 500
+    width: 0
+    flipped: 0
+  - picture: Places/farm-barn-open
+    x: 1400
+    y: 800
+    height: 430
+    width: 0
+    flipped: 0
+  - picture: Characters/sanctuary-founder
+    x: 1610
+    y: 905
+    height: 135
+    width: 0
+    flipped: 0
+  - picture: Places/farm-truck
+    x: 1050
+    y: 1650
+    height: 150
+    width: 0
+    flipped: 0
+  - picture: Places/sanctuary-bridge
+    x: 955
+    y: 2228
+    height: 157
+    width: 0
+    flipped: 0
+  homes:
+  - pig: Bella
+    spot: {x: 1215, y: 1330}
+    life: 0
+    line: Bella, a Red Wattle. She loves to play near the child.
+    gift: her best friend, the child
+    land: {x: 1215, y: 1330}
+    reach: 0
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Characters/child
+      x: 1130
+      y: 1290
+      height: 108
+      width: 0
+      flipped: 0
+  - pig: Maya
+    spot: {x: 2250, y: 1230}
+    life: 0
+    line: Maya, an Old Spots. Her kind was once called the orchard pig.
+    gift: an orchard full of apples
+    land: {x: 2290, y: 1150}
+    reach: 430
+    place: Orchard
+    sign: {x: 2330, y: 1390}
+    things:
+    - picture: Places/map-farm-tree
+      x: 2110
+      y: 1040
+      height: 240
+      width: 0
+      flipped: 0
+    - picture: Places/map-farm-tree
+      x: 2320
+      y: 985
+      height: 255
+      width: 0
+      flipped: 0
+    - picture: Places/map-farm-tree
+      x: 2530
+      y: 1080
+      height: 245
+      width: 0
+      flipped: 1
+    - picture: Places/map-farm-tree
+      x: 2420
+      y: 1290
+      height: 240
+      width: 0
+      flipped: 0
+  - pig: Hazel
+    spot: {x: 560, y: 815}
+    life: 2
+    line: Hazel, a Tamworth. Tamworths are good at finding food in woods.
+    gift: a wood full of hidden treats
+    land: {x: 600, y: 690}
+    reach: 500
+    place: Woodland
+    sign: {x: 600, y: 930}
+    things:
+    - picture: Places/sanctuary-soil
+      x: 622
+      y: 911
+      height: 221
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 260
+      y: 560
+      height: 300
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 450
+      y: 450
+      height: 290
+      width: 0
+      flipped: 1
+    - picture: Places/map-forest-tree
+      x: 690
+      y: 420
+      height: 310
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 900
+      y: 590
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 250
+      y: 830
+      height: 280
+      width: 0
+      flipped: 1
+    - picture: Places/map-forest-tree
+      x: 350
+      y: 1010
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 820
+      y: 690
+      height: 80
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 500
+      y: 600
+      height: 76
+      width: 0
+      flipped: 0
+    - picture: Places/forest-log
+      x: 770
+      y: 985
+      height: 52
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 180
+      y: 960
+      height: 70
+      width: 0
+      flipped: 0
+  - pig: Nina
+    spot: {x: 1975, y: 1890}
+    life: 3
+    line: Nina, a Berkshire. She is always first in the mud.
+    gift: a big cool mud pool
+    land: {x: 2060, y: 1890}
+    reach: 390
+    place: Mud pool
+    sign: {x: 2060, y: 2070}
+    things:
+    - picture: Places/farm-mud
+      x: 2060
+      y: 2025
+      height: 250
+      width: 430
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 2330
+      y: 1985
+      height: 115
+      width: 0
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 1830
+      y: 2060
+      height: 110
+      width: 0
+      flipped: 1
+  - pig: Ruby
+    spot: {x: 1800, y: 1480}
+    life: 0
+    line: Ruby, a Hereford. She sleeps beside the flowering bushes.
+    gift: bushes full of flowers
+    land: {x: 1790, y: 1420}
+    reach: 340
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/map-town-hedge
+      x: 1700
+      y: 1560
+      height: 120
+      width: 0
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 1960
+      y: 1480
+      height: 135
+      width: 0
+      flipped: 1
+    - picture: Places/map-town-hedge
+      x: 1900
+      y: 1370
+      height: 100
+      width: 0
+      flipped: 0
+  - pig: Tina
+    spot: {x: 1085, y: 945}
+    life: 1
+    line: Tina, a small Minipig. She naps in the straw most of the day.
+    gift: soft straw for a nap
+    land: {x: 1060, y: 930}
+    reach: 300
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/farm-hay
+      x: 1030
+      y: 880
+      height: 120
+      width: 0
+      flipped: 0
+    - picture: Places/getaway-bale
+      x: 975
+      y: 925
+      height: 48
+      width: 0
+      flipped: 0
+  - pig: Sara
+    spot: {x: 350, y: 1190}
+    life: 0
+    line: Sara, an Ossabaw Island Hog. Her family lived wild on an island.
+    gift: bushes full of berries
+    land: {x: 330, y: 1150}
+    reach: 330
+    place: Berries
+    sign: {x: 340, y: 1310}
+    things:
+    - picture: Places/sanctuary-berries
+      x: 210
+      y: 1160
+      height: 120
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-berries
+      x: 390
+      y: 1110
+      height: 105
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-berries
+      x: 480
+      y: 1230
+      height: 112
+      width: 0
+      flipped: 0
+  - pig: Kate
+    spot: {x: 560, y: 1700}
+    life: 4
+    line: Kate, a Large Black. She swims every morning.
+    gift: a clean pond to swim in
+    land: {x: 670, y: 1690}
+    reach: 480
+    place: Pond
+    sign: {x: 640, y: 1800}
+    things:
+    - picture: Places/forest-fern
+      x: 380
+      y: 1560
+      height: 72
+      width: 0
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 300
+      y: 1880
+      height: 120
+      width: 0
+      flipped: 0
+  - pig: Grace
+    spot: {x: 1690, y: 975}
+    life: 1
+    line: Grace, a Landrace. She likes the quiet side of the barn.
+    gift: a quiet corner by the barn
+    land: {x: 1740, y: 930}
+    reach: 330
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/getaway-bale
+      x: 1760
+      y: 905
+      height: 52
+      width: 0
+      flipped: 0
+    - picture: Places/getaway-bale
+      x: 1850
+      y: 930
+      height: 52
+      width: 0
+      flipped: 0
+    - picture: Places/getaway-bale
+      x: 1805
+      y: 868
+      height: 52
+      width: 0
+      flipped: 0
+  - pig: Jane
+    spot: {x: 760, y: 1745}
+    life: 4
+    line: Jane, a Pot-bellied pig. She cools off in the pond.
+    gift: a log by the water, and a jay
+    land: {x: 760, y: 1900}
+    reach: 360
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/forest-log
+      x: 1000
+      y: 1760
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Characters/jay
+      x: 985
+      y: 1722
+      height: 42
+      width: 0
+      flipped: 0
+  - pig: Zoe
+    spot: {x: 1560, y: 1700}
+    life: 0
+    line: Zoe, a Hampshire. She walks the whole path every evening.
+    gift: a long green path to walk
+    land: {x: 1560, y: 1680}
+    reach: 380
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/map-town-hedge
+      x: 1380
+      y: 1740
+      height: 110
+      width: 0
+      flipped: 0
+  - pig: Clara
+    spot: {x: 1887, y: 704}
+    life: 1
+    line: Clara, a Duroc. Pigs carry straw in their mouths to make a bed.
+    gift: a straw house with room for everyone
+    land: {x: 1900, y: 640}
+    reach: 380
+    place: Straw house
+    sign: {x: 1900, y: 800}
+    things:
+    - picture: Places/sanctuary-shelter
+      x: 1930
+      y: 735
+      height: 300
+      width: 0
+      flipped: 0
+    - picture: Places/farm-hay
+      x: 1710
+      y: 655
+      height: 110
+      width: 0
+      flipped: 1
+    - picture: Places/getaway-bale
+      x: 1735
+      y: 745
+      height: 52
+      width: 0
+      flipped: 0
+    - picture: Places/getaway-bale
+      x: 1680
+      y: 712
+      height: 52
+      width: 0
+      flipped: 0
+  - pig: Lola
+    spot: {x: 1290, y: 1950}
+    life: 0
+    line: Lola, a Kunekune. They love to graze in the grass.
+    gift: a whole meadow of flowers
+    land: {x: 1290, y: 1960}
+    reach: 390
+    place: Meadow
+    sign: {x: 1290, y: 2130}
+    things:
+    - picture: Places/map-town-hedge
+      x: 1050
+      y: 2000
+      height: 105
+      width: 0
+      flipped: 0
+  - pig: Pearl
+    spot: {x: 1735, y: 2375}
+    life: 3
+    line: Pearl, a Large White. Pale pigs need mud against the sun.
+    gift: a mud pool of her own
+    land: {x: 1750, y: 2370}
+    reach: 390
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/farm-mud
+      x: 1750
+      y: 2475
+      height: 190
+      width: 330
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 1960
+      y: 2460
+      height: 125
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 2050
+      y: 2330
+      height: 260
+      width: 0
+      flipped: 0
+  - pig: Asha
+    spot: {x: 1060, y: 440}
+    life: 0
+    line: Asha, a Meishan. She keeps cool under the trees.
+    gift: a cool hollow of ferns
+    land: {x: 1060, y: 380}
+    reach: 410
+    place: Ferns
+    sign: {x: 1090, y: 590}
+    things:
+    - picture: Places/map-forest-tree
+      x: 940
+      y: 300
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 1180
+      y: 290
+      height: 300
+      width: 0
+      flipped: 1
+    - picture: Places/map-forest-tree
+      x: 1290
+      y: 470
+      height: 280
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 980
+      y: 420
+      height: 84
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 1150
+      y: 520
+      height: 80
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 1060
+      y: 330
+      height: 76
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 1220
+      y: 380
+      height: 70
+      width: 0
+      flipped: 0
+  - pig: Rosie
+    spot: {x: 2465, y: 1665}
+    life: 0
+    line: Rosie, a British Saddleback. She waits under the trees for apples.
+    gift: more apple trees
+    land: {x: 2450, y: 1600}
+    reach: 420
+    place: 
+    sign: {x: 0, y: 0}
+    things:
+    - picture: Places/map-farm-tree
+      x: 2300
+      y: 1560
+      height: 240
+      width: 0
+      flipped: 0
+    - picture: Places/map-farm-tree
+      x: 2560
+      y: 1520
+      height: 250
+      width: 0
+      flipped: 1
+    - picture: Places/map-farm-tree
+      x: 2620
+      y: 1720
+      height: 245
+      width: 0
+      flipped: 0
+    - picture: Places/map-farm-tree
+      x: 2285
+      y: 1850
+      height: 235
+      width: 0
+      flipped: 1
+  - pig: Dolly
+    spot: {x: 330, y: 2270}
+    life: 0
+    line: Dolly, a Mangalica. Her curly coat keeps her warm.
+    gift: a ring of mushrooms
+    land: {x: 360, y: 2240}
+    reach: 460
+    place: Mushrooms
+    sign: {x: 400, y: 2450}
+    things:
+    - picture: Places/map-forest-tree
+      x: 160
+      y: 2080
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 560
+      y: 2110
+      height: 300
+      width: 0
+      flipped: 1
+    - picture: Places/map-forest-tree
+      x: 200
+      y: 2450
+      height: 300
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 640
+      y: 2420
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 510
+      y: 2300
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 489.36295
+      y: 2343.2512
+      height: 38
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 434.00394
+      y: 2372.7705
+      height: 38
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 361.49908
+      y: 2379.1858
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 294.8681
+      y: 2360.46
+      height: 38
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 255.2659
+      y: 2322.5386
+      height: 38
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 255.26591
+      y: 2277.4614
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 294.8681
+      y: 2239.54
+      height: 38
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 361.4991
+      y: 2220.8142
+      height: 38
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 434.00397
+      y: 2227.2295
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Food/mushroom
+      x: 489.36298
+      y: 2256.7488
+      height: 38
+      width: 0
+      flipped: 0
+  - pig: Eva
+    spot: {x: 2465, y: 822}
+    life: 0
+    line: Eva, a Poland China. She guards the carrots. Mostly.
+    gift: a garden full of carrots
+    land: {x: 2340, y: 620}
+    reach: 440
+    place: Garden
+    sign: {x: 2340, y: 850}
+    things:
+    - picture: Places/sanctuary-garden
+      x: 2340
+      y: 758
+      height: 221
+      width: 0
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 2580
+      y: 500
+      height: 120
+      width: 0
+      flipped: 0
+    - picture: Places/map-town-hedge
+      x: 2110
+      y: 540
+      height: 110
+      width: 0
+      flipped: 1
+  - pig: Amy
+    spot: {x: 2330, y: 2340}
+    life: 0
+    line: Amy, a Guinea Hog. The deer are not shy with her.
+    gift: two deer from the woods
+    land: {x: 2420, y: 2240}
+    reach: 440
+    place: Deer glade
+    sign: {x: 2440, y: 2500}
+    things:
+    - picture: Characters/deer-graze
+      x: 2480
+      y: 2270
+      height: 128
+      width: 0
+      flipped: 0
+    - picture: Characters/deer-graze
+      x: 2590
+      y: 2390
+      height: 118
+      width: 0
+      flipped: 1
+    - picture: Places/map-forest-tree
+      x: 2250
+      y: 2130
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Places/map-forest-tree
+      x: 2480
+      y: 2080
+      height: 300
+      width: 0
+      flipped: 1
+    - picture: Places/map-forest-tree
+      x: 2660
+      y: 2200
+      height: 290
+      width: 0
+      flipped: 0
+    - picture: Places/forest-fern
+      x: 2370
+      y: 2440
+      height: 80
+      width: 0
+      flipped: 0
+  - pig: Lucy
+    spot: {x: 1230, y: 2420}
+    life: 0
+    line: Lucy, a Chester White. She can hide in the sunflowers.
+    gift: a field of sunflowers
+    land: {x: 1200, y: 2400}
+    reach: 380
+    place: Sunflowers
+    sign: {x: 1230, y: 2550}
+    things:
+    - picture: Places/sanctuary-sunflower
+      x: 1030
+      y: 2310
+      height: 138
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1092
+      y: 2310
+      height: 156
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1154
+      y: 2310
+      height: 174
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1216
+      y: 2310
+      height: 147
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1278
+      y: 2310
+      height: 165
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1340
+      y: 2310
+      height: 138
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1056
+      y: 2388
+      height: 156
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1118
+      y: 2388
+      height: 174
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1180
+      y: 2388
+      height: 147
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1242
+      y: 2388
+      height: 165
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1304
+      y: 2388
+      height: 138
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1366
+      y: 2388
+      height: 156
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1082
+      y: 2466
+      height: 174
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1144
+      y: 2466
+      height: 147
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1206
+      y: 2466
+      height: 165
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1268
+      y: 2466
+      height: 138
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower
+      x: 1330
+      y: 2466
+      height: 156
+      width: 0
+      flipped: 0

@@ -1,0 +1,321 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HappyHerd.Tests
+{
+    public class SanctuaryTests
+    {
+        QuestBook quests;
+        SanctuaryBook book;
+        readonly List<GameObject> made = new();
+
+        [SetUp]
+        public void SetUp()
+        {
+            quests = ScriptableObject.CreateInstance<QuestBook>();
+            book = ScriptableObject.CreateInstance<SanctuaryBook>();
+            book.ApplyDefaults();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var thing in made) Object.DestroyImmediate(thing);
+            made.Clear();
+            Object.DestroyImmediate(quests);
+            Object.DestroyImmediate(book);
+        }
+
+        List<(string, float)> Names(int count) => quests.quests.Take(count).Select(q => (q.pigName, q.size)).ToList();
+        Sanctuary With(int freed, ICollection<string> welcomed = null, float chance = 0.5f) => new Sanctuary(book, Names(freed), welcomed, quests.quests.Count, () => chance);
+
+        static void Run(Sanctuary land, float seconds, Vector2 push = default)
+        {
+            for (float t = 0f; t < seconds; t += 0.05f) land.Step(0.05f, push);
+        }
+
+        static void StandAt(Sanctuary land, Vector2 spot)
+        {
+            land.GoTo(new Sanctuary.Place { name = "?", spot = spot });
+            land.Step(0.02f, Vector2.zero);
+        }
+
+        [Test]
+        public void EveryPigHasAHomeOfHerOwn()
+        {
+            CollectionAssert.AreEquivalent(quests.quests.Select(q => q.pigName), book.homes.Select(h => h.pig));
+            foreach (var home in book.homes)
+            {
+                Assert.IsNotEmpty(home.line, home.pig);
+                Assert.IsNotEmpty(home.gift, home.pig);
+                Assert.LessOrEqual(home.line.Length, 90, home.pig + "'s line fits under the land");
+                foreach (var other in book.homes)
+                    if (other != home) Assert.Greater((other.spot - home.spot).magnitude, 60f, $"{home.pig} and {other.pig} have room");
+                foreach (var thing in home.things.Concat(book.always)) Assert.IsNotNull(Resources.Load<Texture2D>(thing.picture), thing.picture);
+            }
+        }
+
+        [Test]
+        public void EveryoneStandsWhereSheLivesAndNotInATree()
+        {
+            var land = With(20);
+            Assert.AreEqual(20, land.Friends.Count);
+            Assert.IsTrue(land.Whole);
+            foreach (var friend in land.Friends)
+            {
+                if (friend.home.life == HomeLife.Swim) Assert.IsTrue(Sanctuary.IsWater(friend.at), friend.name);
+                else Assert.IsFalse(Sanctuary.IsWater(friend.at), friend.name + " stands dry");
+                if (friend.home.life == HomeLife.Mud) Assert.IsTrue(land.IsMud(friend.at), friend.name);
+                if (friend.home.life == HomeLife.Wander) Assert.Less((land.Free(friend.at) - friend.at).magnitude, 1f, friend.name);
+            }
+        }
+
+        [Test]
+        public void TheFirstTimeEveryoneIsThereAndLaterTheNewOnesComeOneByOne()
+        {
+            Assert.AreEqual(5, With(5).Friends.Count, "the first visit: everyone waits for her");
+            var welcomed = Names(4).Select(n => n.Item1).ToList();
+            var land = With(6, welcomed);
+            Assert.AreEqual(4, land.Friends.Count);
+            Assert.AreEqual(2, land.Coming);
+            var home = new List<string>();
+            land.CameHome += f => home.Add(f.name);
+            string said = "";
+            land.Said += s => said = s;
+            Run(land, 3f);
+            Assert.AreEqual(1, home.Count);
+            Assert.That(said, Does.Contain(home[0] + " is home!"));
+            Run(land, 7f);
+            Assert.AreEqual(2, home.Count);
+            Assert.AreEqual(0, land.Coming);
+            land = With(12, new List<string>());
+            Assert.AreEqual(book.arrivalMost, land.Coming, "never a long wait: the others are there already");
+            Assert.AreEqual(12 - book.arrivalMost, land.Friends.Count);
+        }
+
+        [Test]
+        public void TheButtonFitsThePlaceSheIsIn()
+        {
+            var land = With(0);
+            Assert.AreEqual(Deed.LookUp, At(land, new Vector2(1400f, 1425f)));
+            Assert.AreEqual(Deed.Rest, At(land, new Vector2(1210f, 915f)));
+            Assert.AreEqual(Deed.Splash, At(land, new Vector2(640f, 1690f)));
+            Assert.AreEqual(Deed.Oink, At(land, new Vector2(1800f, 1250f)));
+            land = With(20);
+            var deeds = new HashSet<Deed>();
+            foreach (var thing in land.Things)
+            {
+                deeds.Add(At(land, thing.Foot - new Vector2(0f, thing.height / 2f)));
+                deeds.Add(At(land, thing.Foot + new Vector2(0f, 20f)));
+            }
+            foreach (var deed in new[] { Deed.Roll, Deed.Dig, Deed.Munch, Deed.Pull, Deed.Road, Deed.Nuzzle }) Assert.IsTrue(deeds.Contains(deed), deed.ToString());
+            static Deed At(Sanctuary land, Vector2 spot) { StandAt(land, spot); return land.Offer; }
+        }
+
+        [Test]
+        public void SheWalksSlowerInWaterRollsInMudAndWashes()
+        {
+            var land = With(20);
+            StandAt(land, new Vector2(1800f, 1250f));
+            var from = land.Her;
+            Run(land, 1f, Vector2.right);
+            float dry = (land.Her - from).magnitude;
+            StandAt(land, new Vector2(520f, 1690f));
+            from = land.Her;
+            Run(land, 1f, Vector2.right);
+            Assert.Less((land.Her - from).magnitude, dry * 0.7f);
+            var mud = land.Things.First(t => t.picture == SanctuaryBook.Mud);
+            StandAt(land, mud.Foot - new Vector2(0f, mud.height / 2f));
+            Assert.IsTrue(land.Muddy);
+            int washed = 0;
+            land.Washed += () => washed++;
+            StandAt(land, new Vector2(640f, 1690f));
+            Assert.IsFalse(land.Muddy);
+            Assert.AreEqual(1, washed);
+        }
+
+        [Test]
+        public void ApplesBringTheFriendsAndAreEaten()
+        {
+            var land = With(8);
+            var friend = land.Friends.First(f => f.home.life == HomeLife.Wander);
+            Assert.IsTrue(land.Drop(friend.at + new Vector2(150f, 30f)) || land.Drop(friend.at - new Vector2(150f, 30f)));
+            Assert.IsFalse(land.Drop(new Vector2(640f, 1690f)), "none in the pond");
+            int munched = 0;
+            land.Munched += _ => munched++;
+            Run(land, 9f);
+            Assert.AreEqual(1, munched);
+            Assert.IsEmpty(land.Apples);
+            for (int i = 0; i < 60; i++) land.Drop(new Vector2(1700f + i * 8f, 1300f));
+            Assert.LessOrEqual(land.Apples.Count, book.mostApples);
+        }
+
+        [Test]
+        public void HerNoseFindsWhatIsInTheSoil()
+        {
+            var land = With(20);
+            var found = new List<string>();
+            land.Found += (_, picture) => found.Add(picture);
+            var treat = land.Treats[0];
+            StandAt(land, treat);
+            Assert.AreEqual(Deed.Dig, land.Offer);
+            land.Act();
+            Run(land, 3f);
+            Assert.AreEqual(1, found.Count);
+            Assert.AreEqual(book.treats, land.Treats.Count, "another one is hidden: nothing runs out");
+        }
+
+        [Test]
+        public void SheCallsNuzzlesAndGoesOnFromTheTruck()
+        {
+            var land = With(11);
+            var friend = land.Friends.First(f => f.home.life == HomeLife.Wander);
+            friend.at = friend.to = new Vector2(1800f, 1250f);   // out on the open grass
+            StandAt(land, friend.at + new Vector2(60f, 0f));
+            string said = "";
+            land.Said += s => said = s;
+            if (land.Offer == Deed.Nuzzle) { land.Act(); Assert.AreEqual(land.Near.home.line, said); }
+            else Assert.Fail("no one to nuzzle beside " + friend.name + " but " + land.Offer);
+            bool road = false;
+            land.RoadAsked += () => road = true;
+            StandAt(land, land.Places().First(p => p.name == "The road").spot);
+            Assert.AreEqual(Deed.Road, land.Offer);
+            Assert.That(said, Does.Contain("9 friends still wait"));
+            land.Act();
+            Assert.IsTrue(road);
+        }
+
+        [Test]
+        public void EveryPlaceOnTheFarViewCanBeVisited()
+        {
+            var land = With(20);
+            foreach (var place in land.Places())
+            {
+                StandAt(land, place.spot);
+                Assert.Less((land.Her - place.spot).magnitude, 120f, place.name);
+                Assert.IsNotEmpty(place.name);
+            }
+            Assert.AreEqual(land.Places().Count, land.Places().Select(p => p.name).Distinct().Count());
+        }
+
+        [TestCase(1170, 2370, true)]
+        [TestCase(1080, 1920, true)]
+        [TestCase(2200, 1115, true)]
+        [TestCase(1920, 1080, false)]
+        [TestCase(765, 753, false)]
+        public void TheInterfaceFitsEveryScreen(int width, int height, bool touch)
+        {
+            var canvas = new GameObject("Canvas", typeof(RectTransform));
+            made.Add(canvas);
+            ((RectTransform)canvas.transform).sizeDelta = Vector2.zero;
+            var layout = ScreenLayout.For(width, height, touch);
+            var hud = UiKit.Node("Sanctuary HUD", canvas.transform, 0, 0, 0, 0).gameObject.AddComponent<SanctuaryHud>();
+            hud.pressed = hud.far = hud.menu = () => { };
+            hud.Apply(layout);
+            Assert.Greater(hud.Window.width, 300f);
+            Assert.Greater(hud.Window.height, 300f);
+            var corners = new Vector3[4];
+            foreach (var image in canvas.GetComponentsInChildren<Image>())
+            {
+                if (image.name == "Face" && image.GetComponentInParent<Mask>() != null) continue;
+                image.rectTransform.GetWorldCorners(corners);
+                foreach (var corner in corners)
+                {
+                    Assert.GreaterOrEqual(corner.x, -6f, image.name);
+                    Assert.LessOrEqual(corner.x, layout.size.x + 6f, image.name);
+                    Assert.LessOrEqual(corner.y, 6f, image.name);
+                    Assert.GreaterOrEqual(corner.y, -layout.size.y - 6f, image.name);
+                }
+            }
+            foreach (var home in book.homes)
+            {
+                hud.Say(home.line);
+                hud.Say($"{home.pig} is home! She brought {home.gift}.");
+            }
+        }
+
+        [TestCase(520f, 700f)]
+        [TestCase(700f, 540f)]
+        public void TheCameraStaysOnTheLand(float width, float height)
+        {
+            var window = new Vector2(width, height);
+            float scale = Mathf.Min(window.x, window.y * 1.15f) / book.across;
+            foreach (var at in new[] { Vector2.zero, new Vector2(2800f, 2600f), new Vector2(1400f, 1300f) })
+            {
+                var middle = SanctuaryView.Inside(at, window, scale);
+                Assert.GreaterOrEqual(middle.x - window.x / 2f / scale, -0.5f);
+                Assert.LessOrEqual(middle.y + window.y / 2f / scale, Sanctuary.Height + 0.5f);
+            }
+        }
+
+        [Test]
+        public void TheFacesHangInTheTreeEachInItsPlace()
+        {
+            var tree = book.always.First(t => t.picture == SanctuaryBook.FriendshipTree);
+            var spots = Enumerable.Range(0, 20).Select(i => SanctuaryView.MedalAt(i, tree)).ToList();
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.Less(spots[i].y, tree.y - tree.height * 0.25f);
+                for (int j = 0; j < i; j++) Assert.Greater((spots[i] - spots[j]).magnitude, 50f);
+            }
+        }
+
+        [Test]
+        public void SheCrossesTheRiverOnTheBridgeWithDryFeet()
+        {
+            var land = With(0);
+            StandAt(land, Sanctuary.Bridge + new Vector2(-230f, -64f));
+            bool wet = false, lifted = false;
+            for (float t = 0f; t < 4f && land.Her.x < Sanctuary.Bridge.x + 200f; t += 0.05f)
+            {
+                land.Step(0.05f, Vector2.right);
+                wet |= Sanctuary.IsWater(land.Her);
+                lifted |= Sanctuary.BridgeLift(land.Her) > 12f;
+            }
+            Assert.Greater(land.Her.x, Sanctuary.Bridge.x + 190f);
+            Assert.IsTrue(lifted);
+            Assert.IsFalse(wet);
+            Assert.IsTrue(Sanctuary.IsWater(Sanctuary.Bridge + new Vector2(0f, 60f)), "beside it is the river");
+        }
+
+        [Test]
+        public void TheStrawHouseIsOpenInFrontAndHasWalls()
+        {
+            var land = With(20);
+            var house = land.Things.First(t => t.picture == SanctuaryBook.Shelter);
+            StandAt(land, house.Foot + new Vector2(-43f, -30f));
+            Assert.Less((land.Her - house.Foot - new Vector2(-43f, -30f)).magnitude, 1f);
+            Assert.AreEqual(Deed.Rest, land.Offer);
+            StandAt(land, house.Foot + new Vector2(100f, -60f));
+            Assert.Greater((land.Her - house.Foot - new Vector2(100f, -60f)).magnitude, 30f);
+        }
+
+        [Test]
+        public void EveryPoseIsDrawnAndPaintedForEveryFriend()
+        {
+            foreach (var (picture, wide, tall, _) in PigSheet.Drawn)
+            {
+                var texture = Resources.Load<Texture2D>(picture);
+                Assert.IsNotNull(texture, picture);
+                Assert.AreEqual((float)texture.height / texture.width, (float)tall / wide, 0.01f, picture);
+                Assert.LessOrEqual(wide, PigSheet.PoseWide);
+                Assert.LessOrEqual(tall + PigSheet.Foot, PigSheet.Cell);
+            }
+            int pigs = quests.quests.Count;
+            foreach (int size in new[] { PigSheet.Columns * PigSheet.Cell, Mathf.CeilToInt(pigs * PigSheet.PerPig / (float)PigSheet.Columns) * PigSheet.Cell,
+                PigSheet.PoseColumns * PigSheet.PoseWide, Mathf.CeilToInt(pigs * PigSheet.Poses / (float)PigSheet.PoseColumns) * PigSheet.Cell })
+                Assert.LessOrEqual(size, 2048, "a bigger sheet is shrunk when it is imported");
+        }
+
+        [Test]
+        public void TheFounderGreetsHer()
+        {
+            Assert.That(HappyHerdGame.Welcome(true, 0, 11), Does.Contain("your friends are waiting"));
+            Assert.That(HappyHerdGame.Welcome(false, 3, 14), Does.Contain("3 friends"));
+            Assert.That(HappyHerdGame.Welcome(false, 1, 14), Does.Contain("A friend"));
+        }
+    }
+}

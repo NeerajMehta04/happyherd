@@ -28,6 +28,9 @@ namespace HappyHerd
 
         public PopWords(RectTransform field) => this.field = field;
 
+        /// <summary>Where a point lies in the field's node, when the picture under it moves (the Sanctuary); else it is only scaled.</summary>
+        public Func<Vector2, Vector2> place;
+
         /// <summary>How long a word stays: a number is gone in under a second, a few words a little later.</summary>
         public static float Life(Pop pop) => pop.kind == PopKind.Alarm ? 1.2f : 0.8f + 0.04f * pop.text.Length;
 
@@ -93,7 +96,7 @@ namespace HappyHerd
                 if (word.pop.OverSow) word.last = sow;
                 else if (word.pop.hunter != null) word.last = word.pop.hunter.position;
                 bool alarm = word.pop.kind == PopKind.Alarm;
-                var at = word.last * scale;
+                var at = place != null ? place(word.last) : word.last * scale;
                 float up = OverHead * scale + word.lift + (alarm ? 14f : Rise * t);
                 // No room above her at the top of the field: the word goes under her feet instead.
                 at.y = at.y - up < 14f ? at.y + 40f * scale + word.lift + (alarm ? 0f : Rise * t) : at.y - up;

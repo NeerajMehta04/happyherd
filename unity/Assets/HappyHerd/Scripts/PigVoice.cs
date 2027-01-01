@@ -222,6 +222,16 @@ namespace HappyHerd
             }
         }
 
+        /// <summary>At the Sanctuary: now and then a contented grunt, and nothing else.</summary>
+        public void TickCalm(float dt)
+        {
+            eatTimer -= dt;
+            calmTimer -= dt;
+            if (calmTimer > 0f) return;
+            Play(Call.Calm);
+            calmTimer = CalmEvery * Random.Range(2f, 3.5f);
+        }
+
         static int HuntersNear(HerdSim sim)
         {
             int near = 0;

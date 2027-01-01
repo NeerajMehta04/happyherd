@@ -90,34 +90,5 @@ namespace HappyHerd
             }
             return p.ToSprite(HappyHerdGame.PixelsPerUnit);
         }
-
-        /// <summary>A name tag's height, and how far below her top it sits: in a crowd over her feet, clear of the row in front.</summary>
-        public static (float height, float down) Tag(int count, float size) => count <= 14 ? (14f, size - 4f) : (12f, size - 10f);
-
-        /// <summary>
-        /// Where each freed pig stands on the meadow (top-left corners, in picture units, y down) and how tall
-        /// she is drawn. The sow stands in the middle at the front, so the spots leave room for her.
-        /// </summary>
-        public static List<Vector2> Spots(int count, out float size)
-        {
-            var spots = new List<Vector2>();
-            int perRow = count <= 6 ? 6 : count <= 14 ? 7 : 7;
-            size = count <= 6 ? 56f : count <= 14 ? 46f : 36f;
-            int rows = Mathf.Max(1, Mathf.CeilToInt(count / (float)perRow));
-            float rowHeight = (Height - Meadow - 4f) / Mathf.Max(1, rows);
-            for (int i = 0; i < count; i++)
-            {
-                int row = i / perRow, column = i % perRow;
-                int inRow = Mathf.Min(perRow, count - row * perRow);
-                // Skip the middle for the sow, front row only.
-                float gap = row == rows - 1 ? 96f : 0f;
-                float span = Width - 40f - gap;
-                float step = span / inRow;
-                float x = 20f + column * step + (column >= inRow / 2f ? gap : 0f) + (step - size) / 2f;
-                float y = Meadow + row * rowHeight + (rowHeight - size) * 0.3f;
-                spots.Add(new Vector2(x, y));
-            }
-            return spots;
-        }
     }
 }

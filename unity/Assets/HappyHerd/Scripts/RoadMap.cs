@@ -82,10 +82,11 @@ namespace HappyHerd
 
         /// <param name="chosen">The place she stands at; she comes walking from the one before it.</param>
         /// <param name="here">Where the life in play is, or -1 when there is none: there the button carries on with it.</param>
-        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave, int here = -1)
+        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave, int here = -1, Action visit = null)
         {
             var map = page.gameObject.AddComponent<RoadMap>();
             map.here = here;
+            map.visit = visit;
             map.Paint(page, road, sanctuary, choose, play, leave);
             map.Chosen = chosen;
             map.to = map.at = map.StopOf(chosen);
@@ -116,6 +117,7 @@ namespace HappyHerd
         }
 
         int here = -1;
+        Action visit;
         Text playWord, playNote;
 
         /// <summary>What the button will do, when a life is already in play.</summary>
@@ -211,6 +213,12 @@ namespace HappyHerd
             if (!sanctuary) Clouds(page, tall, w, h, end);
             float signY = end.y - (tall ? 0f : 24f);
             UiKit.Sign(page, end.x - 122, signY, 244, 48, "The " + Journey.End, 29, -2f);
+            if (sanctuary && visit != null)
+            {
+                // Its board and its meadow: a tap, and she is there for a while.
+                UiKit.Word(page, end.x - 110, signY + 47, 220, 24, "Tap to visit!", 19, Look.Cream, tilt: 0f);
+                TapSpot(page, Journey.End, new Rect(end.x - 122, Mathf.Max(4f, signY - 60f), 244, signY + 72f - Mathf.Max(4f, signY - 60f)), true, 0, _ => visit());
+            }
             var last = road[road.Count - 1];
             string gate = sanctuary ? "" : !last.reached ? "friends open the road" : last.toGo > 0 ? ToOpen(last.toGo) : "the road is open!";
             if (gate.Length > 0) UiKit.Word(page, end.x - 110, signY + 48, 220, 24, gate, 19, Look.Cream, tilt: 0f);
@@ -602,7 +610,7 @@ namespace HappyHerd
                         if (place == chosen) Begin();
                         else map.WalkTo(chosen = place);
                     },
-                    Begin, leave, here);
+                    Begin, leave, here, CanVisit ? menu.visit : null);
             }, leave);
         }
     }
