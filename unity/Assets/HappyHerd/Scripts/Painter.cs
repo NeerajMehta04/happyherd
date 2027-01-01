@@ -101,13 +101,40 @@ namespace HappyHerd
         /// <summary>Stroked arc; angles in radians, clockwise on screen, end greater than start.</summary>
         public void Arc(float x, float y, float r, float thickness, float start, float end, Color color)
         {
-            float half = thickness / 2f, reach = r + half, sweep = end - start;
-            Fill(new Rect(x - reach, y - reach, reach * 2f, reach * 2f), color, p =>
+            float half = thickness / 2f, sweep = end - start;
+            Fill(ArcBounds(x, y, r, half, start, sweep), color, p =>
             {
                 float dx = p.x - x, dy = p.y - y;
                 if (Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - r) > half) return false;
                 return Mathf.Repeat(Mathf.Atan2(dy, dx) - start, Mathf.PI * 2f) <= sweep;
             });
+        }
+
+        /// <summary>
+        /// The box round an arc alone, not round its whole circle: a wide ring of many short dashes would otherwise look
+        /// at every pixel of the picture once for each dash (it stopped the game for 8 seconds).
+        /// </summary>
+        static Rect ArcBounds(float x, float y, float r, float half, float start, float sweep)
+        {
+            float reach = r + half;
+            if (sweep >= Mathf.PI * 2f) return new Rect(x - reach, y - reach, reach * 2f, reach * 2f);
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            void Take(float angle)
+            {
+                var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                foreach (float at in new[] { r - half, reach })
+                {
+                    min = Vector2.Min(min, way * at);
+                    max = Vector2.Max(max, way * at);
+                }
+            }
+            Take(start);
+            Take(start + sweep);
+            // Where it passes the right, bottom, left or top of the circle it reaches further than its ends.
+            const float quarter = Mathf.PI / 2f;
+            for (float turn = Mathf.Ceil(start / quarter) * quarter; turn < start + sweep; turn += quarter) Take(turn);
+            const float spare = 0.5f;
+            return Rect.MinMaxRect(x + min.x - spare, y + min.y - spare, x + max.x + spare, y + max.y + spare);
         }
 
         /// <summary>Fills any outline (even-odd rule).</summary>
