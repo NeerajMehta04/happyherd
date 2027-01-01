@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What the big button does where she stands.</summary>
-    public enum Deed { None, Oink, Nuzzle, LookUp, Rest, Splash, Roll, Munch, Dig, Pull, Road }
+    public enum Deed { None, Oink, Nuzzle, LookUp, Rest, Splash, Roll, Munch, Dig, Pull, Road, Push }
 
     /// <summary>
     /// The Sanctuary at the end of the road, as a place to live in and come back to: a wide land seen from above, where
@@ -35,6 +35,26 @@ namespace HappyHerd
             /// <summary>How long it still falls.</summary>
             public float fall;
         }
+
+        /// <summary>A fallen log: she hops onto it and walks along it, and pushes it over with her snout.</summary>
+        public class Log
+        {
+            public HomeThing thing;
+            /// <summary>How far it has been rolled from where it lay, y down.</summary>
+            public float shift;
+            public float from, to, rolling;
+            public float Y => thing.y + shift;
+            public float Half => thing.height * LogLong / 2f;
+            /// <summary>The middle of the ground it lies on.</summary>
+            public float Middle => Y - thing.height * 0.35f;
+        }
+
+        /// <summary>A log's length, as a share of its thickness.</summary>
+        public const float LogLong = 520f / 109f;
+        const float LogDeep = 26f, LogStep = 48f, LogFar = 60f;
+        public readonly List<Log> Logs = new List<Log>();
+        readonly Dictionary<HomeThing, float> pulled = new Dictionary<HomeThing, float>();
+        bool hopped, toldOfLogs;
 
         /// <summary>A name on the far view, and where she goes when it is tapped.</summary>
         public struct Place
@@ -130,6 +150,7 @@ namespace HappyHerd
             var friend = new Friend { home = home, name = home.pig, at = home.spot, to = home.spot, size = sizes[home.pig], side = i % 2 == 0 ? -1f : 1f, phase = i * 1.7f, wait = 2f + i % 6 };
             Friends.Add(friend);
             Things.AddRange(home.things);
+            foreach (var thing in home.things) if (thing.picture == SanctuaryBook.Log) Logs.Add(new Log { thing = thing });
             return friend;
         }
 
@@ -179,6 +200,27 @@ namespace HappyHerd
             float x = (p.x - Bridge.x) / 140f, y = Bridge.y - p.y;
             return y < 24f || y > 108f || x * x >= 1f ? 0f : 17f * (1f - x * x);
         }
+
+        /// <summary>The log under someone's feet, and how high it carries her; a small leap at its edges.</summary>
+        public Log LogUnder(Vector2 p, out float lift)
+        {
+            lift = 0f;
+            foreach (var log in Logs)
+            {
+                float s = Mathf.Min((LogDeep - Mathf.Abs(p.y - log.Middle)) / 14f, (log.Half - Mathf.Abs(p.x - log.thing.x)) / 16f);
+                if (s <= 0f || log.rolling > 0f) continue;
+                s = Mathf.Min(1f, s);
+                lift = log.thing.height * 0.5f * Mathf.SmoothStep(0f, 1f, s) + 11f * Mathf.Sin(s * Mathf.PI);
+                return log;
+            }
+            return null;
+        }
+
+        /// <summary>The log she stands beside, near enough to push.</summary>
+        Log LogBeside(Vector2 p) => Logs.Find(log => Mathf.Abs(p.x - log.thing.x) < log.Half + 6f && Mathf.Abs(p.y - log.Middle) >= LogDeep && Mathf.Abs(p.y - log.Middle) < LogDeep + 44f);
+
+        /// <summary>How big a carrot is: one that was pulled is gone for a while and grows again. Nothing runs out.</summary>
+        public float Size(HomeThing thing) => !pulled.TryGetValue(thing, out float at) || clock < at ? 1f : Mathf.Clamp01((clock - at - 10f) / 8f);
 
         /// <summary>Whether a point is in the pond or the river, or within <paramref name="pad"/> of them.</summary>
         public static bool IsWater(Vector2 p, float pad = 0f)
@@ -288,7 +330,7 @@ namespace HappyHerd
         public static string Word(Deed deed) => deed switch
         {
             Deed.Nuzzle => "Nuzzle", Deed.LookUp => "Look up!", Deed.Rest => "Rest", Deed.Splash => "Splash!", Deed.Roll => "Roll!",
-            Deed.Munch => "Munch!", Deed.Dig => "Dig!", Deed.Pull => "Pull!", Deed.Road => "Hop in!", _ => "Oink!",
+            Deed.Munch => "Munch!", Deed.Dig => "Dig!", Deed.Pull => "Pull!", Deed.Road => "Hop in!", Deed.Push => "Push!", _ => "Oink!",
         };
 
         /// <summary>Walks there by herself; any push of the stick takes over.</summary>
@@ -335,6 +377,7 @@ namespace HappyHerd
                 if (thing.picture == SanctuaryBook.AppleTree && new Vector2(Her.x - thing.x, (Her.y - thing.y) * 1.2f).magnitude < 125f) return Deed.Munch;
                 if (thing.picture == SanctuaryBook.Garden && On(thing, Her, 1.15f, 1.3f)) return Deed.Pull;
             }
+            if (LogBeside(Her) != null) return Deed.Push;
             return Deed.None;
         }
 
@@ -389,8 +432,25 @@ namespace HappyHerd
                     Said?.Invoke("She shook the tree! Apples for everyone.");
                     break;
                 case Deed.Pull:
-                    Later(0.8f, () => { Found?.Invoke(Her, "Food/carrot"); Popped?.Invoke("A carrot!", PopKind.Good, null); });
+                    HomeThing carrot = null;
+                    float closest = 150f;
+                    foreach (var thing in Things)
+                    {
+                        float far = (thing.Foot - Her - new Vector2(Side * 30f, 0f)).magnitude;
+                        if (!SanctuaryBook.IsCarrot(thing.picture) || far >= closest || Size(thing) < 1f) continue;
+                        closest = far;
+                        carrot = thing;
+                    }
+                    if (carrot != null)
+                    {
+                        pulled[carrot] = clock + 0.8f;
+                        if (Mathf.Abs(carrot.x - Her.x) > 6f) Side = Mathf.Sign(carrot.x - Her.x);
+                    }
+                    Later(0.8f, () => { Found?.Invoke(carrot?.Foot ?? Her, "Food/carrot"); Popped?.Invoke("A carrot!", PopKind.Good, null); });
                     Said?.Invoke("Eva says you may have one. Just one.");
+                    break;
+                case Deed.Push:
+                    Push(LogBeside(Her));
                     break;
                 case Deed.Dig:
                     int treat = Treats.FindIndex(t => Scent(t) < 52f);
@@ -410,6 +470,44 @@ namespace HappyHerd
                     return;   // she may dig again and again before she nuzzles someone
             }
             used = true;
+        }
+
+        /// <summary>Over it goes, away from her, as far as there is room; something good often lies under it.</summary>
+        void Push(Log log)
+        {
+            if (log == null) { Doing = Deed.None; return; }
+            float way = Her.y > log.Middle ? -1f : 1f, to = log.shift + way * LogStep;
+            var there = new Vector2(log.thing.x, log.thing.y + to);
+            if (Mathf.Abs(to) > LogFar || IsWater(there, 12f) || (Free(there) - there).magnitude > 1f)
+            {
+                DoingLeft = 0.8f;
+                Popped?.Invoke("Stuck!", PopKind.Plain, null);
+                Said?.Invoke("It won't go any further. Try it from the other side!");
+                return;
+            }
+            DoingLeft = 1.5f;
+            log.from = log.shift;
+            log.to = to;
+            log.rolling = 1f;
+            var under = new Vector2(Her.x, log.Y - 4f);
+            Said?.Invoke("A pig's snout is strong. What is under there?");
+            Later(1.3f, () =>
+            {
+                if (random() < 0.6f) { Found?.Invoke(under, "Food/mushroom"); Popped?.Invoke("A mushroom!", PopKind.Good, null); }
+                else Popped?.Invoke("Just beetles", PopKind.Plain, null);
+            });
+        }
+
+        void Roll(float dt)
+        {
+            foreach (var log in Logs)
+            {
+                if (log.rolling <= 0f) continue;
+                log.rolling = Mathf.Max(0f, log.rolling - dt / 1.2f);
+                log.shift = Mathf.Lerp(log.from, log.to, Mathf.SmoothStep(0f, 1f, 1f - log.rolling));
+                // She stays behind it with her snout.
+                if (Doing == Deed.Push) Her = new Vector2(Her.x, Mathf.MoveTowards(Her.y, log.Middle - Mathf.Sign(log.to - log.from) * (LogDeep + 8f), dt * 120f));
+            }
         }
 
         void Later(float seconds, Action what) => later.Add((clock + seconds, what));
@@ -433,7 +531,13 @@ namespace HappyHerd
             for (int i = later.Count - 1; i >= 0; i--)
                 if (later[i].at <= clock) { var what = later[i].what; later.RemoveAt(i); what(); }
             Arrive(dt);
+            Roll(dt);
             Walk(dt, push);
+            if (!hopped && Moving && LogUnder(Her, out _) != null)
+            {
+                hopped = true;
+                Said?.Invoke("Up she goes! Wild pigs leap over fallen logs too.");
+            }
             foreach (var apple in Apples) apple.fall = Mathf.Max(0f, apple.fall - dt * 1.6f);
             int bite = Moving ? Apples.FindIndex(a => a.fall <= 0f && (a.at - Her).magnitude < 40f) : -1;
             if (bite >= 0)
@@ -515,8 +619,10 @@ namespace HappyHerd
             {
                 used = false;
                 if (here == Deed.Dig) Said?.Invoke("Something is hidden in the soil. Follow her nose!");
+                if (here == Deed.Push && !toldOfLogs) Said?.Invoke("An old log! She can walk on it, or push it with her snout.");
                 if (here == Deed.Road) Said?.Invoke(RoadLine());
             }
+            toldOfLogs |= here == Deed.Push;
             zone = here;
             Offer = Near != null && (here == Deed.None || used) ? Deed.Nuzzle : here == Deed.None ? Deed.Oink : here;
         }

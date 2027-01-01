@@ -170,7 +170,7 @@ MonoBehaviour:
       height: 76
       width: 0
       flipped: 0
-    - picture: Places/forest-log
+    - picture: Places/sanctuary-log
       x: 770
       y: 985
       height: 52
@@ -348,7 +348,7 @@ MonoBehaviour:
     place: 
     sign: {x: 0, y: 0}
     things:
-    - picture: Places/forest-log
+    - picture: Places/sanctuary-log
       x: 1000
       y: 1760
       height: 50
@@ -651,23 +651,203 @@ MonoBehaviour:
     sign: {x: 2340, y: 850}
     things:
     - picture: Places/sanctuary-garden
-      x: 2340
-      y: 758
-      height: 221
+      x: 2365
+      y: 768
+      height: 224
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-fence
+      x: 2281
+      y: 553
+      height: 74
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-fence
+      x: 2448
+      y: 553
+      height: 74
       width: 0
       flipped: 0
     - picture: Places/map-town-hedge
-      x: 2580
+      x: 2590
       y: 500
       height: 120
       width: 0
       flipped: 0
     - picture: Places/map-town-hedge
       x: 2110
-      y: 540
+      y: 520
       height: 110
       width: 0
       flipped: 1
+    - picture: Places/sanctuary-carrot-2
+      x: 2212
+      y: 588
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2264
+      y: 588
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot
+      x: 2316
+      y: 588
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2363
+      y: 588
+      height: 47
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2415
+      y: 588
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2462
+      y: 588
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot-2
+      x: 2514
+      y: 588
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2216
+      y: 639
+      height: 47
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2263
+      y: 639
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2315
+      y: 639
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot
+      x: 2362
+      y: 639
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2414
+      y: 639
+      height: 47
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2466
+      y: 639
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2513
+      y: 639
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot
+      x: 2215
+      y: 690
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2262
+      y: 690
+      height: 47
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2314
+      y: 690
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2366
+      y: 690
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot-2
+      x: 2413
+      y: 690
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2465
+      y: 690
+      height: 47
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2512
+      y: 690
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2214
+      y: 741
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot
+      x: 2266
+      y: 741
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2313
+      y: 741
+      height: 47
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2365
+      y: 741
+      height: 44
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot
+      x: 2412
+      y: 741
+      height: 53
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-carrot
+      x: 2464
+      y: 741
+      height: 50
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-carrot-2
+      x: 2516
+      y: 741
+      height: 47
+      width: 0
+      flipped: 0
   - pig: Amy
     spot: {x: 2330, y: 2340}
     life: 0
@@ -715,7 +895,7 @@ MonoBehaviour:
       width: 0
       flipped: 0
   - pig: Lucy
-    spot: {x: 1230, y: 2420}
+    spot: {x: 1300, y: 2468}
     life: 0
     line: Lucy, a Chester White. She can hide in the sunflowers.
     gift: a field of sunflowers
@@ -724,105 +904,117 @@ MonoBehaviour:
     place: Sunflowers
     sign: {x: 1230, y: 2550}
     things:
-    - picture: Places/sanctuary-sunflower
-      x: 1030
-      y: 2310
-      height: 138
+    - picture: Places/sanctuary-sunflower-bed
+      x: 1270
+      y: 2470
+      height: 217
       width: 0
       flipped: 0
     - picture: Places/sanctuary-sunflower
       x: 1092
-      y: 2310
-      height: 156
+      y: 2312
+      height: 168
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower-3
+      x: 1158
+      y: 2312
+      height: 132
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower-2
+      x: 1224
+      y: 2312
+      height: 166
       width: 0
       flipped: 0
     - picture: Places/sanctuary-sunflower
-      x: 1154
-      y: 2310
-      height: 174
+      x: 1290
+      y: 2312
+      height: 171
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-sunflower-3
+      x: 1356
+      y: 2312
+      height: 135
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower-2
+      x: 1422
+      y: 2312
+      height: 154
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower-2
+      x: 1122
+      y: 2374
+      height: 160
       width: 0
       flipped: 0
     - picture: Places/sanctuary-sunflower
-      x: 1216
-      y: 2310
-      height: 147
+      x: 1188
+      y: 2374
+      height: 180
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-sunflower-3
+      x: 1254
+      y: 2374
+      height: 129
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower-2
+      x: 1320
+      y: 2374
+      height: 163
       width: 0
       flipped: 0
     - picture: Places/sanctuary-sunflower
-      x: 1278
-      y: 2310
-      height: 165
+      x: 1386
+      y: 2374
+      height: 168
       width: 0
       flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1340
-      y: 2310
+    - picture: Places/sanctuary-sunflower-3
+      x: 1452
+      y: 2374
+      height: 132
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-sunflower-3
+      x: 1092
+      y: 2436
       height: 138
       width: 0
       flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1056
-      y: 2388
-      height: 156
+    - picture: Places/sanctuary-sunflower-2
+      x: 1158
+      y: 2436
+      height: 157
       width: 0
       flipped: 0
     - picture: Places/sanctuary-sunflower
-      x: 1118
-      y: 2388
-      height: 174
+      x: 1224
+      y: 2436
+      height: 177
+      width: 0
+      flipped: 0
+    - picture: Places/sanctuary-sunflower-3
+      x: 1290
+      y: 2436
+      height: 126
+      width: 0
+      flipped: 1
+    - picture: Places/sanctuary-sunflower-2
+      x: 1356
+      y: 2436
+      height: 160
       width: 0
       flipped: 0
     - picture: Places/sanctuary-sunflower
-      x: 1180
-      y: 2388
-      height: 147
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1242
-      y: 2388
-      height: 165
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1304
-      y: 2388
-      height: 138
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1366
-      y: 2388
-      height: 156
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1082
-      y: 2466
-      height: 174
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1144
-      y: 2466
-      height: 147
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1206
-      y: 2466
-      height: 165
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1268
-      y: 2466
-      height: 138
-      width: 0
-      flipped: 0
-    - picture: Places/sanctuary-sunflower
-      x: 1330
-      y: 2466
-      height: 156
+      x: 1422
+      y: 2436
+      height: 180
       width: 0
       flipped: 0

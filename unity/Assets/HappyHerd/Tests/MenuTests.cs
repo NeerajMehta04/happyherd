@@ -156,8 +156,25 @@ namespace HappyHerd.Tests
             Assert.AreEqual("visit", done.Last());
             screens.ShowWhereTo(() => { });
             ButtonsFit();
+            // On the road map it is picked like any place, by its sign or its plate, and the button confirms.
             Named(Journey.End).onClick.Invoke();
-            Assert.AreEqual(2, done.Count(d => d == "visit"), "its sign on the road map takes her there too");
+            Assert.AreEqual(1, done.Count(d => d == "visit"), "a tap only sends her there");
+            Assert.AreEqual(2, root.GetComponentsInChildren<Image>().Count(o => o.name == "Outline" && o.enabled), "its sign lights up");
+            Assert.IsNull(Find("Play!"));
+            Click("Visit!");
+            Named("Farm Plate").onClick.Invoke();
+            Assert.IsNull(Find("Visit!"));
+            Click("Play!");
+            Assert.AreEqual("start 1", done.Last());
+            Named(Journey.End + " Plate").onClick.Invoke();
+            Named(Journey.End + " Plate").onClick.Invoke();
+            Assert.AreEqual(3, done.Count(d => d == "visit"), "a tap where she stands goes in");
+            screens.ShowWhereTo(() => { }, () => done.Add("resume"));
+            ButtonsFit();
+            Click("Resume");
+            Named(Journey.End + " Plate").onClick.Invoke();
+            Click("Visit!");
+            CollectionAssert.AreEqual(new[] { "resume", "visit" }, done.Skip(done.Count - 2), "a life that waits doesn't stand in the way");
             bool home = false;
             screens.ShowTrueEnd(() => home = true);
             ButtonsFit();

@@ -9,7 +9,7 @@ namespace HappyHerd
     /// Where the next life begins, as a picture of the road: the Farm, the Town, the Forest and the Sanctuary in its
     /// clouds, which clear once she has got there. Each place has a wooden sign with its pigs under it: the freed ones
     /// in their coats, the others as pale shapes. A tap on a place she has reached, or on its plate on the road, sends
-    /// her walking there, and Play begins there. The one that is picked has a bright
+    /// her walking there, and Play begins there. The Sanctuary is picked in the same way, and then the button is "Visit!". The one that is picked has a bright
     /// outline and grows with a hop, and golden rings spread from the plate she stands on.
     /// </summary>
     public class RoadMap : MonoBehaviour
@@ -37,31 +37,34 @@ namespace HappyHerd
         static readonly Vector2[] TallRoad =
         {
             new Vector2(0.33f, 0.745f), new Vector2(0.60f, 0.806f), new Vector2(0.84f, 0.715f), new Vector2(0.72f, 0.620f), new Vector2(0.42f, 0.572f),
-            new Vector2(0.25f, 0.490f), new Vector2(0.44f, 0.420f), new Vector2(0.66f, 0.366f), new Vector2(0.67f, 0.270f), new Vector2(0.50f, 0.200f), new Vector2(0.50f, 0.110f),
+            new Vector2(0.25f, 0.490f), new Vector2(0.44f, 0.420f), new Vector2(0.66f, 0.366f), new Vector2(0.665f, 0.290f), new Vector2(0.58f, 0.245f), new Vector2(0.56f, 0.205f),
         };
-        static readonly int[] TallStops = { 1, 4, 7 };
+        static readonly int[] TallStops = { 1, 4, 7, 10 };
         static readonly Spot[] Wide =
         {
             new Spot("farm-barn", 0.155f, 0.575f, 228, 0.155f, 0.625f, 200, 2f, 0.285f, 0.755f),
             new Spot("town-shopfront", 0.450f, 0.405f, 220, 0.450f, 0.455f, 190, -2f, 0.500f, 0.700f),
-            new Spot("forest-stand", 0.700f, 0.440f, 122, 0.700f, 0.490f, 200, 2f, 0.775f, 0.765f),
+            new Spot("forest-stand", 0.670f, 0.440f, 122, 0.670f, 0.490f, 200, 2f, 0.775f, 0.765f),
         };
         static readonly Vector2[] WideRoad =
         {
             new Vector2(0.185f, 0.490f), new Vector2(0.285f, 0.755f), new Vector2(0.390f, 0.790f), new Vector2(0.500f, 0.700f), new Vector2(0.590f, 0.620f),
-            new Vector2(0.670f, 0.720f), new Vector2(0.775f, 0.765f), new Vector2(0.880f, 0.660f), new Vector2(0.860f, 0.480f), new Vector2(0.860f, 0.330f), new Vector2(0.860f, 0.150f),
+            new Vector2(0.670f, 0.720f), new Vector2(0.775f, 0.765f), new Vector2(0.880f, 0.660f), new Vector2(0.860f, 0.480f), new Vector2(0.795f, 0.365f), new Vector2(0.785f, 0.280f),
         };
-        static readonly int[] WideStops = { 1, 3, 6 };
+        static readonly int[] WideStops = { 1, 3, 6, 10 };
+
+        /// <summary>The Sanctuary's sign: how far down its top is, as a share of the window, and its size. Upright it hangs under the shelter on the left, wide on the right.</summary>
+        const float TallSign = 0.190f, WideSign = 0.255f, EndWidth = 202f, EndHeight = 48f;
 
         /// <summary>Trees and such: picture, x, y (shares of the window) and width.</summary>
         static readonly (string picture, float x, float y, float width)[] TallTrees =
         {
-            ("forest-tree", 0.09f, 0.315f, 86), ("forest-tree", 0.90f, 0.235f, 92), ("forest-tree", 0.22f, 0.265f, 72), ("forest-tree", 0.36f, 0.310f, 60), ("forest-tree", 0.95f, 0.425f, 80),
+            ("forest-tree", 0.09f, 0.315f, 86), ("forest-tree", 0.92f, 0.290f, 92), ("forest-tree", 0.24f, 0.290f, 72), ("forest-tree", 0.36f, 0.310f, 60), ("forest-tree", 0.95f, 0.425f, 80),
             ("farm-tree", 0.07f, 0.605f, 72), ("farm-tree", 0.93f, 0.840f, 80), ("farm-hay", 0.60f, 0.845f, 74), ("town-hedge", 0.80f, 0.500f, 56), ("town-hedge", 0.90f, 0.512f, 50),
         };
         static readonly (string picture, float x, float y, float width)[] WideTrees =
         {
-            ("forest-tree", 0.600f, 0.300f, 92), ("forest-tree", 0.955f, 0.470f, 100), ("forest-tree", 0.940f, 0.780f, 92), ("forest-tree", 0.655f, 0.200f, 76), ("forest-tree", 0.965f, 0.300f, 80),
+            ("forest-tree", 0.575f, 0.330f, 92), ("forest-tree", 0.955f, 0.470f, 100), ("forest-tree", 0.940f, 0.780f, 92), ("forest-tree", 0.545f, 0.200f, 76), ("forest-tree", 0.975f, 0.385f, 80),
             ("farm-tree", 0.040f, 0.700f, 84), ("farm-tree", 0.280f, 0.330f, 84), ("farm-tree", 0.060f, 0.200f, 80), ("farm-hay", 0.215f, 0.905f, 84), ("town-hedge", 0.345f, 0.520f, 58), ("town-hedge", 0.690f, 0.930f, 58),
         };
 
@@ -77,16 +80,15 @@ namespace HappyHerd
         readonly List<RectTransform> clouds = new List<RectTransform>();
         float at, from, to, walked = 1f, time;
 
-        /// <summary>The place Play begins in, by its number along the road.</summary>
+        /// <summary>The place she is sent to, by its number along the road; the Sanctuary comes after the last.</summary>
         public int Chosen { get; private set; }
 
         /// <param name="chosen">The place she stands at; she comes walking from the one before it.</param>
         /// <param name="here">Where the life in play is, or -1 when there is none: there the button carries on with it.</param>
-        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave, int here = -1, Action visit = null)
+        public static RoadMap Build(RectTransform page, IReadOnlyList<StartChoice> road, int chosen, bool arrived, bool sanctuary, Action<int> choose, Action play, Action leave, int here = -1)
         {
             var map = page.gameObject.AddComponent<RoadMap>();
             map.here = here;
-            map.visit = visit;
             map.Paint(page, road, sanctuary, choose, play, leave);
             map.Chosen = chosen;
             map.to = map.at = map.StopOf(chosen);
@@ -116,16 +118,16 @@ namespace HappyHerd
             Light();
         }
 
-        int here = -1;
-        Action visit;
+        int here = -1, end;
         Text playWord, playNote;
 
-        /// <summary>What the button will do, when a life is already in play.</summary>
+        /// <summary>What the button will do where she stands.</summary>
         void Tell()
         {
-            if (here < 0) return;
-            UiKit.Refit(playWord, Chosen == here ? "Resume" : "Start here", 34);
-            UiKit.Refit(playNote, Chosen == here ? "Her life here waits for you." : "A new life begins. All friends stay free!", 17);
+            bool visit = Chosen == end;
+            if (here < 0) { UiKit.Refit(playWord, visit ? "Visit!" : "Play!", 40); return; }
+            UiKit.Refit(playWord, visit ? "Visit!" : Chosen == here ? "Resume" : "Start here", visit ? 40 : 34);
+            UiKit.Refit(playNote, visit ? "Her life waits while she rests there." : Chosen == here ? "Her life here waits for you." : "A new life begins. All friends stay free!", 17);
         }
 
         static Texture2D Load(string name) => Resources.Load<Texture2D>("Places/" + name);
@@ -169,6 +171,7 @@ namespace HappyHerd
             bool tall = h > w;
             var spots = tall ? Tall : Wide;
             stops = tall ? TallStops : WideStops;
+            end = road.Count;
             path = Smooth(tall ? TallRoad : WideRoad, size);
 
             // The land: meadow, and the woods' floor where the Forest is.
@@ -181,12 +184,11 @@ namespace HappyHerd
             var meadow = Load("sanctuary-meadow");
             if (sanctuary && meadow != null)
             {
-                // The clouds have cleared: there it is.
-                float high = tall ? h * 0.17f : h * 0.30f, wide = high * meadow.width / meadow.height;
-                float mx = Mathf.Clamp(path[path.Count - 1].x - wide / 2f, w - wide, 0f);
-                if (!tall) mx = w - wide;
+                // The clouds have cleared: there it is, right across an upright window, in the corner of a wide one.
+                float shape = meadow.width / (float)meadow.height;
+                float wide = tall ? w : Mathf.Min(h * 0.40f * shape, w * 0.45f), high = Mathf.Min(wide / shape, h * 0.40f), mx = w - wide;
                 MeshPicture.Ground("Sanctuary", page, meadow, new Rect(mx, 0, wide, high), wide, p =>
-                    Mathf.Min((high - p.y) / 36f, tall ? 1f : (p.x - mx) / 60f));
+                    Mathf.Min((high - p.y) / 60f, tall ? 1f : (p.x - mx) / 60f), !tall);   // wide, its shelter stands on the right, over the sign
             }
 
             places.Clear();
@@ -206,22 +208,22 @@ namespace HappyHerd
                 // Drawn from the front for the map ("map-farm-tree"), or else the field's, seen from above.
                 Picture(page, Load("map-" + picture) != null ? "map-" + picture : picture, x * w, y * h + width / 2f, width);
 
+            // Behind the Forest's stand, over the end of the road.
+            if (!sanctuary) Clouds(page, tall, w, h, tall ? new Vector2(w / 2f, h * 0.15f) : new Vector2(w * 0.83f, h * 0.23f));
             for (int i = 0; i < road.Count && i < spots.Length; i++) PlaceButton(page, road[i], spots[i], size, i, choose, i > 0 && !road[i].reached && road[i - 1].reached ? ToOpen(road[i - 1].toGo) : "");
 
-            // The Sanctuary at the end of the road.
-            var end = path[path.Count - 1];
-            if (!sanctuary) Clouds(page, tall, w, h, end);
-            float signY = end.y - (tall ? 0f : 24f);
-            UiKit.Sign(page, end.x - 122, signY, 244, 48, "The " + Journey.End, 29, -2f);
-            if (sanctuary && visit != null)
-            {
-                // Its board and its meadow: a tap, and she is there for a while.
-                UiKit.Word(page, end.x - 110, signY + 47, 220, 24, "Tap to visit!", 19, Look.Cream, tilt: 0f);
-                TapSpot(page, Journey.End, new Rect(end.x - 122, Mathf.Max(4f, signY - 60f), 244, signY + 72f - Mathf.Max(4f, signY - 60f)), true, 0, _ => visit());
-            }
+            // The Sanctuary at the end of the road: its board, and what stands over it, can be tapped like a place.
+            float signX = tall ? 10f : w - EndWidth - 10f, signY = h * (tall ? TallSign : WideSign);
+            var home = new Place();
+            places.Add(home);
+            var board = new Rect(signX, signY, EndWidth, EndHeight);
+            Outline(home, page, board, 8f, Painter.Hex("#FFB814", 0.75f), -2f);
+            Outline(home, page, board, 5f, Painter.Hex("#FFFDF0"), -2f);
+            UiKit.Sign(page, board.x, board.y, board.width, board.height, "The " + Journey.End, 29, -2f);
+            if (sanctuary) TapSpot(page, Journey.End, new Rect(board.x, 30f, board.width, board.yMax - 30f), true, end, choose);
             var last = road[road.Count - 1];
             string gate = sanctuary ? "" : !last.reached ? "friends open the road" : last.toGo > 0 ? ToOpen(last.toGo) : "the road is open!";
-            if (gate.Length > 0) UiKit.Word(page, end.x - 110, signY + 48, 220, 24, gate, 19, Look.Cream, tilt: 0f);
+            if (gate.Length > 0) UiKit.Word(page, board.center.x - 110f, signY + 48f, 220, 24, gate, 19, Look.Cream, tilt: 0f);
 
             // The rings lie on the road, under the plates.
             for (int i = 0; i < rings.Length; i++)
@@ -230,16 +232,17 @@ namespace HappyHerd
                 rings[i].sprite = RingSprite();
                 rings[i].raycastTarget = false;
             }
-            // A plate at every place, golden where she can begin; she stands on one.
-            for (int i = 0; i < road.Count && i < stops.Length; i++)
+            // A plate at every place, golden where she can begin; she stands on one. The Sanctuary's comes out of the clouds with it.
+            for (int i = 0; i < (sanctuary ? end + 1 : end) && i < stops.Length; i++)
             {
+                bool reached = i == end || road[i].reached;
                 var stop = path[(int)StopOf(i)];
                 var plate = UiKit.Node("Plate", page, stop.x - 46f, stop.y - 20f, 92, 40).gameObject.AddComponent<Image>();
                 plate.sprite = PlateSprite();
                 plate.raycastTarget = false;
-                if (!road[i].reached) plate.color = Painter.Hex("#C9C3BA");
+                if (!reached) plate.color = Painter.Hex("#C9C3BA");
                 // The plate can be tapped like its place, and by a thumb: the part that takes it is bigger.
-                TapSpot(page, road[i].name + " Plate", new Rect(stop.x - 58f, stop.y - 46f, 116, 84), road[i].reached, i, choose);
+                TapSpot(page, (i == end ? Journey.End : road[i].name) + " Plate", new Rect(stop.x - 58f, stop.y - 46f, 116, 84), reached, i, choose);
             }
             sow = UiKit.Node("Her", page, 0, 0, SowSize, SowSize);
             UiKit.Pivot(sow, 0.5f, 0.02f);
@@ -599,18 +602,19 @@ namespace HappyHerd
                 }
                 void Begin()
                 {
-                    if (chosen == here) carryOn();
+                    if (chosen == road.Count) menu.visit();
+                    else if (chosen == here) carryOn();
                     else menu.startAt(road[chosen].place);
                 }
                 RoadMap map = null;
-                map = RoadMap.Build(page, road, chosen, !first, menu.sanctuary != null && menu.sanctuary(),
+                map = RoadMap.Build(page, road, chosen, !first, CanVisit,
                     place =>
                     {
                         // A tap where she already stands begins there; anywhere else she walks over first.
                         if (place == chosen) Begin();
                         else map.WalkTo(chosen = place);
                     },
-                    Begin, leave, here, CanVisit ? menu.visit : null);
+                    Begin, leave, here);
             }, leave);
         }
     }

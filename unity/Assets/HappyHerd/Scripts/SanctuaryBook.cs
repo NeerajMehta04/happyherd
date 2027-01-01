@@ -90,9 +90,12 @@ namespace HappyHerd
         }
 
         public const string Oak = "Places/map-forest-tree", AppleTree = "Places/map-farm-tree", Hedge = "Places/map-town-hedge", FriendshipTree = "Places/sanctuary-tree", Shelter = "Places/sanctuary-shelter", Bridge = "Places/sanctuary-bridge",
-            Barn = "Places/farm-barn-open", Straw = "Places/farm-hay", Bale = "Places/getaway-bale", Log = "Places/forest-log", Truck = "Places/farm-truck", Fern = "Places/forest-fern",
-            Berries = "Places/sanctuary-berries", Bramble = "Places/sanctuary-bramble", Sunflower = "Places/sanctuary-sunflower", Soil = "Places/sanctuary-soil", Garden = "Places/sanctuary-garden",
+            Barn = "Places/farm-barn-open", Straw = "Places/farm-hay", Bale = "Places/getaway-bale", Log = "Places/sanctuary-log", Truck = "Places/farm-truck", Fern = "Places/forest-fern",
+            Berries = "Places/sanctuary-berries", Bramble = "Places/sanctuary-bramble", Sunflower = "Places/sanctuary-sunflower", Soil = "Places/sanctuary-soil", Garden = "Places/sanctuary-garden", SunflowerBed = "Places/sanctuary-sunflower-bed", Carrot = "Places/sanctuary-carrot", Fence = "Places/sanctuary-fence",
             Mud = "Places/farm-mud", Apple = "Food/apple", Mushroom = "Food/mushroom", Founder = "Characters/sanctuary-founder", Child = "Characters/child", Deer = "Characters/deer-graze", Jay = "Characters/jay";
+
+        public static bool IsCarrot(string picture) => picture.StartsWith(Carrot);
+        public static bool IsSunflower(string picture) => picture.StartsWith(Sunflower) && picture != SunflowerBed;
 
         [ContextMenu("Apply the default homes")]
         public void ApplyDefaults()
@@ -136,13 +139,21 @@ namespace HappyHerd
             var ring = new List<HomeThing> { T(Oak, 160, 2080, 290), T(Oak, 560, 2110, 300, true), T(Oak, 200, 2450, 300), T(Oak, 640, 2420, 290) };
             for (int i = 0; i < 11; i++) ring.Add(T(Mushroom, 380 + Mathf.Cos(i / 11f * Mathf.PI * 2f) * 130f, 2300 + Mathf.Sin(i / 11f * Mathf.PI * 2f) * 80f, i % 3 != 0 ? 38 : 50));
             Add("Dolly", 330, 2270, HomeLife.Wander, "Dolly, a Mangalica. Her curly coat keeps her warm.", "a ring of mushrooms", 360, 2240, 460, "Mushrooms", 400, 2450, ring.ToArray());
-            Add("Eva", 2465, 822, HomeLife.Wander, "Eva, a Poland China. She guards the carrots. Mostly.", "a garden full of carrots", 2340, 620, 440, "Garden", 2340, 850,
-                T(Garden, 2340, 758, 221), T(Hedge, 2580, 500, 120), T(Hedge, 2110, 540, 110, true));
+            // Four rows of carrots on the ridges of their bed, and a fence behind it.
+            var carrots = new List<HomeThing> { T(Garden, 2365, 768, 224), T(Fence, 2281, 553, 74), T(Fence, 2448, 553, 74), T(Hedge, 2590, 500, 120), T(Hedge, 2110, 520, 110, true) };
+            for (int i = 0; i < 28; i++)
+                carrots.Add(T(i * 5 % 3 == 0 ? Carrot + "-2" : Carrot, 2214 + i % 7 * 50 + i * 7 % 5 - 2, 588 + i / 7 * 51, 44 + i * 3 % 4 * 3, i % 4 == 1));
+            Add("Eva", 2465, 822, HomeLife.Wander, "Eva, a Poland China. She guards the carrots. Mostly.", "a garden full of carrots", 2340, 620, 440, "Garden", 2340, 850, carrots.ToArray());
             Add("Amy", 2330, 2340, HomeLife.Wander, "Amy, a Guinea Hog. The deer are not shy with her.", "two deer from the woods", 2420, 2240, 440, "Deer glade", 2440, 2500,
                 T(Deer, 2480, 2270, 128), T(Deer, 2590, 2390, 118, true), T(Oak, 2250, 2130, 290), T(Oak, 2480, 2080, 300, true), T(Oak, 2660, 2200, 290), T(Fern, 2370, 2440, 80));
-            var field = new List<HomeThing>();
-            for (int i = 0; i < 17; i++) field.Add(T(Sunflower, 1030 + i % 6 * 62 + i / 6 * 26, 2310 + i / 6 * 78, 138 + i * 7 % 5 * 9));
-            Add("Lucy", 1230, 2420, HomeLife.Wander, "Lucy, a Chester White. She can hide in the sunflowers.", "a field of sunflowers", 1200, 2400, 380, "Sunflowers", 1230, 2550, field.ToArray());
+            var field = new List<HomeThing> { T(SunflowerBed, 1270, 2470, 217) };
+            for (int i = 0; i < 18; i++)
+            {
+                // Each turns her head a little differently, and no two beside each other are as tall.
+                int kind = (i * 2 + i / 6) % 3;
+                field.Add(T(kind == 0 ? Sunflower : Sunflower + "-" + (kind + 1), 1092 + i % 6 * 66 + i / 6 % 2 * 30, 2312 + i / 6 * 62, (kind == 0 ? 168 : kind == 1 ? 154 : 126) + i * 7 % 5 * 3, i * 3 % 4 == 1));
+            }
+            Add("Lucy", 1300, 2468, HomeLife.Wander, "Lucy, a Chester White. She can hide in the sunflowers.", "a field of sunflowers", 1200, 2400, 380, "Sunflowers", 1230, 2550, field.ToArray());
         }
     }
 }

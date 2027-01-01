@@ -4,6 +4,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 import os
 # Paints the Sanctuary's ground and its own pieces (Resources/Places/sanctuary-*.png) from the game's drawn pictures.
+# What grows there is painted by tools/paint-garden.py.
 # Run it from anywhere: python tools/paint-sanctuary.py  (needs pillow, numpy and scipy; about a minute).
 # The places of the paths, the pond and the river are the same as in Sanctuary.cs.
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","unity")
@@ -126,23 +127,6 @@ for t in (G,Wd):
     rn.seed(11)
     for a in (.35,.62,2.3,2.55,3.9,5.5,5.75):
         rr=285+26*math.sin(a*3+1)+17*math.sin(a*5)-4;x,y=640+math.cos(a)*rr,1690+math.sin(a)*rr/1.45;rock(t,x,y,rn.uniform(17,30),1)
-# the garden
-def garden(x,y,a,n):
-    for i in range(n):
-        yy=y+i*44
-        def f(d,q,cx,cy):
-            pts=[(cx+(-a/2+k*a/24)*q,cy+(-15+rn.uniform(-2,2))*q) for k in range(25)]+[(cx+(a/2-k*a/24)*q,cy+(17+rn.uniform(-2,2))*q) for k in range(25)]
-            d.polygon(pts,fill=(122,74,44,255));d.line(pts+[pts[0]],fill=INK,width=int(2.4*q),joint="curve")
-            d.rounded_rectangle([cx-(a/2-9)*q,cy-9*q,cx+(a/2-9)*q,cy-1*q],4*q,fill=(160,102,62,255))
-        draw(G,x,yy,a+12,50,f)
-        for k in range(8):
-            px=x-a/2+28+k*(a-56)/7
-            def l(d,q,cx,cy):
-                for z in (-.8,-.45,-.1,.25,.6,.9):
-                    e=17*q;d.line([(cx,cy+6*q),(cx+math.sin(z)*e,cy+6*q-math.cos(z)*e)],fill=(46,92,36,255),width=int(4.4*q));d.line([(cx,cy+6*q),(cx+math.sin(z)*e*.94,cy+6*q-math.cos(z)*e*.94)],fill=(96,166,58,255),width=int(2.5*q))
-                d.ellipse([cx-5*q,cy+2*q,cx+5*q,cy+10*q],fill=(242,132,40,255),outline=INK,width=int(1.4*q))
-            draw(G,px,yy-10,44,44,l)
-BED=Image.new('RGBA',(w,h),(0,0,0,0));GK=G;G=BED;garden(2340,560,360,5);G=GK;BED.crop(BED.getbbox()).save(P_+'sanctuary-garden.png');print('garden',[round(v/K) for v in BED.getbbox()])
 def dug(cx,cy,rx,ry):
     def f(d,q,X0,Y0):
         def blob(x,y,a,b,c,o=0):
@@ -155,7 +139,7 @@ def dug(cx,cy,rx,ry):
         for _ in range(230):
             t=rn.uniform(0,6.28);e=math.sqrt(rn.random())*.95;z=rn.uniform(3,11)*q;blob(X0+rx*q*e*math.cos(t),Y0+ry*q*e*math.sin(t),z,z*.66,rn.choice([(150,102,63,255),(130,86,53,255),(98,62,38,255),(166,116,74,255)]),rn.random()<.4)
     draw(G,cx,cy,rx*2+50,ry*2+50,f)
-G=Image.new('RGBA',(w,h),(0,0,0,0));dug(620,800,185,95);G.crop(G.getbbox()).save(P_+'sanctuary-soil.png');print('soil',[round(v/K) for v in G.getbbox()]);G=GK
+GK=G;G=Image.new('RGBA',(w,h),(0,0,0,0));dug(620,800,185,95);G.crop(G.getbbox()).save(P_+'sanctuary-soil.png');print('soil',[round(v/K) for v in G.getbbox()]);G=GK
 G=G.convert("RGB")
 for i,(x,y) in enumerate([(0,0),(w//2,0),(0,h//2),(w//2,h//2)]):G.crop((x,y,x+w//2,y+h//2)).save(P_+f"sanctuary-floor-{i+1}.png")
 Wd.convert("RGB").resize((w//2,h//2),Image.LANCZOS).save(P_+"sanctuary-floor-wild.png")
@@ -179,15 +163,3 @@ b=bush.copy();be=sz(im("Food/berries"),54)
 for x,y in [(38,40),(104,22),(160,58),(64,104),(128,112)]:b.alpha_composite(be,(x,y))
 b.save(P_+"sanctuary-berries.png")
 g=np.asarray(bush).astype(float);l=g[...,:3].mean(2,keepdims=True);Image.fromarray(np.dstack([np.clip((l*.5+g[...,:3]*.5)*np.array([1.30,1.02,.74])+14,0,255),g[...,3]]).astype("uint8"),"RGBA").save(P_+"sanctuary-bramble.png")
-# a sunflower of our own
-q=4;L=Image.new("RGBA",(130*q,230*q),(0,0,0,0));d=ImageDraw.Draw(L);I=(74,42,32,255)
-d.line([(65*q,60*q),(62*q,140*q),(66*q,226*q)],fill=I,width=12*q,joint="curve");d.line([(65*q,60*q),(62*q,140*q),(66*q,224*q)],fill=(96,158,60,255),width=7*q,joint="curve")
-for s,y in((-1,150),(1,176)):
-    t=[(64,y),(64+s*26,y-24),(64+s*54,y-12),(64+s*34,y+10)];d.polygon([(a*q,b*q) for a,b in t],fill=(110,176,66,255));d.line([(a*q,b*q) for a,b in t+[t[0]]],fill=I,width=3*q,joint="curve")
-for o,c,e in((2.6,I,0),(0,(255,196,46,255),0),(0,(255,221,92,255),.5)):
-    for k in range(14):
-        a=(k+e)*2*math.pi/14;rr=(40 if not e else 31);x,y=65+math.cos(a)*rr,56+math.sin(a)*rr;P=Image.new("RGBA",(44*q,26*q),(0,0,0,0));ImageDraw.Draw(P).ellipse([(22-17-o)*q,(13-8.5-o)*q,(22+17+o)*q,(13+8.5+o)*q],fill=c);P=P.rotate(-math.degrees(a),expand=True,resample=Image.BICUBIC);L.alpha_composite(P,(int(x*q-P.width/2),int(y*q-P.height/2)))
-d=ImageDraw.Draw(L);d.ellipse([(65-25)*q,(56-25)*q,(65+25)*q,(56+25)*q],fill=(112,66,34,255),outline=I,width=3*q);rn=random.Random(2)
-for _ in range(60):
-    a,e=rn.random()*6.28,math.sqrt(rn.random())*19;x,y=65+math.cos(a)*e,56+math.sin(a)*e;d.ellipse([(x-2)*q,(y-2)*q,(x+2)*q,(y+2)*q],fill=(160,104,54,255))
-L.resize((130,230),Image.LANCZOS).save(P_+"sanctuary-sunflower.png")

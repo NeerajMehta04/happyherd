@@ -111,7 +111,7 @@ namespace HappyHerd.Tests
                 deeds.Add(At(land, thing.Foot - new Vector2(0f, thing.height / 2f)));
                 deeds.Add(At(land, thing.Foot + new Vector2(0f, 20f)));
             }
-            foreach (var deed in new[] { Deed.Roll, Deed.Dig, Deed.Munch, Deed.Pull, Deed.Road, Deed.Nuzzle }) Assert.IsTrue(deeds.Contains(deed), deed.ToString());
+            foreach (var deed in new[] { Deed.Roll, Deed.Dig, Deed.Munch, Deed.Pull, Deed.Road, Deed.Nuzzle, Deed.Push }) Assert.IsTrue(deeds.Contains(deed), deed.ToString());
             static Deed At(Sanctuary land, Vector2 spot) { StandAt(land, spot); return land.Offer; }
         }
 
@@ -279,6 +279,66 @@ namespace HappyHerd.Tests
             Assert.IsTrue(lifted);
             Assert.IsFalse(wet);
             Assert.IsTrue(Sanctuary.IsWater(Sanctuary.Bridge + new Vector2(0f, 60f)), "beside it is the river");
+        }
+
+        [Test]
+        public void SheHopsOntoALogAndWalksAlongIt()
+        {
+            var land = With(20);
+            var log = land.Logs.First(l => l.thing.x < 800f);
+            StandAt(land, new Vector2(log.thing.x, log.Y + 40f));
+            Assert.IsNull(land.LogUnder(land.Her, out _));
+            bool up = false;
+            for (float t = 0f; t < 1f && land.Her.y > log.Y - 70f; t += 0.02f)
+            {
+                land.Step(0.02f, Vector2.down);   // y down: this is away from the window
+                up |= land.LogUnder(land.Her, out float lift) != null && lift > 20f;
+            }
+            Assert.IsTrue(up);
+            Assert.Less(land.Her.y, log.Y - 60f, "and down on the other side");
+            StandAt(land, new Vector2(log.thing.x - 60f, log.Middle));
+            Assert.AreNotEqual(Deed.Push, land.Offer, "not the one she stands on");
+            for (int i = 0; i < 20; i++) { land.Step(0.02f, Vector2.right); Assert.IsNotNull(land.LogUnder(land.Her, out _)); }
+        }
+
+        [Test]
+        public void SheRollsALogThereAndBackAndFindsWhatIsUnderIt()
+        {
+            var land = With(20);
+            var log = land.Logs.First(l => l.thing.x < 800f);
+            var found = new List<string>();
+            land.Found += (_, picture) => found.Add(picture);
+            StandAt(land, new Vector2(log.thing.x, log.Y + 20f));
+            Assert.AreEqual(Deed.Push, land.Offer);
+            land.Act();
+            Run(land, 2f);
+            Assert.Less(log.shift, -40f, "away from her");
+            CollectionAssert.AreEqual(new[] { "Food/mushroom" }, found);
+            string popped = "";
+            land.Popped += (text, _, _) => popped = text;
+            StandAt(land, new Vector2(log.thing.x, log.Y + 20f));
+            land.Act();
+            Assert.AreEqual("Stuck!", popped);
+            Run(land, 1f);
+            StandAt(land, new Vector2(log.thing.x, log.Middle - 40f));
+            land.Act();
+            Run(land, 2f);
+            Assert.AreEqual(0f, log.shift, 0.5f);
+        }
+
+        [Test]
+        public void APulledCarrotGrowsAgain()
+        {
+            var land = With(20);
+            var bed = land.Things.First(t => t.picture == SanctuaryBook.Garden);
+            StandAt(land, bed.Foot - new Vector2(0f, bed.height / 2f));
+            Assert.AreEqual(Deed.Pull, land.Offer);
+            land.Act();
+            Run(land, 1.5f);
+            var carrots = land.Things.Where(t => SanctuaryBook.IsCarrot(t.picture)).ToList();
+            Assert.AreEqual(1, carrots.Count(c => land.Size(c) < 1f));
+            Run(land, 20f);
+            Assert.IsTrue(carrots.All(c => land.Size(c) >= 1f), "nothing runs out");
         }
 
         [Test]

@@ -177,6 +177,7 @@ namespace HappyHerd
                 case Deed.Splash: voice.Play(Call.Joy); effects.Burst(Here(her), Painter.Hex("#C9F0FF"), 26); break;
                 case Deed.Roll: voice.Play(Call.Calm); effects.Burst(Here(her), Painter.Hex("#7A4C2E"), 20); break;
                 case Deed.Dig: case Deed.Pull: effects.Burst(Here(her + new Vector2(sanctuary.Side * 40f, -6f)), Painter.Hex("#8A5A36"), 18); break;
+                case Deed.Push: voice.Play(Call.Calm); effects.Burst(Here(her), Painter.Hex("#8A5A36"), 12); break;
                 case Deed.Munch: effects.Burst(Here(her - new Vector2(0f, 150f)), Painter.Hex("#6FAF3D"), 12); break;
                 case Deed.LookUp: voice.Play(Call.Joy); effects.Burst(Here(new Vector2(1400f, 1050f)), Painter.Hex("#FFD166"), 16, Shape.Sparkle); break;
                 case Deed.Rest: voice.Play(Call.Calm); break;

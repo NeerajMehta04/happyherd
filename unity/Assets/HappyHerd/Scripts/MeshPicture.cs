@@ -43,7 +43,7 @@ namespace HappyHerd
         static float Fold(float t) => Mathf.PingPong(t, 1f);
 
         /// <summary>A floor picture repeated over <paramref name="area"/>, one of them <paramref name="tile"/> wide, as solid at each point as <paramref name="solid"/> says.</summary>
-        public static MeshPicture Ground(string name, Transform parent, Texture floor, Rect area, float tile, Func<Vector2, float> solid = null) =>
+        public static MeshPicture Ground(string name, Transform parent, Texture floor, Rect area, float tile, Func<Vector2, float> solid = null, bool mirrored = false) =>
             Make(name, parent, floor, mesh =>
             {
                 // The squares divide the picture evenly, so its folds fall between two of them.
@@ -54,7 +54,7 @@ namespace HappyHerd
                     {
                         var p = new Vector2(i * cell, j * cell);
                         float alpha = solid == null ? 1f : Mathf.Clamp01(solid(area.position + p));
-                        Point(mesh, area.x + p.x, area.y + p.y, new Color(1f, 1f, 1f, alpha), Fold(p.x / tile), 1f - Fold(p.y / tile));
+                        Point(mesh, area.x + p.x, area.y + p.y, new Color(1f, 1f, 1f, alpha), mirrored ? 1f - Fold(p.x / tile) : Fold(p.x / tile), 1f - Fold(p.y / tile));
                     }
                 for (int j = 0; j < down; j++)
                     for (int i = 0; i < across; i++)
