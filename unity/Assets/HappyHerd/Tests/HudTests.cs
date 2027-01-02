@@ -127,8 +127,22 @@ namespace HappyHerd.Tests
         public void EveryVisitorHasAPortraitForTheCard()
         {
             foreach (var quest in book.quests) Assert.IsNotNull(PanelIcons.Portrait(QuestViews.Pictures[quest.id].picture), quest.id);
-            foreach (var other in new[] { "farm-truck", "farm-barn-open", "sow-happy", "sow-calm" }) Assert.IsNotNull(PanelIcons.Portrait(other), other);
+            foreach (var other in new[] { "farm-truck", "farm-barn-open", "sow-happy", "sow-calm", "sow-scared", "butcher", "green-owner", "town-shop-family", "town-shop-prime", "town-shop-mart", "town-shop-grill", "town-shop-sausage" }) Assert.IsNotNull(PanelIcons.Portrait(other), other);
             Assert.IsNotNull(PanelIcons.Sow("oink"));
+        }
+
+        [Test]
+        public void AnEmptyFoodBarIsTheLoudestNotTheQuietest()
+        {
+            hud.Apply(ScreenLayout.For(1170, 2370));
+            Show(new Progress());
+            bool Glows(string name) => root.GetComponentsInChildren<Image>(true).First(i => i.name == "Alarm" && i.transform.parent.parent.name == name).enabled;
+            Assert.IsFalse(Glows("Food") || Glows("Life"));
+            config.hungerDrain = 10000f;
+            sim.Step(0.05f, Vector2.zero);
+            Assert.IsTrue(sim.Starving);
+            hud.Refresh(sim, 20, config.fieldSize, Vector2.zero, 0.1f);
+            Assert.IsTrue(Glows("Food") && Glows("Life"), "she is losing life");
         }
 
         [Test]

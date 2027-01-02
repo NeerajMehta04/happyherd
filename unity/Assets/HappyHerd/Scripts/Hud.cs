@@ -371,8 +371,8 @@ namespace HappyHerd
         {
             board.Set(sim, dt);
             age.Set(sim.Age > 0 ? HerdSim.AgeLabel(sim.Age) : "Year 0", 0f);
-            life.Set(sim.Life / sim.MaxLife, WithMaximum(sim.Life, sim.MaxLife), Level(sim.Life / sim.MaxLife, "#5CC23C"), dt);
-            food.Set(sim.Hunger / 100f, Mathf.CeilToInt(sim.Hunger).ToString(), Level(sim.Hunger / 100f, "#FF9A2E"), dt);
+            life.Set(sim.Life / sim.MaxLife, WithMaximum(sim.Life, sim.MaxLife), Level(sim.Life / sim.MaxLife, "#5CC23C"), dt, sim.Starving || sim.Life / sim.MaxLife < Meter.Low);
+            food.Set(sim.Hunger / 100f, Mathf.CeilToInt(sim.Hunger).ToString(), Level(sim.Hunger / 100f, "#FF9A2E"), dt, sim.VeryHungry);
             happy.Set(sim.Happy / sim.MaxHappy, WithMaximum(sim.Happy, sim.MaxHappy), Level(sim.Happy / sim.MaxHappy, "#FFC93A"), dt);
 
             if (friends != null)
@@ -425,15 +425,10 @@ namespace HappyHerd
             }
             if (visitor == null || visitor.leaving)
             {
-                var leaf = Painter.Hex("#BFE38A");
-                if (sim.RoadOpen)
-                    card.Set("The way out", sim.Place.getaway ? "The truck is here!" : "The road is open!",
-                        sim.StillWaitingHere > 0 ? $"Leave for the {sim.RoadLeadsTo}, or stay and help more friends." : $"Everyone here is free. On to the {sim.RoadLeadsTo}!",
-                        sim.Place.getaway ? "farm-truck" : "sow-happy", leaf, -1f, "", false, dt);
-                else if (sim.BarnOpen)
-                    card.Set("The barn", "The door is open!", "The pigs in there need help.", "farm-barn-open", Painter.Hex("#FFD98A"), -1f, "", false, dt);
-                else
-                    card.Set("No visitor yet", "All quiet", "Eat, and stay safe. Someone may come to see you.", "sow-calm", leaf, -1f, "", false, dt);
+                if (!sim.RoadOpen || roadPlace != sim.PlaceIndex) { roadFor = 0f; roadPlace = sim.PlaceIndex; }
+                var now = Now(sim, roadFor < RoadNews);
+                if (now.road) roadFor += dt;
+                card.Set(now.who, now.what, now.how, now.picture, now.back, -1f, "", false, dt);
                 return;
             }
             var quest = visitor.quest;
@@ -442,6 +437,49 @@ namespace HappyHerd
             card.Set(quest.label, task, quest.hint, QuestViews.Pictures.TryGetValue(quest.id, out var drawn) ? drawn.picture : "",
                 Color.Lerp(quest.cardColor, Color.white, 0.35f), timed ? visitor.timer / Mathf.Max(0.01f, visitor.duration) : -1f,
                 Mathf.CeilToInt(visitor.timer) + "s", visitor.timer <= sim.QuestWarnSeconds, dt);
+        }
+
+        /// <summary>Seconds the card tells that the way on is open, before it makes room for what matters now.</summary>
+        const float RoadNews = 7f;
+        float roadFor;
+        int roadPlace = -1;
+
+        /// <summary>
+        /// What the card says while no visitor is here: the most pressing thing first. Food, then the Town's street (a
+        /// butcher who is out, the green door, a counter about to run out), then the way on.
+        /// </summary>
+        /// <param name="roadIsNews">The way on has opened only just now.</param>
+        public static (string who, string what, string how, string picture, Color back, bool road) Now(HerdSim sim, bool roadIsNews)
+        {
+            Color leaf = Painter.Hex("#BFE38A"), straw = Painter.Hex("#FFD98A"), blush = Painter.Hex("#FFB3A1");
+            if (sim.VeryHungry)
+                return ("Her food", "Find food!", sim.Starving ? "She is losing life. Eat something now!" : "She is very hungry.", "sow-scared", blush, false);
+            Shop low = null;
+            foreach (var shop in sim.Shops)
+                if (shop.DoorOpen) return ("The green shop", "Come in!", "The door is open for her. She is safe inside.", "green-owner", leaf, false);
+            foreach (var shop in sim.Shops)
+            {
+                if (shop.settings.plant) continue;
+                if (shop.butcher != null && shop.butcher.state != HunterState.Fleeing && shop.butcher.state != HunterState.Done)
+                    return ("The butcher", sim.Hidden ? "Stay hidden!" : "Hide in a hedge!", sim.Hidden ? "He goes back in when he can't find her." : "Or Oink to send him back in.", "butcher", blush, false);
+                if (shop.state == ShopState.SoldOut && shop.butcher == null) low = shop;
+                else if (shop.state == ShopState.Open && shop.parcels == 1 && low == null) low = shop;
+            }
+            var listener = sim.BlastCooldown <= 0f ? sim.Listener : null;
+            if (listener != null)
+                return (listener.shop.settings.name, "Oink at them!", "They may change their mind and buy plants.", "shopper-" + (listener.look % 4 + 1), leaf, false);
+            if (low != null)
+                return (low.settings.name, low.state == ShopState.SoldOut ? "Sold out!" : "1 parcel left!",
+                    low.state == ShopState.SoldOut ? "Its butcher is coming out to look for a pig." : "When it is sold, the butcher comes out.", "town-shop-" + low.settings.key, straw, false);
+            int waiting = sim.StillWaitingHere;
+            if (sim.RoadOpen && (roadIsNews || waiting == 0))
+                return ("The way out", sim.Place.getaway ? "The truck is here!" : "The road is open!",
+                    waiting > 0 ? $"Leave for the {sim.RoadLeadsTo}, or stay and help more friends." : $"Everyone here is free. On to the {sim.RoadLeadsTo}!",
+                    sim.Place.getaway ? "farm-truck" : "sow-happy", leaf, true);
+            if (sim.BarnOpen) return ("The barn", "The door is open!", "The pigs in there need help.", "farm-barn-open", straw, false);
+            return ("No visitor yet", "All quiet", sim.Shops.Count > 0 ? "Watch the dots over the shops: each is a parcel still to sell."
+                : sim.RoadOpen ? (waiting == 1 ? "1 friend here still waits for help." : $"{waiting} friends here still wait for help.")
+                : "Eat, and stay safe. Someone may come to see you.", "sow-calm", leaf, false);
         }
 
         /// <summary>On the road the card is about the chase: the filmmaker's shot, or the farmer behind.</summary>
@@ -497,7 +535,7 @@ namespace HappyHerd
             oink.Set(says, below, charge, shade, ready, dt);
             // An Oink task and she is close enough: the button calls for a press.
             var visitor = sim.Visitor;
-            bool callOink = visitor != null && !visitor.leaving && visitor.quest.action == QuestAction.Blast && sim.InReach && ready;
+            bool callOink = visitor != null && !visitor.leaving && visitor.quest.action == QuestAction.Blast && sim.InReach && ready || ready && sim.Listener != null;
             UiKit.Feel(oink.button).Swell = golden ? 1.1f : callOink ? 1f + 0.08f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
         }
 

@@ -16,10 +16,12 @@ namespace HappyHerd
         class View
         {
             public Shop shop;
+            public ShopSettings settings;
             public GameObject root;
             public SpriteRenderer front, doorway, sign, seller, handed, heart, light, circle, van, vanShadow;
-            public Sprite shut, open;
-            public SpriteRenderer[] parcels;
+            public Sprite shut, open, smiling, cross;
+            public SpriteRenderer snow;
+            public SpriteRenderer[] parcels, dots;
             public int shown = -1;
             public float pop, ajar, signAge, looksOut, glow, vanGone = 99f;
             public float sellerAt = CounterWork.Middle;
@@ -30,7 +32,7 @@ namespace HappyHerd
         class PersonView
         {
             public GameObject root;
-            public SpriteRenderer body, parcel;
+            public SpriteRenderer body, parcel, heart;
             public Transform shadow;
             public Vector2 last;
             public float step;
@@ -43,7 +45,11 @@ namespace HappyHerd
         readonly List<View> views = new List<View>();
         readonly Dictionary<Townsperson, PersonView> people = new Dictionary<Townsperson, PersonView>();
         List<Sprite> looks = new List<Sprite>(), kindLooks = new List<Sprite>();
-        Sprite parcel, carried, soldOut, closed, doorway, ownerFace, sellerFace, crossFace, bag, heart, vanPicture, shadow;
+        Sprite parcel, carried, soldOut, closed, doorway, ownerFace, bag, heart, vanPicture, shadow, dot;
+
+        /// <summary>The dots over a shop: how far apart, how high over the street, and over the light of the night so that they are always clear.</summary>
+        const float DotStep = 13f, DotsUp = 77f;
+        const int DotOrder = 48;
 
         public void Init(float size)
         {
@@ -59,12 +65,14 @@ namespace HappyHerd
             doorway = Piece("doorway", 18f);
             bag = Piece("green-bag", 8.4f);
             ownerFace = OwnerFace(18f);
-            sellerFace = SellerFace(20f);
-            crossFace = CrossFace(18.5f);
             var love = Resources.Load<Texture2D>("Effects/heart");
             if (love != null) heart = Sprite.Create(love, new Rect(0, 0, love.width, love.height), new Vector2(0.5f, 0.5f), love.width * ppu / 9f);
             vanPicture = GetawayArt.Drawn("farmer-pickup", VanWidth, ppu);
             shadow = PlaceholderArt.Shadow(11, 3.5f, ppu);
+            var p = new Painter(new Rect(-7, -7, 14, 14));
+            p.Circle(0, 0, 6f, Painter.Hex("#4A2A20"));
+            p.Circle(0, 0, 4.2f, Color.white);
+            dot = p.ToSprite(ppu);
         }
 
         /// <summary>The drawn customers of one group: "shopper-" buy at the butchers', "shopper-kind-" at the green shop.</summary>
@@ -90,19 +98,22 @@ namespace HappyHerd
             return Sprite.Create(texture, new Rect(0, from, texture.width, texture.height - from), new Vector2(0.5f, 0f), texture.width * HappyHerdGame.PixelsPerUnit / width);
         }
 
-        /// <summary>The butcher as he serves: smiling, his hands held out over the counter.</summary>
-        public static Sprite SellerFace(float width)
+        /// <summary>
+        /// A butcher as he serves, smiling, his hands held out over the counter; each shop has its own man
+        /// (Characters/butcher-(key)-serving), who wears a green apron once his shop has turned.
+        /// </summary>
+        public static Sprite SellerFace(string key, float width)
         {
-            var texture = Resources.Load<Texture2D>("Characters/butcher-serving");
-            if (texture == null) return CrossFace(width * 0.92f);
+            var texture = Resources.Load<Texture2D>($"Characters/butcher-{key}-serving") ?? Resources.Load<Texture2D>("Characters/butcher-serving");
+            if (texture == null) return CrossFace(key, width * 0.92f);
             float from = texture.height * 0.1f;
             return Sprite.Create(texture, new Rect(0, from, texture.width, texture.height - from), new Vector2(0.5f, 0f), texture.width * HappyHerdGame.PixelsPerUnit / width);
         }
 
         /// <summary>The butcher behind his counter once all is sold, about to come out: head and shoulders, without the cleaver.</summary>
-        public static Sprite CrossFace(float width)
+        public static Sprite CrossFace(string key, float width)
         {
-            var texture = Resources.Load<Texture2D>("Characters/butcher");
+            var texture = Resources.Load<Texture2D>("Characters/butcher-" + key) ?? Resources.Load<Texture2D>("Characters/butcher");
             if (texture == null) return null;
             float left = texture.width * 0.035f, wide = texture.width * 0.69f, from = texture.height * 0.44f;
             return Sprite.Create(texture, new Rect(left, from, wide, texture.height - from), new Vector2(0.5f, 0f), wide * HappyHerdGame.PixelsPerUnit / width);
@@ -142,20 +153,26 @@ namespace HappyHerd
 
         View Build(Shop shop)
         {
-            var view = new View { shop = shop, root = new GameObject(shop.settings.name), last = shop.state };
+            var view = new View { shop = shop, settings = shop.settings, root = new GameObject(shop.settings.name), last = shop.state };
             var parent = view.root.transform;
             parent.SetParent(transform, false);
             view.shut = Front(shop.settings.key) ?? Piece("shopfront", FrontWidth, 0f);
             view.open = Front(shop.settings.key + "-open") ?? view.shut;
             float middle = shop.corner.x + shop.width / 2f;
             view.front = Make("Front", view.shut, 1, parent, new Vector2(middle, shop.front + 2f));
+            var lying = Front((shop.settings.turned ? shop.settings.key.Replace("-green", "") : shop.settings.key) + "-snow");
+            view.snow = Make("Snow", lying, 2, parent, new Vector2(middle, shop.front + 2f));
             view.doorway = Make("Doorway", Piece("doorway-" + shop.settings.key, 115.8f * FrontWidth / PictureWide) ?? doorway, 2, parent, new Vector2(PictureX(shop, 362f), shop.front - 14.1f));
             view.parcels = new SpriteRenderer[shop.settings.plant ? 0 : Mathf.Max(0, shop.parcels)];
             for (int i = 0; i < view.parcels.Length; i++)
                 view.parcels[i] = Make("Parcel", parcel, 3, parent, ParcelAt(shop, i, view.parcels.Length));
+            view.dots = new SpriteRenderer[view.parcels.Length];
+            for (int i = 0; i < view.dots.Length; i++) view.dots[i] = Make("Dot", dot, DotOrder, parent, DotAt(shop, i, view.dots.Length));
             view.sign = Make("Sign", soldOut, 4, parent, new Vector2(PictureX(shop, 180f), shop.front - 21f));
             bool plant = shop.settings.plant;
-            view.seller = Make(plant ? "Owner" : "Butcher Serving", plant ? ownerFace : sellerFace, 2, parent, new Vector2(PictureX(shop, CounterWork.Middle), shop.front - 13f));
+            view.smiling = plant && !shop.settings.turned ? ownerFace : SellerFace(shop.settings.key, 20f);
+            view.cross = plant ? null : CrossFace(shop.settings.key, 18.5f);
+            view.seller = Make(plant ? "Owner" : "Butcher Serving", view.smiling, 2, parent, new Vector2(PictureX(shop, CounterWork.Middle), shop.front - 13f));
             view.handed = Make("Handed Over", plant ? bag : parcel, 7, parent, Vector2.zero);
             view.handed.enabled = false;
             view.heart = Make("Heart", heart, 5, parent, Vector2.zero);
@@ -173,7 +190,39 @@ namespace HappyHerd
 
         static Vector2 ParcelAt(Shop shop, int i, int of) =>
             new Vector2(PictureX(shop, ParcelColumn(i, of)), shop.front - 17f);
+        static Vector2 DotAt(Shop shop, int i, int of) => new Vector2(shop.corner.x + shop.width / 2f + (i - (of - 1) / 2f) * DotStep, shop.front - DotsUp);
+        /// <summary>A dot's colour by how many parcels are left: gold, amber at two, red at the last.</summary>
+        public static Color DotColour(int left) => Painter.Hex(left > 2 ? "#FFE08A" : left == 2 ? "#FF9A2E" : "#FF4B36");
+
+        /// <summary>
+        /// The counter's clock, easy to read from across the street: a dot for each parcel still to sell. The ones sold are
+        /// dark, the last one is red and hops, and there are none while the shop is shut.
+        /// </summary>
+        void SyncDots(View view, HerdSim sim)
+        {
+            var shop = view.shop;
+            bool open = shop.state == ShopState.Open && sim.Room == null;
+            for (int i = 0; i < view.dots.Length; i++)
+            {
+                var one = view.dots[i];
+                one.enabled = open;
+                if (!open) continue;
+                bool left = i < shop.parcels, last = left && shop.parcels == 1;
+                var at = DotAt(shop, i, view.dots.Length);
+                // She is never hidden by them.
+                float clear = Mathf.Clamp01(((sim.PlayerPosition - at).magnitude - 16f) / 14f);
+                var colour = left ? DotColour(shop.parcels) : new Color(0.45f, 0.36f, 0.32f);
+                colour.a = Mathf.Lerp(0.25f, left ? 1f : 0.75f, clear);
+                one.color = colour;
+                one.transform.position = At(at - new Vector2(0f, last ? Mathf.Abs(Mathf.Sin(Time.time * 6f)) * 4f : 0f));
+                one.transform.localScale = Vector3.one * (left ? last ? 1.25f : 1f : 0.72f);
+            }
+        }
+
         static float ParcelColumn(int i, int of) => 80f + (i + 0.5f) * 202f / Mathf.Max(1, of);
+
+        /// <summary>How snowy it is, 0 to 1: it lies on the signs and the awnings.</summary>
+        public float Snow;
 
         public void Sync(HerdSim sim, float dt)
         {
@@ -185,7 +234,12 @@ namespace HappyHerd
                 foreach (var shop in sim.Shops) views.Add(Build(shop));
             }
             if (views.Count == 0) return;
-            foreach (var view in views) SyncShop(view, sim, dt);
+            for (int i = 0; i < views.Count; i++)
+            {
+                // It has turned green: a new front, and someone in a green apron.
+                if (views[i].settings != views[i].shop.settings) { Destroy(views[i].root); views[i] = Build(views[i].shop); }
+                SyncShop(views[i], sim, dt);
+            }
             SyncPeople(sim, dt);
         }
 
@@ -223,6 +277,9 @@ namespace HappyHerd
             view.light.color = new Color(1f, 1f, 1f, view.glow * (0.75f + 0.25f * breath));
             view.circle.color = new Color(1f, 0.76f, 0.2f, view.glow * (0.7f + 0.3f * breath));
 
+            view.snow.enabled = Snow > 0f;
+            view.snow.color = new Color(1f, 1f, 1f, Snow);
+            SyncDots(view, sim);
             SyncSeller(view, sim, dt);
             SyncVan(view, dt);
         }
@@ -258,7 +315,7 @@ namespace HappyHerd
             else if (customer != null) view.seller.flipX = served > 0.7f;   // to the customer
             else if (looksOut) view.seller.flipX = false;
 
-            if (!plant) view.seller.sprite = shop.state == ShopState.SoldOut ? crossFace : sellerFace;   // his smile goes with the last parcel
+            if (!plant) view.seller.sprite = shop.state == ShopState.SoldOut ? view.cross : view.smiling;   // his smile goes with the last parcel
             bool isOut = shop.butcher != null;
             view.seller.enabled = plant || !isOut && !(shop.state == ShopState.SoldOut && shop.stepOutIn < 0.6f);
             view.looksOut = Mathf.MoveTowards(view.looksOut, looksOut ? 1f : 0f, dt * 5f);
@@ -313,6 +370,7 @@ namespace HappyHerd
             foreach (var key in people.Keys) if (!alive.Contains(key)) gone.Add(key);
             foreach (var key in gone) { Destroy(people[key].root); people.Remove(key); }
             if (looks.Count == 0) return;
+            var listener = sim.BlastCooldown <= 0f ? sim.Listener : null;
 
             foreach (var person in sim.Townspeople)
             {
@@ -323,7 +381,8 @@ namespace HappyHerd
                     view.root.transform.SetParent(transform, false);
                     view.shadow = HappyHerdGame.Make("Shadow", shadow, 5, view.root.transform);
                     view.body = HappyHerdGame.Make("Body", group[person.look % group.Count], 6, view.root.transform).GetComponent<SpriteRenderer>();
-                    view.parcel = HappyHerdGame.Make("Bought", person.Kind ? bag : carried, 7, view.body.transform).GetComponent<SpriteRenderer>();
+                    view.parcel = HappyHerdGame.Make("Bought", carried, 7, view.body.transform).GetComponent<SpriteRenderer>();
+                    view.heart = HappyHerdGame.Make("Heart", heart, 9, view.root.transform).GetComponent<SpriteRenderer>();
                     people[person] = view;
                 }
                 var moved = person.position - view.last;
@@ -339,6 +398,15 @@ namespace HappyHerd
                 float seen = Mathf.Clamp01(person.age / 0.5f);
                 if (person.place < 0) seen = Mathf.Min(seen, Mathf.Clamp01((person.home - person.position).magnitude / 22f));
                 view.body.color = new Color(1f, 1f, 1f, seen);
+                // A pale heart over whoever would listen to her now; a red one once she has changed their mind.
+                bool would = person == listener;
+                view.heart.enabled = heart != null && (would || person.wonOver);
+                float beat = Mathf.Sin(Time.time * 6f);
+                view.heart.color = person.wonOver ? new Color(0.93f, 0.25f, 0.33f, seen) : new Color(1f, 0.92f, 0.9f, 0.75f + 0.25f * beat);
+                view.heart.transform.position = At(person.position - new Vector2(0f, 35f + 1.5f * beat));
+                view.heart.transform.localScale = Vector3.one * (would ? 1.3f : person.listens > 0f ? 1.7f : 1f);
+                if (person.listens > 0f) view.right = sim.PlayerPosition.x > person.position.x;   // they look at her
+                view.parcel.sprite = person.shop.settings.plant ? bag : carried;
                 view.parcel.enabled = person.carries && view.parcel.sprite != null;
                 if (view.parcel.enabled)
                 {
@@ -455,6 +523,7 @@ namespace HappyHerd
             if (room != shown)
             {
                 shown = room;
+                owner.sprite = room.shop.settings.turned ? ShopViews.SellerFace(room.shop.settings.key, 58f) ?? ShopViews.OwnerFace(52f) : ShopViews.OwnerFace(52f);
                 age = 0f;
                 foreach (var view in snacks.Values) { Destroy(view.body.gameObject); Destroy(view.shadow.gameObject); }
                 snacks.Clear();

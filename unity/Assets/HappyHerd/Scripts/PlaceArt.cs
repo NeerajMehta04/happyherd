@@ -19,6 +19,10 @@ namespace HappyHerd
         public static Sprite FloorPicture(PlaceSettings place, float fieldSize, float ppu) =>
             FloorPicture(place.name.ToLowerInvariant() + "-floor", fieldSize, ppu);
 
+        /// <summary>A piece of a place under snow that lies over its whole field: "floor-winter" or "wall-winter". Null when there is none.</summary>
+        public static Sprite Snowy(PlaceSettings place, string piece, float fieldSize, float ppu) =>
+            FloorPicture(place.name.ToLowerInvariant() + "-" + piece, fieldSize, ppu);
+
         /// <summary>The Farm's drawn snowy ground, or null when there is none.</summary>
         public static Sprite WinterFloor(float fieldSize, float ppu) => FloorPicture("farm-floor-winter", fieldSize, ppu);
 
@@ -325,20 +329,24 @@ namespace HappyHerd
         /// The drawn hiding spot for a place, Resources/Places/(name)-fern in the Forest or (name)-hedge
         /// elsewhere, centred and big enough to cover her in one square. Null when there is none.
         /// </summary>
-        public static Sprite HidePicture(PlaceSettings place, float cell, float ppu)
+        /// <param name="snow">The snow that lies on it, a picture of the same size.</param>
+        public static Sprite HidePicture(PlaceSettings place, float cell, float ppu, bool snow = false)
         {
-            var texture = Picture(place, place.look == PlaceLook.Forest ? "fern" : "hedge");
+            var texture = Picture(place, (place.look == PlaceLook.Forest ? "fern" : "hedge") + (snow ? "-winter" : ""));
             if (texture == null) return null;
-            float width = cell * 1.8f;
-            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width / (width / ppu));
+            bool planter = place.look == PlaceLook.Town;   // a bush in a planter, seen from the front like the shops: it stands on its square
+            float width = cell * (planter ? 2f : 1.8f);
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, planter ? 0.38f : 0.5f), texture.width / (width / ppu));
         }
 
         /// <summary>The soft shadows under the hiding spots, for the drawn ones (the painted ones have their own).</summary>
-        public static Sprite HideShadows(MapGrid map, float fieldSize, float ppu)
+        public static Sprite HideShadows(MapGrid map, float fieldSize, float ppu, bool planters = false)
         {
             float c = map.cell;
             var p = new Painter(new Rect(0, 0, fieldSize, fieldSize));
-            foreach (var s in map.SquaresOf(MapGrid.Hide)) p.Ellipse((s.x + 0.5f) * c + 3f, (s.y + 0.5f) * c + 8f, c * 0.75f, c * 0.4f, C("#1E140C", 0.25f));
+            foreach (var s in map.SquaresOf(MapGrid.Hide))
+                if (planters) p.Ellipse((s.x + 0.5f) * c + 2f, (s.y + 0.5f) * c + 18f, c * 0.85f, c * 0.24f, C("#1E140C", 0.28f));
+                else p.Ellipse((s.x + 0.5f) * c + 3f, (s.y + 0.5f) * c + 8f, c * 0.75f, c * 0.4f, C("#1E140C", 0.25f));
             return p.ToSprite(ppu);
         }
 

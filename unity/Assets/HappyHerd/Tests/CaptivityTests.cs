@@ -355,6 +355,9 @@ namespace HappyHerd.Tests
                 Assert.AreEqual(config.Place(i).captive, saved.Place(i).captive);
                 Assert.AreEqual(config.Place(i).agePace, saved.Place(i).agePace);
                 Assert.AreEqual(config.Place(i).crateSpot, saved.Place(i).crateSpot);
+                for (int n = 0; n < config.Place(i).shops.Length; n++)
+                    Assert.AreEqual((config.Place(i).shops[n].greenAfter, config.Place(i).shops[n].greenName), (saved.Place(i).shops[n].greenAfter, saved.Place(i).shops[n].greenName));
+                Assert.AreEqual(config.Place(i).hungerPace, saved.Place(i).hungerPace, config.Place(i).name);
                 Assert.AreEqual((config.Place(i).gatePigs, config.Place(i).roadOut, config.Place(i).ageTo), (saved.Place(i).gatePigs, saved.Place(i).roadOut, saved.Place(i).ageTo));
             }
             Assert.AreEqual(config.farmerMinAge, saved.farmerMinAge);

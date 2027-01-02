@@ -86,6 +86,8 @@ namespace HappyHerd
         public Vector2 roadOut;
         [Tooltip("The age she comes close to but never passes here, however long she stays; 0: the next place's start age. The Farm's is the age from which no farmers come.")]
         public float ageTo;
+        [Tooltip("How quickly she grows hungry here: 1 is the usual, less leaves time to look round.")]
+        public float hungerPace = 1f;
 
         public PlaceSettings() { }
 

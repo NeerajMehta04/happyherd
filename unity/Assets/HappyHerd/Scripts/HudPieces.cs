@@ -8,7 +8,8 @@ namespace HappyHerd
 {
     /// <summary>
     /// A chunky meter: a big icon over the end of a dark track with a glossy colour in it. What she gains makes the
-    /// icon jump; what she loses stays pale for a moment, so a loss is seen; nearly empty, the icon throbs.
+    /// icon jump; what she loses stays pale for a moment, so a loss is seen; nearly empty, the icon throbs, and in danger
+    /// the whole track glows red, so that an empty one is the loudest of all.
     /// </summary>
     public class Meter
     {
@@ -16,7 +17,7 @@ namespace HappyHerd
         const float BarLeft = 20f, BarHeight = 28f, Inset = 4f, Least = 14f;
 
         readonly RectTransform icon, fill, ghost;
-        readonly Image colour;
+        readonly Image colour, alarm;
         readonly Text value;
         readonly float room;
         float last = -1f, trail, jump, time;
@@ -26,6 +27,8 @@ namespace HappyHerd
             var root = UiKit.Node(name, parent, x, y, w, Height);
             var track = UiKit.Sheet("Track", root, BarLeft, (Height - BarHeight) / 2f, w - BarLeft, BarHeight, UiKit.Track).transform;
             room = w - BarLeft - Inset * 2f;
+            alarm = UiKit.Sheet("Alarm", track, 2f, 2f, w - BarLeft - 4f, BarHeight - 4f, UiKit.Fluid);
+            alarm.enabled = false;
             var pale = UiKit.Sheet("Loss", track, Inset, Inset, room, BarHeight - Inset * 2f, UiKit.Fluid);
             pale.color = Painter.Hex("#FFE9D6");
             ghost = pale.rectTransform;
@@ -36,7 +39,8 @@ namespace HappyHerd
             if (picture != null) icon = UiKit.Centre(PanelIcons.Place(root, picture, 0, 0, Height, tint).rectTransform);
         }
 
-        public void Set(float fraction, string words, Color shade, float dt)
+        /// <param name="danger">This one needs her care now.</param>
+        public void Set(float fraction, string words, Color shade, float dt, bool danger = false)
         {
             fraction = Mathf.Clamp01(fraction);
             if (last < 0f) last = trail = fraction;
@@ -49,10 +53,15 @@ namespace HappyHerd
             Fill(ghost, trail);
             colour.color = shade;
             value.text = words;
+            alarm.enabled = danger;
+            if (danger) alarm.color = Glow(time);
             if (icon == null) return;
-            float throb = fraction < Low ? 0.13f * Mathf.Abs(Mathf.Sin(time * 5f)) : 0f;
+            float throb = danger ? 0.2f * Mathf.Abs(Mathf.Sin(time * 5f)) : fraction < Low ? 0.13f * Mathf.Abs(Mathf.Sin(time * 5f)) : 0f;
             icon.localScale = Vector3.one * (1f + throb + 0.3f * Mathf.Sin(jump * Mathf.PI));
         }
+
+        /// <summary>The red of a track in danger: it swells and ebbs, but never goes out.</summary>
+        public static Color Glow(float time) => Color.Lerp(Painter.Hex("#A3201A"), Painter.Hex("#FF4B36"), 0.5f + 0.5f * Mathf.Sin(time * 7f));
 
         void Fill(RectTransform bar, float fraction)
         {

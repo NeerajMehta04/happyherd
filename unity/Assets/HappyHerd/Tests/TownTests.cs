@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -46,6 +47,64 @@ namespace HappyHerd.Tests
             Assert.AreEqual(6, town.shops.Length);
             Assert.IsFalse(town.hay || town.mud);
             Assert.AreEqual(2, sim.MaxButchers, "two butchers at once");
+        }
+
+        [Test]
+        public void ThereIsTimeToLookRoundBeforeSheIsHungry()
+        {
+            var usual = ScriptableObject.CreateInstance<GameConfig>();
+            foreach (var season in new[] { usual.spring, usual.summer, usual.autumn, usual.winter })
+            {
+                float seconds = 100f / (usual.hungerDrain * GameConfig.DefaultPlaces()[2].hungerPace * season.hungerDrain);
+                Assert.That(seconds, Is.InRange(34f, 46f), "a full Food bar");
+            }
+            Assert.AreEqual(1f, GameConfig.DefaultPlaces()[1].hungerPace, "the Farm is as it was");
+            config.hungerDrain = usual.hungerDrain;
+            float before = sim.Hunger;
+            Run(2f);
+            Assert.AreEqual(2f * usual.hungerDrain * 0.65f, before - sim.Hunger, 0.1f);
+            Object.DestroyImmediate(usual);
+        }
+
+        [Test]
+        public void FoodIsNeverHalfUnderAHedge()
+        {
+            sim.SpawnFood(200);
+            foreach (var food in sim.Foods) Assert.IsFalse(sim.Covered(food.position), $"{food.position}");
+            Assert.IsTrue(sim.Covered(AHedge() + new Vector2(28f, 0f)));
+        }
+
+        [Test]
+        public void TheCardSaysWhatMattersNow()
+        {
+            sim.HuntersEnabled = true;
+            string Said() { var now = Hud.Now(sim, false); return now.what; }
+            string soon = null, sold = null, hide = null;
+            bool rang = false;
+            sim.RunningOut += _ => rang = true;
+            for (int i = 0; i < 20 * 120 && hide == null; i++)
+            {
+                sim.Step(0.05f, Vector2.zero);
+                string said = Said();
+                if (said == "1 parcel left!") { soon = said; Assert.IsTrue(rang, "the bell rang first"); }
+                if (said == "Sold out!") { sold = said; Assert.IsNotNull(soon, "the last parcel was told first"); }
+                if (said == "Hide in a hedge!") hide = said;
+                if (said != "All quiet") Assert.IsNotNull(PanelIcons.Portrait(Hud.Now(sim, false).picture), said);
+            }
+            Assert.IsNotNull(sold);
+            Assert.IsNotNull(hide, "a butcher came out");
+            config.hungerDrain = 10000f;
+            Run(0.1f);
+            Assert.IsTrue(sim.Starving);
+            Assert.AreEqual("Find food!", Said(), "food comes first");
+        }
+
+        [Test]
+        public void TheDotsTurnRedAtTheLastParcel()
+        {
+            Assert.AreEqual(ShopViews.DotColour(5), ShopViews.DotColour(3));
+            Assert.AreNotEqual(ShopViews.DotColour(3), ShopViews.DotColour(2));
+            Assert.Greater(ShopViews.DotColour(1).r, ShopViews.DotColour(1).g * 2f);
         }
 
         [Test]
@@ -112,9 +171,9 @@ namespace HappyHerd.Tests
         public void NoPostersWhenHousesAreBetween()
         {
             sim.Place.posters = true;
-            sim.PlayerPosition = new Vector2(60f, 108f);    // west lane, beside the first shop (rows 3-5)
-            sim.AddButcher(new Vector2(180f, 108f));        // the alley between two shops
-            Assert.IsFalse(sim.Map.Clear(new Vector2(180f, 108f), sim.PlayerPosition));
+            sim.PlayerPosition = new Vector2(36f, 84f);    // west lane, beside the first shop (rows 2-4)
+            sim.AddButcher(new Vector2(168f, 84f));        // the alley between two shops
+            Assert.IsFalse(sim.Map.Clear(new Vector2(168f, 84f), sim.PlayerPosition));
             Run(0.1f);
             Assert.IsFalse(sim.PostersUp);
         }
@@ -319,6 +378,109 @@ namespace HappyHerd.Tests
                     if (person.shop == shop && !person.Kind) { butchers++; looks.Add(person.look % 4); }
             Assert.AreEqual(5, butchers, "one at each butcher's as she arrives");
             Assert.AreEqual(4, looks.Count, "all four faces are there");
+        }
+
+        [Test]
+        public void AnOinkBesideTheQueueChangesTheirMinds()
+        {
+            Run(1f);
+            var person = sim.Townspeople.First(p => p.shop.settings.key == "mart" && p.place == 0);
+            var mart = person.shop;
+            sim.PlayerPosition = person.position + new Vector2(0f, 120f);
+            Assert.IsNull(sim.Listener, "too far away");
+            sim.PlayerPosition = person.position + new Vector2(10f, 30f);
+            Assert.AreSame(person, sim.Listener);
+            Assert.AreEqual("Oink at them!", Hud.Now(sim, false).what);
+            // From inside a planter beside them it works as well.
+            var hedge = sim.Map.SquaresOf(MapGrid.Hide).Select(s => sim.Map.Centre(s)).OrderBy(c => (c - person.position).magnitude).First();
+            sim.PlayerPosition = hedge;
+            Assert.AreEqual((hedge - person.position).magnitude < config.mindReach, sim.Listener != null, "hidden or not, only how close she is counts");
+            sim.PlayerPosition = person.position + new Vector2(10f, 30f);
+            int heard = 0, parcels = mart.parcels;
+            sim.MindChanged += _ => heard++;
+            Assert.IsTrue(sim.Blast());
+            Assert.AreEqual(1, heard);
+            Assert.AreEqual(1, sim.MindsChanged);
+            Assert.AreEqual(parcels, mart.parcels, "no parcel sold");
+            Assert.IsTrue(person.shop.settings.plant && person.wonOver);
+            Assert.IsFalse(person.Kind, "their picture stays their own");
+            sim.PlayerPosition = new Vector2(240f, 400f);
+            bool served = false;
+            for (int i = 0; i < 20 * 40 && !person.gone; i++)
+            {
+                sim.Step(0.05f, Vector2.zero);
+                Assert.IsTrue(sim.Map.Fits(person.position, 2f), $"not through a house: {person.position}");
+                served |= person.carries;
+            }
+            Assert.IsTrue(served, "they buy at the green shop");
+            Assert.IsTrue(person.gone, "and go home");
+        }
+
+        [Test]
+        public void FromThePlanterBesideAShopThereIsOftenSomeoneToWinOver()
+        {
+            foreach (var key in new[] { "family", "prime", "sausage", "mart" })
+            {
+                SetUp();
+                var shop = TheShop(key);
+                sim.PlayerPosition = sim.Map.SquaresOf(MapGrid.Hide).Select(s => sim.Map.Centre(s)).OrderBy(c => (c - shop.Counter).magnitude).First();
+                int open = 0, listening = 0;
+                for (int i = 0; i < 20 * 60; i++)
+                {
+                    sim.Step(0.05f, Vector2.zero);
+                    if (shop.state != ShopState.Open) break;
+                    open++;
+                    if (sim.Listener != null) listening++;
+                }
+                Assert.Greater(listening, open * 0.3f, $"{key}: an Oink should seldom be wasted");
+            }
+        }
+
+        [Test]
+        public void EveryThirdMindBringsTheGreenShopsOwnerToTheWindow()
+        {
+            var green = TheShop("green");
+            green.doorRest = 40f;
+            int won = 0;
+            for (int i = 0; i < 20 * 90 && won < config.mindsForDoor; i++)
+            {
+                typeof(HerdSim).GetProperty("BlastCooldown").SetValue(sim, 0f);
+                var person = sim.Townspeople.FirstOrDefault(p => p.place >= 0 && !p.shop.settings.plant && p.shop.state == ShopState.Open);
+                if (person != null) { sim.PlayerPosition = person.position; sim.Blast(); won = sim.MindsChanged; }
+                if (won < config.mindsForDoor) sim.Step(0.05f, Vector2.zero);
+            }
+            Assert.GreaterOrEqual(won, config.mindsForDoor);
+            Assert.AreEqual(0f, green.doorRest);
+            Assert.IsTrue(green.looking);
+        }
+
+        [Test]
+        public void ButchersTurnGreenOnceThePigsOfTheTownAreFree()
+        {
+            var own = ScriptableObject.CreateInstance<GameConfig>();
+            own.hungerDrain = 0f;
+            var book = ScriptableObject.CreateInstance<QuestBook>();
+            var town = book.quests.Where(q => Gate.Home(own, q) == 2).ToList();
+            Assert.AreEqual(7, town.Count);
+            foreach (var (free, green) in new[] { (0, 1), (1, 1), (2, 2), (3, 2), (4, 3), (7, 3) })
+            {
+                var progress = new Progress { startPlace = 2, furthestPlace = 3 };
+                foreach (var quest in town.OrderBy(q => q.id == "filmmaker" ? 0 : 1).Take(free)) progress.completedQuests.Add(quest.id);
+                var life = new HerdSim(own, new System.Random(3), book, progress) { HuntersEnabled = false };
+                typeof(HerdSim).GetProperty("PlaceIndex").SetValue(life, 2);
+                Assert.AreEqual(green, life.Shops.Count(s => s.settings.plant), $"{free} pigs free");
+                foreach (var shop in life.Shops) Assert.IsNotNull(Resources.Load<Texture2D>("Places/town-shop-" + shop.settings.key), shop.settings.key);
+                if (free != 1) continue;
+                // The second one is freed while she is here: a shop turns at once.
+                string was = null;
+                life.TurnedGreen += (shop, name) => was = name;
+                progress.completedQuests.Add(town.First(q => !progress.completedQuests.Contains(q.id)).id);
+                typeof(HerdSim).GetMethod("UpdateShops", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(life, new object[] { 0.05f });
+                Assert.AreEqual("Pig Grill", was);
+                Assert.AreEqual(2, life.Shops.Count(s => s.settings.plant));
+            }
+            Object.DestroyImmediate(own);
+            Object.DestroyImmediate(book);
         }
 
         [Test]

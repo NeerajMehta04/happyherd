@@ -88,14 +88,14 @@ namespace HappyHerd
             horn.Play();
         }
 
-        /// <summary>A shop's doorbell, bright for the green shop, lower when a counter is sold out.</summary>
-        public void Bell(bool bright)
+        /// <summary>A shop's doorbell, bright for the green shop, lower when a counter is sold out; soft when only one parcel is left there.</summary>
+        public void Bell(bool bright, bool soft = false)
         {
             if (Mode == SoundMode.Off) return;
             if (bell == null) bell = Made("Bell", 0.9f, t =>
                 (Mathf.Sin(2f * Mathf.PI * 1180f * t) + 0.5f * Mathf.Sin(2f * Mathf.PI * 2790f * t) * Mathf.Exp(-t * 9f)) * 0.5f * Mathf.Exp(-t * 5f) * Mathf.Clamp01(t / 0.004f));
-            bell.pitch = bright ? 1.25f : 0.62f;
-            bell.volume = Mode == SoundMode.Gentle ? 0.15f : 0.3f;
+            bell.pitch = bright ? 1.25f : soft ? 0.86f : 0.62f;
+            bell.volume = (Mode == SoundMode.Gentle ? 0.15f : 0.3f) * (soft ? 0.6f : 1f);
             bell.Play();
         }
 

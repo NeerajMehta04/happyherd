@@ -170,12 +170,16 @@ namespace HappyHerd
             Age += dt * left * Place.agePace / (config.daysPerYear * config.dayLength);
         }
 
+        /// <summary>It is time to eat; at <see cref="Starving"/> nothing is left and she loses life.</summary>
+        public bool VeryHungry => Hunger < config.starveWarningBelow && CrateStage == CrateStage.None;
+        public bool Starving => Hunger <= 0f && CrateStage == CrateStage.None;
+
         void UpdateNeeds(float dt, float real)
         {
             // Locked in the crate she can't look for food: she grows hungry slowly, and hunger takes no life in there.
             bool lockedIn = CrateStage != CrateStage.None;
             float hungry = lockedIn ? real * config.crateHunger : dt;
-            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * SeasonRules.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * hungry);
+            Hunger = Mathf.Max(0f, Hunger - config.hungerDrain * Place.hungerPace * SeasonRules.hungerDrain * (1f - Perks[PerkKind.SlowHunger]) * hungry);
             if (Hunger == 0f && !lockedIn)
             {
                 Life = Mathf.Max(0f, Life - config.starveDamage * dt);
@@ -229,11 +233,24 @@ namespace HappyHerd
                     return trough + new Vector2(Next() - 0.5f, Next() - 0.5f) * 14f;
                 }
             }
-            // Not under a hedge, where she could not see it.
+            // Not where something would hide it.
             var spot = Map.RandomPoint(Next, margin, margin + span, Body);
             // Nor on the barn's doorstep or at the way out, where fetching it would take her away.
-            for (int tries = 0; tries < 8 && (Map.KindAt(spot) == MapGrid.Hide || OnTheWay(spot, 48f, 48f)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
+            for (int tries = 0; tries < 30 && (Covered(spot) || OnTheWay(spot, 48f, 48f)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
             return spot;
+        }
+
+        /// <summary>Whether food here would lie half under a hedge, whose picture is bigger than its square, or behind the rescuers' truck.</summary>
+        public bool Covered(Vector2 spot)
+        {
+            foreach (var square in Map.SquaresOf(MapGrid.Hide))
+            {
+                var off = spot - Map.Centre(square);
+                if (Mathf.Abs(off.x) < Map.cell * 1.35f && Mathf.Abs(off.y) < Map.cell * 1.35f) return true;
+            }
+            if (!Place.getaway || Place.roadOut == Vector2.zero) return false;
+            var truck = spot - Place.roadOut;
+            return Mathf.Abs(truck.x) < 72f && truck.y > -116f && truck.y < 0f;
         }
 
         public void AddFood(Food food)

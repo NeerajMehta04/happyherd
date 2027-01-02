@@ -50,6 +50,20 @@ namespace HappyHerd
         Sprite butcherRaised, lanternFarmer, spottedFarmer;
         /// <summary>The two walk frames of the plain farmer and butcher; null without the pictures.</summary>
         Sprite[] farmerSteps, butcherSteps;
+        /// <summary>The Town's butchers look like their shop (Characters/butcher-(key)): another cap, apron and face for each.</summary>
+        readonly Dictionary<string, (Sprite stand, Sprite raised, Sprite[] steps)> ofShops = new();
+
+        (Sprite stand, Sprite raised, Sprite[] steps) Of(Shop shop)
+        {
+            if (shop == null) return (butcher, butcherRaised, butcherSteps);
+            string key = shop.settings.key;
+            if (ofShops.TryGetValue(key, out var his)) return his;
+            string who = "butcher-" + key;
+            var stand = CharacterArt.Load(who, 70f, 21f);
+            his = stand == null ? (butcher, butcherRaised, butcherSteps) : (stand, CharacterArt.Load(who + "-raised", 70f, 21f), Steps(who, 70f));
+            return ofShops[key] = his;
+        }
+
         readonly List<Memorial> memorials = new();
         Sprite newborn, grown, lost, earTag;
         readonly Dictionary<Hunter, View> hunters = new();
@@ -270,9 +284,10 @@ namespace HappyHerd
             }
 
             bool fleeing = b.state == HunterState.Fleeing;
-            bool raised = butcherRaised != null && Swinging(Vector2.Distance(b.position, sow), Time.time);
+            var his = Of(b.shop);
+            bool raised = his.raised != null && Swinging(Vector2.Distance(b.position, sow), Time.time);
             float step = butcherPicture ? Walk(view, b) : 0f;
-            view.bodyRenderer.sprite = fleeing ? fleeingButcher : raised ? butcherRaised : Stepping(butcher, butcherSteps, step);
+            view.bodyRenderer.sprite = fleeing ? b.shop == null ? fleeingButcher : his.stand : raised ? his.raised : Stepping(his.stand, his.steps, step);
             view.shadow.position = At(b.position + new Vector2(2, 16));
             Pose(view, b.position, step, fleeing ? -0.3f * Mathf.Rad2Deg : 0f);
 

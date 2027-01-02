@@ -60,7 +60,7 @@ townspeople with a shopping bag, and the delivery van. Signs, parcels, SOLD OUT 
 ## Steps
 A. (built) The new street, the shops, the customers, the counters and the butchers who come out (painted stand-ins until the pictures come).
 B. (built) The plant shop's door and its room.
-C. Changing minds, and shops that change for good.
+C. (built) Changing minds with an Oink beside the queue, and shops that turn green for good (the Veggie Grill, the Green Mart).
 D. The Town's seven visitors fitted to this street (the ballot organizer's votes, the hesitant butcher at his own door), then the escape by night.
 
 ## Open questions

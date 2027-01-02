@@ -260,6 +260,7 @@ namespace HappyHerd.Tests
                     {
                         Assert.Greater(Vector2.Distance(food.position, road), config.leaveReach, "no food where standing takes her away");
                         Assert.IsTrue(sim.Map.Fits(food.position, config.bodyRadius), "nor under the truck");
+                        Assert.IsFalse(sim.Covered(food.position), "nor half behind it");
                     }
                 }
         }

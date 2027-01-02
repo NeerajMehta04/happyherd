@@ -233,7 +233,16 @@ namespace HappyHerd.Tests
             Assert.GreaterOrEqual(ShopViews.Looks("shopper-kind-").Count, 2, "the green shop's own, kind customers");
             Assert.IsNotNull(ShopViews.OwnerFace(17f));
             Assert.IsNotNull(Resources.Load<Texture2D>("Characters/butcher-serving"), "he smiles as he serves");
-            Assert.AreNotSame(ShopViews.SellerFace(20f).texture, ShopViews.CrossFace(18f).texture, "and not once all is sold");
+            Assert.AreNotSame(ShopViews.SellerFace("family", 20f).texture, ShopViews.CrossFace("family", 18f).texture, "and not once all is sold");
+            // Each of the other butchers is a man of his own, behind his counter and on the street.
+            foreach (var key in new[] { "prime", "mart", "grill", "sausage" })
+            {
+                foreach (var pose in new[] { "", "-raised", "-walk-1", "-walk-2", "-serving" })
+                    Assert.IsNotNull(Resources.Load<Texture2D>($"Characters/butcher-{key}{pose}"), key + pose);
+                Assert.AreNotSame(ShopViews.SellerFace("family", 20f).texture, ShopViews.SellerFace(key, 20f).texture);
+            }
+            foreach (var key in new[] { "mart-green", "grill-green" }) Assert.IsNotNull(Resources.Load<Texture2D>($"Characters/butcher-{key}-serving"), key);
+            foreach (var key in new[] { "family", "green", "prime", "mart", "grill", "sausage" }) Assert.IsNotNull(Resources.Load<Texture2D>($"Places/town-shop-{key}-snow"), key);
             var roofs = townPieces.FindAll(p => p.kind == PlaceArt.RoofPiece);
             Assert.AreEqual(town.shops.Length, roofs.Count, "a roof on every shop");
             Assert.AreNotEqual(roofs[0].tint, roofs[1].tint, "each house its own colour");

@@ -7,7 +7,8 @@ namespace HappyHerd
     {
         float fieldSize, hayRadius;
         Transform hayRoot;
-        SpriteRenderer hayBack, hayFront, walls, floor;
+        SpriteRenderer hayBack, hayFront, walls, floor, floorSnow, wallSnow;
+        float floorShade = 1f;
         HayWind hayWind;
         readonly System.Collections.Generic.List<GameObject> mudViews = new System.Collections.Generic.List<GameObject>();
         readonly System.Collections.Generic.Dictionary<int, Sprite> wallSprites = new System.Collections.Generic.Dictionary<int, Sprite>();
@@ -51,6 +52,9 @@ namespace HappyHerd
             floor = HappyHerdGame.Make("Floor", null, -2, transform).GetComponent<SpriteRenderer>();
             floor.transform.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
             walls = HappyHerdGame.Make("Walls", null, -1, transform).GetComponent<SpriteRenderer>();
+            floorSnow = HappyHerdGame.Make("Floor in the Snow", null, -2, transform).GetComponent<SpriteRenderer>();
+            wallSnow = HappyHerdGame.Make("Snow on the Walls", null, 0, transform).GetComponent<SpriteRenderer>();
+            floorSnow.transform.position = wallSnow.transform.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
             walls.transform.position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
 
             hayRoot = new GameObject("Hay").transform;
@@ -102,16 +106,22 @@ namespace HappyHerd
             // Hedges cover her when she hides in one, like the hay: drawn ones one by one, each turned a little.
             float ppu = HappyHerdGame.PixelsPerUnit;
             var hide = PlaceArt.HidePicture(sim.Place, sim.Map.cell, ppu);
+            var hideSnow = PlaceArt.HidePicture(sim.Place, sim.Map.cell, ppu, snow: true);
             var spots = new System.Collections.Generic.List<Vector2Int>(sim.Map.SquaresOf(MapGrid.Hide));
             if (hide != null && spots.Count > 0)
             {
-                HappyHerdGame.Make("Hiding Shadows", PlaceArt.HideShadows(sim.Map, fieldSize, ppu), 2, set.transform).position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
+                HappyHerdGame.Make("Hiding Shadows", PlaceArt.HideShadows(sim.Map, fieldSize, ppu, sim.Place.look == PlaceLook.Town), 2, set.transform).position = HappyHerdGame.ToWorld(Vector2.zero, fieldSize);
                 foreach (var s in spots)
                 {
                     var view = HappyHerdGame.Make(sim.Place.look == PlaceLook.Forest ? "Fern" : "Hedge", hide, 32, set.transform);
                     view.position = HappyHerdGame.ToWorld(new Vector2((s.x + 0.5f) * sim.Map.cell, (s.y + 0.5f) * sim.Map.cell), fieldSize);
-                    view.localRotation = Quaternion.Euler(0, 0, ((s.x * 7 + s.y * 13) % 5 - 2) * 9f);
-                    view.GetComponent<SpriteRenderer>().flipX = (s.x + s.y) % 2 == 0;
+                    if (sim.Place.look != PlaceLook.Town) view.localRotation = Quaternion.Euler(0, 0, ((s.x * 7 + s.y * 13) % 5 - 2) * 9f);
+                    bool flip = (s.x + s.y) % 2 == 0;
+                    view.GetComponent<SpriteRenderer>().flipX = flip;
+                    if (hideSnow == null) continue;
+                    var cap = HappyHerdGame.Make("Snow", hideSnow, 33, view).GetComponent<SpriteRenderer>();
+                    cap.flipX = flip;
+                    snowy.Add(cap);
                 }
             }
             else
@@ -138,6 +148,10 @@ namespace HappyHerd
         /// <summary>How snowy it is, 0 to 1 (<see cref="SeasonView.Snow"/>).</summary>
         public void SetSnow(float snow)
         {
+            floorSnow.enabled = wallSnow.enabled = snow > 0f;
+            float white = Mathf.Min(1f, floorShade + 0.1f);
+            floorSnow.color = new Color(white, white, white, snow);
+            wallSnow.color = new Color(1f, 1f, 1f, snow);
             foreach (var cover in snowy)
             {
                 cover.enabled = snow > 0f;
@@ -224,7 +238,12 @@ namespace HappyHerd
                     wallSprites[shownPlace] = sprite = PlaceArt.Walls(sim.Map, sim.Place, fieldSize, ppu, paintFloor: drawn == null);
                 floor.sprite = drawn;
                 // An open field's drawn grass lies under the winter snow; an indoor or walled place's floor over it.
-                floor.sortingOrder = sim.Place.look == PlaceLook.Field ? -4 : -2;
+                // A place with a winter floor of its own shows it between the two.
+                bool field = sim.Place.look == PlaceLook.Field;
+                floorSnow.sprite = field ? null : PlaceArt.Snowy(sim.Place, "floor-winter", fieldSize, ppu);
+                wallSnow.sprite = field ? null : PlaceArt.Snowy(sim.Place, "wall-winter", fieldSize, ppu);
+                floorShade = sim.Place.floorShade;
+                floor.sortingOrder = field ? -4 : floorSnow.sprite != null ? -3 : -2;
                 floor.color = new Color(sim.Place.floorShade, sim.Place.floorShade, sim.Place.floorShade);
                 walls.sprite = sprite;
                 foreach (var mud in mudViews) mud.SetActive(sim.Place.mud);

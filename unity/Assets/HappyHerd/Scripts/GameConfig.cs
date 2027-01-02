@@ -106,7 +106,7 @@ namespace HappyHerd
                 patrolRoute = new[] { new Vector2(84f, 144f), new Vector2(396f, 144f), new Vector2(396f, 288f), new Vector2(84f, 288f) },
             },
             new PlaceSettings("Farm", 0f) { map = FarmMap, barnDoor = new Vector2(98f, 113f), getaway = true, gatePigs = 4, roadOut = new Vector2(352f, 398f), ageTo = 5f, floorShade = 0.94f, winterRocks = FarmRocks() },
-            new PlaceSettings("Town", 8f) { map = TownMap, gatePigs = 4, roadOut = new Vector2(404f, 396f), look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, shops = TownShops(), floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
+            new PlaceSettings("Town", 8f) { map = TownMap, gatePigs = 4, roadOut = new Vector2(418f, 408f), look = PlaceLook.Town, hay = false, mud = false, maxButchers = 2, shops = TownShops(), hungerPace = 0.65f, floorShade = 0.86f, sowTint = new Color(0.98f, 0.96f, 0.94f) },
             new PlaceSettings("Forest", 14f)
             {
                 map = ForestMap, gatePigs = 3, roadOut = new Vector2(306f, 86f), look = PlaceLook.Forest, farmers = false, butchers = false, hay = false, mud = false,
@@ -121,12 +121,12 @@ namespace HappyHerd
         /// </summary>
         static ShopSettings[] TownShops() => new[]
         {
-            new ShopSettings("Family Butcher", "family", 3, 3, 7f, speed: 0.85f, patience: 22f),
-            new ShopSettings("Green Shop", "green", 8, 3, 13f, plant: true),
-            new ShopSettings("Prime Cuts", "prime", 13, 3, 9f, speed: 1.15f, patience: 11f),
-            new ShopSettings("Meat Mart", "mart", 3, 10, 5f, patience: 15f),
-            new ShopSettings("Pig Grill", "grill", 8, 10, 8f, patience: 15f),
-            new ShopSettings("Sausages", "sausage", 13, 10, 10.5f, speed: 0.95f, patience: 18f),
+            new ShopSettings("Family Butcher", "family", 2, 2, 7f, speed: 0.85f, patience: 22f),
+            new ShopSettings("Green Shop", "green", 8, 2, 13f, plant: true),
+            new ShopSettings("Prime Cuts", "prime", 14, 2, 9f, speed: 1.15f, patience: 11f),
+            new ShopSettings("Meat Mart", "mart", 2, 10, 5f, patience: 15f) { greenAfter = 4, greenName = "Green Mart" },
+            new ShopSettings("Pig Grill", "grill", 8, 10, 8f, patience: 15f) { greenAfter = 2, greenName = "Veggie Grill" },
+            new ShopSettings("Sausages", "sausage", 14, 10, 10.5f, speed: 0.95f, patience: 18f),
         };
 
         /// <summary>The snowy rocks drawn in farm-floor-winter.</summary>
@@ -172,28 +172,28 @@ namespace HappyHerd
 
         /// <summary>
         /// The Town: two rows of three shops (<see cref="TownShops"/>), each with a wide street in front of it, a lane
-        /// behind the upper row, alleys between, and hedges (H) to hide in that never run out.
+        /// behind each row, alleys between, and hedges (H) to hide in that never run out.
         /// </summary>
         public const string TownMap =
             "####################\n" +
-            "####################\n" +
-            "##................##\n" +
-            "##.####.####.####.##\n" +
-            "##.####.####.####.##\n" +
-            "##.####.####.####.##\n" +
-            "##................##\n" +
-            "##................##\n" +
-            "##..H...........H.##\n" +
-            "##.....H....H.....##\n" +
-            "##.####.####.####.##\n" +
-            "##.####.####.####.##\n" +
-            "##.####.####.####.##\n" +
-            "##................##\n" +
-            "##................##\n" +
-            "##..H....H.....H..##\n" +
-            "##......H.....H...##\n" +
-            "##H...............##\n" +
-            "####################\n" +
+            "#..................#\n" +
+            "#.####..####..####.#\n" +
+            "#.####..####..####.#\n" +
+            "#.####..####..####.#\n" +
+            "#..................#\n" +
+            "#..................#\n" +
+            "#...H..........H...#\n" +
+            "#.....H......H.....#\n" +
+            "#..................#\n" +
+            "#.####..####..####.#\n" +
+            "#.####..####..####.#\n" +
+            "#.####..####..####.#\n" +
+            "#..................#\n" +
+            "#..................#\n" +
+            "#...H.........H....#\n" +
+            "#........H.........#\n" +
+            "#.H....H.....H.....#\n" +
+            "#..................#\n" +
             "####################";
 
         /// <summary>
@@ -363,7 +363,7 @@ namespace HappyHerd
         [Tooltip("Most people in one queue.")]
         public int shopQueue = 3;
         [Tooltip("Seconds a customer stands at the counter.")]
-        public float shopServeSeconds = 1.2f;
+        public float shopServeSeconds = 2f;
         [Tooltip("How fast people walk, in pixels a second.")]
         public float shopperSpeed = 46f;
         [Tooltip("Seconds between the sign turning to SOLD OUT and the butcher stepping out.")]
@@ -396,6 +396,16 @@ namespace HappyHerd
         public float greenFoodHunger = 4f;
         [Tooltip("Seconds she can stay inside.")]
         public float greenRoomSeconds = 12f;
+
+        [Header("The Town: changing minds")]
+        [Tooltip("How close to people in a butcher's queue her Oink changes their mind.")]
+        public float mindReach = 96f;
+        [Tooltip("Seconds they look at her before they walk over to the green shop.")]
+        public float mindListenSeconds = 0.9f;
+        [Tooltip("How much happier each one makes her.")]
+        public float mindHappy = 8f;
+        [Tooltip("After every so many of them the green shop's owner looks out for her at once.")]
+        public int mindsForDoor = 3;
 
         [Header("The Town: posters (off for now: the counters do their job)")]
         [Tooltip("How far a butcher sees her down a street (no wall between) to put the posters up.")]

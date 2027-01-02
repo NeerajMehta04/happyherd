@@ -21,6 +21,15 @@ namespace HappyHerd
         public float speed = 1f;
         [Tooltip("Seconds its butcher looks for her before giving up.")]
         public float patience = 16f;
+        [Tooltip("With this many of the Town's pigs free, over all lives, its butcher sells plants for good; 0: never. Its picture is then town-shop-(key)-green.")]
+        public int greenAfter;
+        [Tooltip("Its name from then on.")]
+        public string greenName = "";
+        /// <summary>It was a butcher's shop: the same man serves, in a green apron.</summary>
+        [NonSerialized] public bool turned;
+
+        /// <summary>The green shop it becomes.</summary>
+        public ShopSettings Green() => new ShopSettings(greenName, key + "-green", square.x, square.y, Mathf.Max(customerEvery, 11f), plant: true) { turned = true };
 
         public ShopSettings() { }
 
@@ -90,7 +99,10 @@ namespace HappyHerd
         /// <summary>Which of the drawn people of their group this is. No two in a row at one shop are alike.</summary>
         public int look;
         /// <summary>They buy at the green shop: bright and friendly, where the butchers' customers look past her.</summary>
-        public bool Kind => shop.settings.plant;
+        public bool Kind;
+        /// <summary>She has changed their mind: still looking at her for so many seconds, then on their way to the green shop.</summary>
+        public bool wonOver, onTheWay;
+        public float listens;
         /// <summary>Their place in the queue, 0 at the counter; -1 once they are on their way home.</summary>
         public int place;
         /// <summary>The end of the street they leave by.</summary>
@@ -129,7 +141,7 @@ namespace HappyHerd
         bool shopsReady;
         float sinceStepOut;
 
-        public event Action<Shop> SoldOut, ButcherSteppedOut, Delivered, DoorOpenedForHer, RoomEntered;
+        public event Action<Shop> RunningOut, SoldOut, ButcherSteppedOut, Delivered, DoorOpenedForHer, RoomEntered;
         public event Action RoomLeft;
         public event Action<Townsperson> Smiled;
         public event Action<Vector2> AteInRoom;
@@ -139,6 +151,7 @@ namespace HappyHerd
             shops.Clear();
             townspeople.Clear();
             Room = null;
+            MindsChanged = 0;
             shopsReady = false;
         }
 
@@ -148,8 +161,9 @@ namespace HappyHerd
             sinceStepOut = config.shopGapSeconds;
             float c = Map.cell;
             int n = 0, look = (int)(Next() * 1000f);
-            foreach (var settings in Place.shops)
+            foreach (var saved in Place.shops)
             {
+                var settings = IsGreenNow(saved) ? saved.Green() : saved;
                 var shop = new Shop
                 {
                     settings = settings, corner = new Vector2(settings.square.x * c, settings.square.y * c), width = Shop.Wide * c,
@@ -176,6 +190,8 @@ namespace HappyHerd
             if (!HasShops) return;
             if (!shopsReady) SetUpShops();
             sinceStepOut += dt;
+            TurnGreen();
+            if (BlastCooldown <= 0f && Listener != null) Tip("minds", "Oink beside people in a queue: they may change their mind.", 3.5f);
             foreach (var shop in shops)
             {
                 if (shop.settings.plant) UpdateGreenShop(shop, dt);
@@ -206,13 +222,13 @@ namespace HappyHerd
         {
             bool left = Next() < 0.5f;
             shop.lastLook++;
-            float y = shop.front + 36f, edge = Map.cell * 2.5f;
+            float y = shop.front + 36f, edge = Map.cell * 1.7f;
             var here = new Vector2(edge, y);
             var there = new Vector2(config.fieldSize - edge, y);
             var person = new Townsperson
             {
                 shop = shop, position = left ? here : there, home = Next() < 0.5f ? here : there,
-                place = InQueue(shop), look = shop.lastLook,
+                place = InQueue(shop), look = shop.lastLook, Kind = shop.settings.plant,
             };
             townspeople.Add(person);
             return person;
@@ -225,6 +241,7 @@ namespace HappyHerd
         void Shopping(Townsperson person, float dt)
         {
             person.age += dt;
+            if (person.onTheWay) { WalkOver(person, dt); return; }
             var target = person.place >= 0 ? Spot(person) : person.home;
             var left = target - person.position;
             person.walking = left.magnitude > 1.5f;
@@ -249,6 +266,7 @@ namespace HappyHerd
             GoHome(person, true);
             if (shop.settings.plant) return;   // there is always more
             shop.parcels = Mathf.Max(0, shop.parcels - 1);
+            if (shop.parcels == 1) RunningOut?.Invoke(shop);
             if (shop.parcels > 0) return;
             shop.state = ShopState.SoldOut;
             shop.stepOutIn = config.shopStepOutSeconds;
@@ -340,14 +358,13 @@ namespace HappyHerd
             shop.lookIn = config.greenLookSeconds;
             DoorOpenedForHer?.Invoke(shop);
             Shout("Come in!", PopKind.Good);
-            Tip("green", "The green shop's door is open for her. She is safe inside!", 3.5f);
         }
 
         /// <summary>She slips in. The street waits; those who were after her lose her.</summary>
         void EnterRoom(Shop shop)
         {
             shop.doorLeft = 0f;
-            shop.doorRest = config.greenRestSeconds;
+            foreach (var other in shops) other.doorRest = config.greenRestSeconds;   // one rest for all of them, so more green shops don't make it too easy
             Room = new GreenRoom(config, shop, Next);
             foreach (var butcher in butchers) if (butcher.shop != null) butcher.state = HunterState.Done;
             PlayerPosition = Room.Sow;

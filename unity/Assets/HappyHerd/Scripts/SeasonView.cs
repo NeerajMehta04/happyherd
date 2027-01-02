@@ -14,16 +14,16 @@ namespace HappyHerd
             public bool active;
         }
 
-        static readonly int[] Counts = { 14, 12, 24, 44 };
+        static readonly int[] Counts = { 14, 12, 24, 76 };
         static readonly string[][] Palettes =
         {
             new[] { "#F9A8D4", "#FBCFE8", "#FFFFFF" },
             new[] { "#FFE08A", "#FFF1B8" },
             new[] { "#E8772E", "#C2410C", "#E5A01F", "#B9472A" },
-            new[] { "#FFFFFF", "#CFE3F5", "#A9CBEA" },
+            new[] { "#FFFFFF", "#FFFFFF", "#EFF6FF" },
         };
 
-        readonly Bit[] bits = new Bit[44];
+        readonly Bit[] bits = new Bit[76];
         Sprite leaf, dot;
         SpriteRenderer snowField;
         float snow;
@@ -64,6 +64,7 @@ namespace HappyHerd
             bool indoor = sim.Place.indoor;
             // The meadow fades into a snowy landscape for winter, and back.
             snow = Mathf.MoveTowards(snow, season == (int)Season.Winter ? 1f : 0f, dt * 0.7f);
+            snowField.enabled = sim.Place.look == PlaceLook.Field;   // other places have a floor of their own
             snowField.color = new Color(1f, 1f, 1f, snow);
 
             for (int i = 0; i < bits.Length; i++)
@@ -111,11 +112,11 @@ namespace HappyHerd
             var palette = Palettes[season];
             var colour = Painter.Hex(palette[(int)(Next() * palette.Length) % palette.Length]);
             bit.renderer.color = colour;
-            bit.size = season == (int)Season.Winter ? 0.8f + Next() * 0.8f : 0.8f + Next() * 0.6f;
+            bit.size = season == (int)Season.Winter ? 0.32f + Next() * 0.42f : 0.8f + Next() * 0.6f;
             bit.body.localScale = Vector3.one * bit.size;
             bool rising = season == (int)Season.Summer;
             bit.position = new Vector2(Next() * fieldSize, wrapped ? (rising ? fieldSize : 0f) : Next() * fieldSize);
-            bit.speed = season == (int)Season.Winter ? 16f + Next() * 16f : season == (int)Season.Autumn ? 18f + Next() * 14f : rising ? 5f + Next() * 6f : 12f + Next() * 8f;
+            bit.speed = season == (int)Season.Winter ? 20f + bit.size * 26f : season == (int)Season.Autumn ? 18f + Next() * 14f : rising ? 5f + Next() * 6f : 12f + Next() * 8f;
             bit.sway = 1f + Next() * 1.8f;
             bit.phase = Next() * 6f;
             bit.spin = leafy ? 60f + Next() * 120f : 0f;

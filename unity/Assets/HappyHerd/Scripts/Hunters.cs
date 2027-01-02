@@ -461,6 +461,7 @@ namespace HappyHerd
             QuestBlast();
             bool answered = asked && !Waiting;   // a visitor was waiting for it
 
+            int minds = ChangeMinds();
             int scaredButchers = 0, scaredFarmers = 0;
             foreach (var butcher in butchers)
                 if (Scare(butcher)) scaredButchers++;
@@ -471,6 +472,7 @@ namespace HappyHerd
             int scared = scaredButchers + scaredFarmers;
             if (trackers > 0) Shout("He ran away!", PopKind.Good);
             else if (scared > 0) Shout(scared > 1 ? $"{scared} ran away!" : scaredFarmers > 0 ? "The farmer ran away!" : "The butcher ran away!", PopKind.Good);
+            else if (minds > 0) Shout(minds > 1 ? $"{minds} minds changed!" : "Mind changed!", PopKind.Good);
             else if (answered || breaksCrate || DoorInReach) { }   // it did something else
             else if (startled > 0)
             {

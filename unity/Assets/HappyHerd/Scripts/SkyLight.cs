@@ -226,6 +226,9 @@ namespace HappyHerd
             foreach (var butcher in sim.Butchers) lights.Add((butcher.position, 58f, 0.8f, warm));
             if (sim.Visitor != null) lights.Add((sim.Visitor.position, 70f, 0.9f, warm));
             foreach (var (_, at) in lamps) lights.Add((at + new Vector2(0f, 22f), 84f, 1f, warm));
+            // The shops' signs are lit, so their names can be read all night.
+            foreach (var shop in sim.Shops)
+                for (int i = -1; i <= 1; i++) lights.Add((new Vector2(shop.corner.x + shop.width / 2f + i * 27f, shop.front - 62f), 32f, 0.95f, warm));
             if (sim.RoadOpen && sim.Place.roadOut != Vector2.zero) lights.Add((sim.Place.roadOut, 80f, 0.9f, warm));
             foreach (var fly in flies) if (fly.picture.enabled) lights.Add((fly.at, 22f, 0.4f * fly.picture.color.a, warm));
 

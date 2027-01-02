@@ -487,6 +487,7 @@ namespace HappyHerd
                 screens.ShowHopIn(sim.RoadLeadsTo, sim.Place.getaway, sim.RoadOut.y > config.fieldSize / 2f, sim.StillWaitingHere,
                     () => { sim.Leave(); Play(); }, () => { sim.Stay(); Play(); });
             };
+            sim.RunningOut += shop => voice.Bell(bright: false, soft: true);
             sim.SoldOut += shop => voice.Bell(bright: false);
             sim.ButcherSteppedOut += shop => effects.Burst(shop.Door, Painter.Hex("#E8D8B0"), 6, Shape.Puff);
             sim.Delivered += shop => effects.Burst(shop.Counter - new Vector2(0f, 24f), Painter.Hex("#E8D8B0"), 6, Shape.Puff);
@@ -495,11 +496,20 @@ namespace HappyHerd
                 voice.Bell(bright: true);
                 effects.Burst(shop.Door, Painter.Hex("#FFD166"), 12, Shape.Sparkle);
             };
+            sim.MindChanged += person => effects.Burst(person.position - new Vector2(0f, 26f), Painter.Hex("#F472B6"), 7, Shape.Heart);
+            sim.TurnedGreen += (shop, was) =>
+            {
+                voice.Bell(bright: true);
+                hud.ShowPlace($"The {shop.settings.name}, its butcher sells plants now!");
+                var front = new Vector2(shop.corner.x + shop.width / 2f, shop.front - 34f);
+                effects.Burst(front, Painter.Hex("#7ACB3C"), 22, Shape.Sparkle);
+                effects.Burst(front, Painter.Hex("#F472B6"), 8, Shape.Heart);
+            };
             sim.Smiled += person => effects.Burst(person.position - new Vector2(0f, 24f), Painter.Hex("#F472B6"), 3, Shape.Heart);
             sim.RoomEntered += shop =>
             {
                 lastPosition = sim.PlayerPosition;   // she was moved: no waddle across the field
-                hud.ShowPlace("The Green Shop, eat all she can!");
+                hud.ShowPlace($"The {shop.settings.name}, eat all she can!");
                 voice.Play(Call.Joy);
                 pleased = 2f;
             };
@@ -682,6 +692,7 @@ namespace HappyHerd
             friendViews.Sync(sim, paused ? 0f : dt, config.friendMeetRadius);
             seasonView.Sync(sim, paused ? 0f : dt);
             terrainViews.SetSnow(seasonView.Snow);
+            shopViews.Snow = seasonView.Snow;
             voice.Tick(sim, paused ? 0f : dt);
             questViews.Sync(sim);
             questGameViews.Sync(sim);
@@ -912,6 +923,8 @@ namespace HappyHerd
                 float bob = Mathf.Sin(Time.time * 2.2f + pair.Key.bobPhase) * 2f;
                 pair.Value.root.SetActive(sim.Phase != Phase.GameOver);
                 pair.Value.body.position = ToWorld(pair.Key.position + new Vector2(0, bob), config.fieldSize);
+                // When she is very hungry the food calls her: it swells and ebbs.
+                pair.Value.body.localScale = Vector3.one * (sim.VeryHungry ? 1.14f + 0.14f * Mathf.Sin(Time.time * 7f) : 1f);
             }
         }
 
@@ -1092,6 +1105,7 @@ namespace HappyHerd
                 : food.type == FoodType.Berry ? berry : food.type == FoodType.Mushroom ? mushroom : food.type == FoodType.Corn ? corn
                 : carrot, 2, root.transform);
             body.position = ToWorld(food.position, config.fieldSize);
+            if (sim.Shops.Count > 0) body.GetComponent<SpriteRenderer>().sortingOrder = 8;   // before the people in the street, so no one hides it
             if (food.type == FoodType.Golden && goldenGlow != null) Make("Glow", goldenGlow, 1, body);
             foodViews[food] = (body, root);
         }
