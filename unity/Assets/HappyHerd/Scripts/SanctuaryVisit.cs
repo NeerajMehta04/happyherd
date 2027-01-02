@@ -88,6 +88,9 @@ namespace HappyHerd
             foreach (var quest in questBook.quests)
                 if (progress.freedPigs.Exists(p => p.name == quest.pigName)) freed.Add((quest.pigName, quest.size));
             sanctuary = new Sanctuary(book, freed, first ? null : new List<string>(progress.welcomed), questBook.quests.Count);
+            foreach (int row in progress.foods) sanctuary.Learned.Add(row);
+            foreach (int row in progress.feet) sanctuary.LearnedFeet.Add(row);
+            FootView.CoatOf = pig => questBook.quests.Find(q => q.pigName == pig)?.coat ?? Color.white;
             progress.welcomed = freed.ConvertAll(f => f.Item1);
             progress.reachedSanctuary = true;
             ProgressStore.Save(progress);
@@ -97,9 +100,20 @@ namespace HappyHerd
             {
                 sanctuaryView.SetFar(!sanctuaryView.Far);
                 if (sanctuaryHud.Basket) sanctuaryHud.SetBasket(false);
+                sanctuary.LayDown();
                 if (sanctuaryView.Far) sanctuaryHud.Say("The whole Sanctuary! Tap a place to go there.");
             };
             sanctuaryHud.menu = OpenSanctuaryMenu;
+            sanctuaryHud.chosen = role => { if (resting || screens.Open) return; sanctuaryView.Follow(); sanctuary.Be(role); };
+            sanctuaryHud.offered = food => { if (!resting) sanctuary.Offers(food); };
+            sanctuaryHud.taken = tool => { if (!resting) sanctuary.Take(tool); };
+            sanctuaryHud.later = () => { sanctuary.LayDown(); sanctuaryHud.Say(sanctuary.Role == Role.Vet ? "No hurry. She waits for you here." : "No hurry, dear. She can have it later."); };
+            sanctuaryHud.foodPage = () =>
+            {
+                if (screens.Open) return;
+                resting = true;
+                ShowFoodPage(BackToSanctuary);
+            };
             sanctuaryHud.tapped = at =>
             {
                 if (!sanctuaryView.Far) { sanctuaryView.Follow(); sanctuary.WalkTo(sanctuaryView.ToLand(at)); return; }
@@ -132,6 +146,41 @@ namespace HappyHerd
                 effects.Burst(Here(friend.at - new Vector2(0f, 50f)), Painter.Hex("#FFD166"), 14, Shape.Sparkle);
             };
             sanctuary.Did += OnDeed;
+            sanctuary.Offered += (food, taken) =>
+            {
+                sanctuaryHud.Answer(food, taken);
+                if (taken == Taken.In) effects.Burst(Here(sanctuary.Meal.bowl - new Vector2(0f, 20f)), Painter.Hex("#FFD166"), 5, Shape.Sparkle);
+            };
+            sanctuary.LearnedRow += row =>
+            {
+                if (progress.foods.Contains(row)) return;
+                progress.foods.Add(row);
+                ProgressStore.Save(progress);
+            };
+            sanctuary.Took += (tool, right) => sanctuaryHud.Answer(tool, right);
+            sanctuary.Worked += word =>
+            {
+                sanctuaryHud.Show(word, PopKind.Good, sanctuary.Foot.patient.at - new Vector2(0f, 96f));
+                effects.Burst(Here(sanctuary.Foot.patient.at - new Vector2(0f, 60f)), Painter.Hex("#FFD166"), word == "Good!" ? 10 : 4, Shape.Sparkle);
+                if (word == "Plop!") voice.Play(Call.Joy);
+            };
+            sanctuary.LearnedFoot += row =>
+            {
+                if (progress.feet.Contains(row)) return;
+                progress.feet.Add(row);
+                ProgressStore.Save(progress);
+            };
+            sanctuary.Healed += friend =>
+            {
+                voice.Play(Call.Reunion);
+                effects.Burst(Here(friend.at - new Vector2(0f, 80f)), Painter.Hex("#F472B6"), 12, Shape.Heart);
+                effects.Burst(Here(friend.at - new Vector2(0f, 60f)), Painter.Hex("#FFD166"), 14, Shape.Sparkle);
+            };
+            sanctuary.Fed += friend =>
+            {
+                voice.Play(Call.Reunion);
+                effects.Burst(Here(friend.at - new Vector2(0f, 80f)), Painter.Hex("#F472B6"), 8, Shape.Heart);
+            };
             sanctuary.Found += (at, picture) =>
             {
                 sanctuaryView.Show(at, picture);
@@ -179,6 +228,11 @@ namespace HappyHerd
                 case Deed.Push: voice.Play(Call.Calm); effects.Burst(Here(her), Painter.Hex("#8A5A36"), 12); break;
                 case Deed.Munch: effects.Burst(Here(her - new Vector2(0f, 150f)), Painter.Hex("#6FAF3D"), 12); break;
                 case Deed.LookUp: voice.Play(Call.Joy); effects.Burst(Here(new Vector2(1400f, 1050f)), Painter.Hex("#FFD166"), 16, Shape.Sparkle); break;
+                case Deed.Call: voice.Play(Call.Reunion); effects.Wave(Here(sanctuary.You - new Vector2(0f, 70f))); break;
+                case Deed.Serve: voice.Play(Call.Eat); break;
+                case Deed.Rub: voice.Play(Call.Calm); effects.Burst(Here(sanctuary.Near.at - new Vector2(0f, 70f)), Painter.Hex("#F472B6"), 6, Shape.Heart); break;
+                case Deed.Treat: voice.Play(Call.Calm); break;
+                case Deed.Listen: voice.Play(Call.Calm); effects.Burst(Here(sanctuary.Near.at - new Vector2(0f, 70f)), Painter.Hex("#F472B6"), 4, Shape.Heart); break;
                 case Deed.Rest: voice.Play(Call.Calm); break;
             }
         }
@@ -189,6 +243,8 @@ namespace HappyHerd
             sanctuaryView.Follow();
             sanctuary.Act();
         }
+
+        void ShowFoodPage(System.Action leave) => screens.ShowCareBook(FoodGuide.Load(), progress.foods, progress.feet, sanctuary != null && sanctuary.Role == Role.Vet, leave);
 
         /// <summary>Back to the life that waits, or on to choose where the next one begins.</summary>
         void GoOnFromSanctuary()
@@ -208,7 +264,7 @@ namespace HappyHerd
         {
             if (screens.Open) return;
             resting = true;
-            screens.ShowSanctuaryMenu(LifeWaits ? "Back to her life" : "Live again", BackToSanctuary, GoOnFromSanctuary, SanctuaryToTitle);
+            screens.ShowSanctuaryMenu(LifeWaits ? "Back to her life" : "Live again", BackToSanctuary, GoOnFromSanctuary, SanctuaryToTitle, ShowFoodPage);
         }
 
         void SanctuaryToTitle()
@@ -249,6 +305,7 @@ namespace HappyHerd
                     if (keys.escapeKey.wasPressedThisFrame || keys.pKey.wasPressedThisFrame) { OpenSanctuaryMenu(); return; }
                     if (keys.spaceKey.wasPressedThisFrame) Press();
                     if (!InSanctuary) return;
+                    if (keys.rKey.wasPressedThisFrame) sanctuaryHud.chosen((Role)(((int)sanctuary.Role + 1) % 3));
                     if (keys.mKey.wasPressedThisFrame) sanctuaryHud.far();
                     if (keys.bKey.wasPressedThisFrame) sanctuaryHud.SetBasket(!sanctuaryHud.Basket);
                 }

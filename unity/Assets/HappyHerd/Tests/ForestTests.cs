@@ -145,6 +145,24 @@ namespace HappyHerd.Tests
         }
 
         [Test]
+        public void OnTheFarmTheNightFollowsTheSunsetWithoutDaylightBetween()
+        {
+            config.places = GameConfig.DefaultPlaces();
+            var farm = new HerdSim(config) { HuntersEnabled = false };
+            bool gold = false;
+            float darkest = 0f;
+            while (farm.Day == 1)
+            {
+                if (farm.LowSun > 0.5f) gold = true;
+                if (gold) Assert.Greater(Mathf.Max(farm.LowSun, farm.NightShade / config.nightDarkness), 0.45f, $"at {farm.DayTime} seconds");
+                darkest = Mathf.Max(darkest, farm.NightShade);
+                farm.Step(0.05f, Vector2.zero);
+            }
+            Assert.IsTrue(gold);
+            Assert.AreEqual(config.nightDarkness, darkest, 0.01f);
+        }
+
+        [Test]
         public void EveryStandLooksSidewaysSoTheRifleFitsThePicture()
         {
             foreach (var stand in Stands())

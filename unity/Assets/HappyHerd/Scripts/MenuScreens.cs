@@ -113,18 +113,19 @@ namespace HappyHerd
 
         /// <summary>The Sanctuary's pause menu, over the still land.</summary>
         /// <param name="onLabel">What going on means: back to the life that waits, or a new one.</param>
-        public void ShowSanctuaryMenu(string onLabel, Action resume, Action goOn, Action toTitle)
+        public void ShowSanctuaryMenu(string onLabel, Action resume, Action goOn, Action toTitle, Action<Action> foodPage = null)
         {
             overGame = bare = centred = true;
-            void Again() => ShowSanctuaryMenu(onLabel, resume, goOn, toTitle);
+            void Again() => ShowSanctuaryMenu(onLabel, resume, goOn, toTitle, foodPage);
             Show(Screen_.Menu, page =>
             {
                 UiKit.Word(page, 0, 60, page.sizeDelta.x, 54, "Resting", 46, Look.Cream);
                 UiKit.Button(page, 130, 126, 240, 50, "Stay here", UiKit.Go, UiKit.OnAccent, resume, 21);
                 MenuButton(page, 130, 186, 240, onLabel, goOn);
                 MenuButton(page, 130, 238, 240, "The Herd", () => ShowJournal(menu.progress(), menu.quests(), Again));
-                MenuButton(page, 130, 290, 240, "Settings", () => ShowSettings(Again));
-                MenuButton(page, 130, 342, 240, "Back to Title", toTitle);
+                MenuButton(page, 130, 290, 240, "Care book", () => foodPage?.Invoke(Again));
+                MenuButton(page, 130, 342, 240, "Settings", () => ShowSettings(Again));
+                MenuButton(page, 130, 394, 240, "Back to Title", toTitle);
             }, resume);
         }
 

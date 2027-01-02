@@ -34,6 +34,10 @@ namespace HappyHerd
         public bool reachedSanctuary;
         /// <summary>The friends who were home the last time someone was at the Sanctuary; the others arrive at the next visit.</summary>
         public List<string> welcomed = new List<string>();
+        /// <summary>The rows of the page "What pigs eat" that have been found out at dinner time.</summary>
+        public List<int> foods = new List<int>();
+        /// <summary>The rows of the page "Healthy feet" that have been found out as the vet.</summary>
+        public List<int> feet = new List<int>();
         /// <summary>The tips already shown, one entry each time, so each is shown only the first few times.</summary>
         public List<string> tips = new List<string>();
         /// <summary>A sow has been inside the Shed. Until then nothing speaks of captivity.</summary>

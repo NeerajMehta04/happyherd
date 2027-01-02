@@ -18,6 +18,10 @@ MonoBehaviour:
   sowHeight: 114
   friendHeight: 104
   across: 690
+  carerStart: {x: 1625, y: 1450}
+  carerSpeed: 190
+  carerHeight: 135
+  hungryAgain: 240
   mostApples: 28
   appleSmell: 640
   oinkReach: 520
@@ -37,13 +41,7 @@ MonoBehaviour:
     height: 430
     width: 0
     flipped: 0
-  - picture: Characters/sanctuary-founder
-    x: 1610
-    y: 905
-    height: 135
-    width: 0
-    flipped: 0
-  - picture: Places/farm-truck
+  - picture: Places/sanctuary-truck
     x: 1050
     y: 1650
     height: 150

@@ -451,6 +451,25 @@ namespace HappyHerd
         [Tooltip("The usual darkness of the night, 0 to 1.")]
         public float nightDarkness = 0.38f;
 
+        [Header("The light over the field: every colour is multiplied by it. White changes nothing; above 1 is brighter.")]
+        [ColorUsage(false, true)] public Color springLight = new Color(1.02f, 1f, 1f);
+        [ColorUsage(false, true)] public Color summerLight = new Color(1.08f, 1.03f, 0.9f);
+        [ColorUsage(false, true)] public Color autumnLight = new Color(1.1f, 0.97f, 0.82f);
+        [ColorUsage(false, true)] public Color winterLight = new Color(0.96f, 1f, 1.07f);
+        [Tooltip("While the sun is low, at dawn and dusk.")]
+        [ColorUsage(false, true)] public Color lowSunLight = new Color(1.2f, 0.9f, 0.66f);
+        [Tooltip("While she nurses in the crate.")]
+        [ColorUsage(false, true)] public Color crateLight = new Color(0.8f, 0.84f, 0.95f);
+        [Tooltip("Deep in the night: under the trees, in the open moonlight, close to her, and by a lamp.")]
+        [ColorUsage(false, true)] public Color nightShadeLight = new Color(0.11f, 0.17f, 0.52f);
+        [ColorUsage(false, true)] public Color moonLight = new Color(0.15f, 0.29f, 1.05f);
+        [ColorUsage(false, true)] public Color moonPool = new Color(0.66f, 0.76f, 1.15f);
+        [ColorUsage(false, true)] public Color lampLight = new Color(1.22f, 0.98f, 0.66f);
+        [Tooltip("How far the light round her reaches at night, in field pixels.")]
+        public float moonPoolRadius = 108f;
+
+        public Color LightOf(Season season) => season == Season.Summer ? summerLight : season == Season.Autumn ? autumnLight : season == Season.Winter ? winterLight : springLight;
+
         [Header("Hunters")]
         public float hunterRadius = 14f;
         public float butcherMinAge = 0.5f;

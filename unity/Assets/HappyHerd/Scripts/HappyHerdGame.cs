@@ -20,7 +20,8 @@ namespace HappyHerd
         HerdSim sim;
         Camera view;
         Transform pig, pigShadow;
-        SpriteRenderer night, glow;
+        SkyLight skyLight;
+        Material pigPlain;
         Sprite pinkPig;
         const float SowHeight = 58f;
         Sprite[] moods;   // by Mood; null when there are no sow pictures
@@ -58,7 +59,6 @@ namespace HappyHerd
         SeasonView seasonView;
         SpriteRenderer pigRenderer;
         float mudTint, hideFade, splashTimer;
-        SpriteRenderer crateTint;
         float tint;
         /// <summary>The dark wash that lifts as she arrives in a new place; seconds since it began (-1: none).</summary>
         SpriteRenderer veil;
@@ -207,13 +207,12 @@ namespace HappyHerd
                 if (progress.freedPigs.Count >= questBook.quests.Count) ShowTrueEnd();
             };
 
-            night = MakeOverlay("Night", 50);
+            skyLight = new GameObject("Sky Light").AddComponent<SkyLight>();
+            skyLight.transform.SetParent(transform, false);
+            skyLight.Init(config);
             seasonView = new GameObject("Seasons").AddComponent<SeasonView>();
             seasonView.transform.SetParent(transform, false);
-            // Under the darkness, the veil and the night, so it tints the scene without lifting their shadows.
-            seasonView.Init(config.fieldSize, MakeOverlay("Season Wash", 44), snowField.GetComponent<SpriteRenderer>());
-            glow = MakeOverlay("Dawn and Dusk", 47);
-            crateTint = MakeOverlay("Crate Tint", 49);
+            seasonView.Init(config.fieldSize, snowField.GetComponent<SpriteRenderer>());
             captureView = new GameObject("Carried Off").AddComponent<CaptureView>();
             captureView.transform.SetParent(transform, false);
             captureView.Init(config.fieldSize);
@@ -306,6 +305,7 @@ namespace HappyHerd
             walking = facingRight = false;
             friendViews.Clear();
             darkView.Snap();
+            skyLight.Snap();
 
             voice.Stop();
             effects.Clear();
@@ -835,11 +835,6 @@ namespace HappyHerd
             var centre = new Vector3(-offset.x, offset.y, 0f) * (layout.scale * unitsPerPixel);
             view.transform.position = centre + new Vector3(0f, 0f, -10f) + effects.Shake;
 
-            // Dusk over the last 28% of each day, as in the web game; longer and darker nights in the Forest,
-            // and the low gold light of dawn and dusk while the hunters are in their stands.
-            night.color = new Color(10 / 255f, 5 / 255f, 42 / 255f, sim.NightShade);
-            glow.color = new Color(1f, 0.6f, 0.22f, 0.17f * sim.HuntingLight);
-
             // Hop and squash while walking; settle when still.
             if (!paused)
             {
@@ -871,9 +866,10 @@ namespace HappyHerd
             }
             pig.position = ToWorld(sim.PlayerPosition - new Vector2(0, bounce * 3f), config.fieldSize);
 
-            // A cold grey wash while the world runs slow.
-            tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? (sim.Place.captive ? 0.1f : 0.22f) : 0f, Time.deltaTime * 0.5f);
-            crateTint.color = new Color(0.45f, 0.5f, 0.65f, tint);
+            // The light of the hour: dusk over the last 28% of each day, as in the web game; longer and darker nights in
+            // the Forest. It is cold and grey while the world runs slow.
+            tint = Mathf.MoveTowards(tint, sim.CrateStage == CrateStage.Nursing ? (sim.Place.captive ? 0.45f : 1f) : 0f, Time.deltaTime * 2f);
+            skyLight.Sync(sim, tint, paused ? 0f : Time.deltaTime);
             if (sim.CaughtLeft > 0f && sim.Captor == null) veil.color = new Color(0.16f, 0.1f, 0.07f, 0.85f * Mathf.SmoothStep(0f, 1f, sim.CaughtShare));   // she slips into the barn
             else if (veilTime >= 0f)
             {
@@ -893,11 +889,14 @@ namespace HappyHerd
             pigShadow.gameObject.SetActive(!inPicture);
 
             // Muddy in the wallow, faded while hidden in the hay.
-            mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, Time.deltaTime * 2.5f);
+            // It dries and falls off slowly; the river washes it off.
+            mudTint = Mathf.MoveTowards(mudTint, sim.InMud ? 1f : 0f, paused ? 0f : Time.deltaTime * (sim.InMud || sim.InWater ? 2.5f : 0.07f));
             hideFade = Mathf.MoveTowards(hideFade, sim.Hidden ? 1f : 0f, Time.deltaTime * 4f);
             // Shaded to the place's light, so she stands in the scene rather than on it.
-            var muddy = Color.Lerp(sim.Place.sowTint, new Color(0.78f, 0.6f, 0.45f), mudTint);
-            pigRenderer.color = new Color(muddy.r, muddy.g, muddy.b, 1f - 0.3f * hideFade);
+            var tinted = sim.Place.sowTint;
+            pigRenderer.color = new Color(tinted.r, tinted.g, tinted.b, 1f - 0.3f * hideFade);
+            pigPlain ??= pigRenderer.sharedMaterial;
+            MudCoat.Show(pigRenderer, pigPlain, mudTint);
             splashTimer -= Time.deltaTime;
             if (sim.InMud && !paused && walking && splashTimer <= 0f)
             {

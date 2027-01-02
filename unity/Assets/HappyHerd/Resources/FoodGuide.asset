@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57f9a4f3a5846894180ae9e88e1e1553, type: 3}
+  m_Name: FoodGuide
+  m_EditorClassIdentifier: HappyHerd::HappyHerd.FoodGuide
+  rows:
+  - title: Pig pellets
+    kind: 0
+    when: Every day
+    text: One measured scoop. Food for farm pigs makes them grow too fast.
+    details: A maintenance or mini pig food with 12 to 14% protein and lots of fiber, measured. Farm feed is made to fatten pigs quickly.
+    liked: 3
+    pictures:
+    - Food/pellets
+  - title: Grass and hay
+    kind: 0
+    when: All day
+    text: Something to chew all day. It keeps her busy and full.
+    details: Grass hay such as timothy, not alfalfa, which has more calories, protein and calcium. Take away hay that is wet or dirty.
+    liked: 2
+    pictures:
+    - Places/farm-hay
+  - title: Vegetables
+    kind: 0
+    when: Every day
+    text: Leafy greens, cucumber and pumpkin. Lots of crunch!
+    details: High in fiber and low in calories. Sweet potatoes and other starchy ones only now and then. Tinned ones often have too much salt.
+    liked: 4
+    pictures:
+    - Food/lettuce
+    - Food/pumpkin
+  - title: Fruit
+    kind: 1
+    when: A little
+    text: So sweet! A small treat, and good for hiding medicine.
+    details: Apple, berries, melon or banana in small pieces, as fruit has a lot of sugar. Handy for medicine and as a thank-you at a hoof trim.
+    liked: 5
+    pictures:
+    - Food/apple
+    - Food/berries
+  - title: Not for pigs
+    kind: 2
+    when: Never
+    text: Bread, chocolate, green potatoes and leftovers.
+    details: Salty, sweet and greasy food makes pigs ill, and leftovers can carry disease. In Norway it is forbidden to feed food scraps to pigs.
+    liked: 0
+    pictures:
+    - Food/bread
+    - Food/chocolate
+  foods:
+  - name: Pellets
+    picture: Food/pellets
+    row: 0
+    said: Pellets made for pigs. One scoop is enough!
+  - name: Hay
+    picture: Places/farm-hay
+    row: 1
+    said: Hay to chew all day. It keeps her busy and full.
+  - name: Lettuce
+    picture: Food/lettuce
+    row: 2
+    said: Crunchy greens! They fill her up with very little sugar.
+  - name: Pumpkin
+    picture: Food/pumpkin
+    row: 2
+    said: Pumpkin! It fills her up, and she loves it.
+  - name: Carrot
+    picture: Food/carrot
+    row: 2
+    said: A carrot is a good crunch. It is a little sweet, so just one.
+  - name: Apple
+    picture: Food/apple
+    row: 3
+    said: One sweet treat. That is just right!
+  - name: Berries
+    picture: Food/berries
+    row: 3
+    said: A few berries for a treat. Pigs love them!
+  - name: Bread
+    picture: Food/bread
+    row: 4
+    said: No bread, dear. It is salty and makes her much too heavy.
+  - name: Green potato
+    picture: Food/green-potato
+    row: 4
+    said: Oh no, not that! Green potatoes can poison a pig.
+  - name: Chocolate
+    picture: Food/chocolate
+    row: 4
+    said: No chocolate! It can make a pig very ill.
+  mostTreats: 1
+  sources: From the Open Sanctuary Project and Mattilsynet. For your own pig, ask a vet.
+  feet:
+  - title: A calm pig
+    kind: 0
+    when: Always
+    text: A belly rub keeps her calm. Nobody has to hold her down.
+    details: 'Many sanctuaries trim during a belly rub: one rubs while the other trims, a little each time. Stop when she has had enough.'
+    liked: 0
+    pictures:
+    - Characters/pig-rolling
+  - title: Clean first
+    kind: 0
+    when: Step 1
+    text: Under the mud you may find a stone, or a crack.
+    details: Look for heat, swelling, cracks and sores where the hoof begins. With a limp, a swelling or a deep crack, call the vet right away.
+    liked: 0
+    pictures:
+    - Icons/vet-brush
+  - title: Only the tip
+    kind: 0
+    when: Step 2
+    text: Hooves grow like nails. Cut a little at a time.
+    details: Inside is living tissue that must not be cut. Learn it from a vet or a farrier first. Hooves left too long make a pig lame.
+    liked: 0
+    pictures:
+    - Icons/vet-trimmer
+  - title: Smooth it
+    kind: 0
+    when: Step 3
+    text: Then she stands well, and no edge can catch.
+    details: A file or rasp shapes the hoof so that her weight is even. How often depends on the pig and on the ground she walks on.
+    liked: 0
+    pictures:
+    - Icons/vet-file
+  - title: Medicine
+    kind: 1
+    when: Vet only
+    text: Hidden in an apple. Every day, until the vet says stop.
+    details: The vet decides which one and how much. Finish the whole course and skip no dose, even when she seems well again.
+    liked: 0
+    pictures:
+    - Food/apple-medicine
+  feetSources: From the Open Sanctuary Project. For your own pig, ask a vet.

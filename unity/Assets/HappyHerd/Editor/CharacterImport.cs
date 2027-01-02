@@ -27,8 +27,9 @@ namespace HappyHerd.EditorTools
             importer.mipmapEnabled = !floorOrWall;
             // The freed friends are repainted from the calm sow, every picture of her gets a light outline made
             // from it, and the walls are cut from the wall piece.
+            // The foot the vet looks after gets her coat, and its mud is wiped off.
             // The crated sows are recoloured to each pig's coat, so they must be readable.
-            importer.isReadable = assetPath.Contains("/Resources/Characters/sow-") || (place && (assetPath.EndsWith("-wall.png") || assetPath.Contains("-crate-sow")));
+            importer.isReadable = assetPath.Contains("/Resources/Characters/sow-") || (place && (assetPath.EndsWith("-wall.png") || assetPath.Contains("-crate-sow") || assetPath.EndsWith("/foot-well.png") || assetPath.EndsWith("/foot-sore.png")));
             Shrink(importer);
         }
 

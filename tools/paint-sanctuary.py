@@ -13,8 +13,15 @@ K=1.2;W,H=2800,2600;w,h=int(W*K),int(H*K);rs=np.random.RandomState(3);rn=random.
 im=lambda n:Image.open(R+n+".png").convert("RGBA")
 def noise(s,amp=1):
     n=rs.rand(int(h/s)+3,int(w/s)+3);n=nd.zoom(n,s,order=3)[:h,:w];return (n-.5)*2*amp
+def norocks(t):
+    # every rock in the Sanctuary is a real one that stands in the way (Sanctuary.Rocks), so none are painted on the ground
+    import cv2
+    a=np.asarray(t);v=a.astype(int);m=nd.binary_opening((v.max(2)-v.min(2)<46)&(v.mean(2)>70),iterations=2);l,c=nd.label(m);m=np.isin(l,[i for i in range(1,c+1) if (l==i).sum()>60])
+    return Image.fromarray(cv2.inpaint(a,nd.binary_dilation(m,iterations=8).astype("uint8"),6,cv2.INPAINT_TELEA))
 def tile(n,u):
-    t=Image.open(R+n+".png").convert("RGB").resize((int(u*K),)*2,Image.LANCZOS);o=Image.new("RGB",(w,h))
+    t=Image.open(R+n+".png").convert("RGB")
+    if n.endswith("forest-floor"):t=norocks(t)
+    t=t.resize((int(u*K),)*2,Image.LANCZOS);o=Image.new("RGB",(w,h))
     for x in range(0,w,t.width):
         for y in range(0,h,t.height):o.paste(t,(x,y))
     return np.asarray(o).astype(np.float32)
@@ -119,14 +126,11 @@ for _ in range(520):
 for _ in range(900):
     x,y=rn.uniform(20,W-20),rn.uniform(20,H-20)
     if free(x,y):tuft(Wd,x,y,rn.choice([(132,122,58,255),(168,150,82,255),(108,104,52,255),(190,168,98,255)]),rn.uniform(.9,1.7))
-for _ in range(70):
-    x,y=rn.uniform(60,W-60),rn.uniform(60,H-60)
-    if free(x,y):rock(Wd,x,y,rn.uniform(10,24))
 # stones and reeds by the water, in both
 for t in (G,Wd):
     rn.seed(11)
-    for a in (.35,.62,2.3,2.55,3.9,5.5,5.75):
-        rr=285+26*math.sin(a*3+1)+17*math.sin(a*5)-4;x,y=640+math.cos(a)*rr,1690+math.sin(a)*rr/1.45;rock(t,x,y,rn.uniform(17,30),1)
+    for a in (.35,.62,2.3,2.55,5.5,5.75):
+        rr=285+26*math.sin(a*3+1)+17*math.sin(a*5)-4;x,y=640+math.cos(a)*rr,1690+math.sin(a)*rr/1.45;rr=rn.uniform(17,30);rock(t,x,y,rr,1);print("stone",round(x),round(y),round(rr)) # solid: the same in Sanctuary.Stones
 def dug(cx,cy,rx,ry):
     def f(d,q,X0,Y0):
         def blob(x,y,a,b,c,o=0):
@@ -143,10 +147,6 @@ GK=G;G=Image.new('RGBA',(w,h),(0,0,0,0));dug(620,800,185,95);G.crop(G.getbbox())
 G=G.convert("RGB")
 for i,(x,y) in enumerate([(0,0),(w//2,0),(0,h//2),(w//2,h//2)]):G.crop((x,y,x+w//2,y+h//2)).save(P_+f"sanctuary-floor-{i+1}.png")
 Wd.convert("RGB").resize((w//2,h//2),Image.LANCZOS).save(P_+"sanctuary-floor-wild.png")
-# a blob with a brushy edge, to let the green grow in
-S=640;yy,xx=np.mgrid[0:S,0:S];rs=np.random.RandomState(8);nz=sum(nd.zoom(rs.rand(S//c+3,S//c+3),c,order=3)[:S,:S]*z for c,z in((90,70),(36,44),(12,26),(4,12)))
-m=np.clip((S/2-76-np.hypot(xx-S/2,yy-S/2)-nz+76+0)/10,0,1);Image.fromarray(np.dstack([np.full((S,S,3),255),m*255]).astype("uint8"),"RGBA").save(P_+"sanctuary-blob.png")
-
 # ---- pieces that stand on it ----
 def sz(m,h):m=m.crop(m.getbbox());return m.convert("RGBa").resize((round(m.width*h/m.height),h),Image.LANCZOS).convert("RGBA")
 def keyany(n):

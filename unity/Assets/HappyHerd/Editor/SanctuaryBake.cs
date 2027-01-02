@@ -11,7 +11,7 @@ namespace HappyHerd.EditorTools
     /// </summary>
     static class SanctuaryBake
     {
-        const string Folder = "Assets/HappyHerd/Resources/Places/", Book = "Assets/HappyHerd/Resources/SanctuaryBook.asset";
+        const string Folder = "Assets/HappyHerd/Resources/Places/", Book = "Assets/HappyHerd/Resources/SanctuaryBook.asset", Guide = "Assets/HappyHerd/Resources/FoodGuide.asset";
 
         [MenuItem("Happy Herd/Paint the Sanctuary's Friends")]
         public static void Run()
@@ -19,6 +19,17 @@ namespace HappyHerd.EditorTools
             if (AssetDatabase.LoadAssetAtPath<SanctuaryBook>(Book) == null)
             {
                 AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<SanctuaryBook>(), Book);
+                AssetDatabase.SaveAssets();
+            }
+            if (AssetDatabase.LoadAssetAtPath<FoodGuide>(Guide) == null)
+            {
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<FoodGuide>(), Guide);
+                AssetDatabase.SaveAssets();
+            }
+            else if (!File.ReadAllText(Guide).Contains("feetSources"))
+            {
+                // A guide from before the page "Healthy feet": it has filled that in by itself, and is written down again.
+                EditorUtility.SetDirty(AssetDatabase.LoadAssetAtPath<FoodGuide>(Guide));
                 AssetDatabase.SaveAssets();
             }
             var quests = AssetDatabase.LoadAssetAtPath<QuestBook>("Assets/HappyHerd/Data/QuestBook.asset");

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HappyHerd
 {
-    /// <summary>A colour wash over the field and drifting petals, motes, leaves or snow for the season.</summary>
+    /// <summary>Drifting petals, motes, leaves or snow for the season, and the snowy field. Its light is in SkyLight.</summary>
     public class SeasonView : MonoBehaviour
     {
         class Bit
@@ -14,13 +14,6 @@ namespace HappyHerd
             public bool active;
         }
 
-        static readonly Color[] Washes =
-        {
-            new Color(1.00f, 0.75f, 0.85f, 0.05f),   // spring: a hint of blossom
-            new Color(1.00f, 0.88f, 0.40f, 0.10f),   // summer: warm sun
-            new Color(0.95f, 0.50f, 0.15f, 0.16f),   // autumn: amber
-            new Color(0.80f, 0.90f, 1.00f, 0.05f),   // winter: the snowy field itself carries the look
-        };
         static readonly int[] Counts = { 14, 12, 24, 44 };
         static readonly string[][] Palettes =
         {
@@ -32,7 +25,7 @@ namespace HappyHerd
 
         readonly Bit[] bits = new Bit[44];
         Sprite leaf, dot;
-        SpriteRenderer wash, snowField;
+        SpriteRenderer snowField;
         float snow;
         /// <summary>How snowy it is, 0 to 1: it fades in when winter comes and out again after.</summary>
         public float Snow => snow;
@@ -41,10 +34,9 @@ namespace HappyHerd
         float fieldSize;
         System.Random random = new System.Random(3);
 
-        public void Init(float size, SpriteRenderer washOverlay, SpriteRenderer snowyField)
+        public void Init(float size, SpriteRenderer snowyField)
         {
             fieldSize = size;
-            wash = washOverlay;
             snowField = snowyField;
             float ppu = HappyHerdGame.PixelsPerUnit;
             leaf = NatureArt.Leaf(ppu);
@@ -68,10 +60,8 @@ namespace HappyHerd
         public void Sync(HerdSim sim, float dt)
         {
             int season = (int)sim.Season;
-            // Indoors there is no sky: no season wash (over the dark it only lifts the shadows into a haze)
-            // and nothing drifting down.
+            // Indoors there is no sky: nothing drifts down.
             bool indoor = sim.Place.indoor;
-            wash.color = Color.Lerp(wash.color, indoor ? Color.clear : Washes[season], Mathf.Clamp01(dt * 1.5f));
             // The meadow fades into a snowy landscape for winter, and back.
             snow = Mathf.MoveTowards(snow, season == (int)Season.Winter ? 1f : 0f, dt * 0.7f);
             snowField.color = new Color(1f, 1f, 1f, snow);

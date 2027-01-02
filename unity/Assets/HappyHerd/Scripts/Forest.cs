@@ -65,16 +65,19 @@ namespace HappyHerd
         public float NightAmount => Mathf.Clamp01((DayTime / config.dayLength - (1f - NightShare)) / Mathf.Max(0.01f, NightShare));
 
         /// <summary>
-        /// How dark the night overlay is now, 0 to 1: the usual dusk deepens slowly to the end of the day; a place
-        /// with its own long nights gets properly dark early in the night and stays dark.
+        /// How dark the night is now, 0 to 1. It comes in quickly as the gold of the sunset goes and then stays; a place
+        /// with its own long nights can have them darker.
         /// </summary>
-        public float NightShade
+        public float NightShade => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(NightAmount * 2.5f)) * (Place.nightDarkness > 0f ? Place.nightDarkness : config.nightDarkness);
+
+        /// <summary>How low the sun stands in a place without hunters' hours, 0 to 1: a short dawn, and a sunset before the night.</summary>
+        public float LowSun
         {
             get
             {
-                float amount = NightAmount;
-                if (Place.nightShare <= 0f) return amount * amount * config.nightDarkness;
-                return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(amount * 2.5f)) * (Place.nightDarkness > 0f ? Place.nightDarkness : config.nightDarkness);
+                if (Place.treeStands) return 0f;
+                float dawn = Mathf.Clamp01(1f - DayFraction / 0.07f) * 0.6f, sunset = (DayFraction - (1f - NightShare - 0.08f)) / (NightShare * 0.55f + 0.08f);
+                return Mathf.Max(Day > 1 ? dawn : 0f, sunset > 0f && sunset < 1f ? Mathf.Sin(Mathf.PI * sunset) * 0.85f : 0f);
             }
         }
 

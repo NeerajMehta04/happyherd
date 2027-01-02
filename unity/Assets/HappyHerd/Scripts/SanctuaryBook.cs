@@ -63,8 +63,18 @@ namespace HappyHerd
         [Tooltip("How many units of the land the window shows from side to side.")]
         public float across = 690f;
 
+        [Header("The carer")]
+        public Vector2 carerStart = new Vector2(1625f, 1450f);
+        public float carerSpeed = 190f, carerHeight = 135f;
+        [Tooltip("Where the vet begins; he walks as fast and is as tall.")]
+        public Vector2 vetStart = new Vector2(1660f, 1000f);
+        [Tooltip("Seconds until a pig who had her dinner would like another one.")]
+        public float hungryAgain = 240f;
+
         [Header("Play")]
         public int mostApples = 28;
+        [Tooltip("How many rocks lie on the open grass. Everyone goes round them.")]
+        public int rocks = 26;
         [Tooltip("How far a friend smells an apple, and how far an Oink calls.")]
         public float appleSmell = 640f, oinkReach = 520f;
         public int treats = 3;
@@ -90,10 +100,12 @@ namespace HappyHerd
         }
 
         public const string Oak = "Places/map-forest-tree", AppleTree = "Places/map-farm-tree", Hedge = "Places/map-town-hedge", FriendshipTree = "Places/sanctuary-tree", Shelter = "Places/sanctuary-shelter", Bridge = "Places/sanctuary-bridge",
-            Barn = "Places/farm-barn-open", Straw = "Places/farm-hay", Bale = "Places/getaway-bale", Log = "Places/sanctuary-log", Truck = "Places/farm-truck", Fern = "Places/forest-fern",
+            Barn = "Places/farm-barn-open", Straw = "Places/farm-hay", Bale = "Places/getaway-bale", Log = "Places/sanctuary-log", Truck = "Places/sanctuary-truck", Fern = "Places/forest-fern",
             Berries = "Places/sanctuary-berries", Bramble = "Places/sanctuary-bramble", Sunflower = "Places/sanctuary-sunflower", Soil = "Places/sanctuary-soil", Garden = "Places/sanctuary-garden", SunflowerBed = "Places/sanctuary-sunflower-bed", Carrot = "Places/sanctuary-carrot", Fence = "Places/sanctuary-fence",
-            Mud = "Places/farm-mud", Apple = "Food/apple", Mushroom = "Places/sanctuary-mushroom", BareBush = "Places/sanctuary-bush", BerryFood = "Food/berries", MushroomFood = "Food/mushroom-brown", CarrotFood = "Food/carrot", Founder = "Characters/sanctuary-founder", Child = "Characters/child", Deer = "Characters/deer-graze", Jay = "Characters/jay";
+            Mud = "Places/farm-mud", Apple = "Food/apple", Mushroom = "Places/sanctuary-mushroom", BareBush = "Places/sanctuary-bush", BerryFood = "Food/berries", MushroomFood = "Food/mushroom-brown", CarrotFood = "Food/carrot", Founder = "Characters/carer-stand", Vet = "Characters/vet-stand", Child = "Characters/child", Deer = "Characters/deer-graze", Jay = "Characters/jay";
 
+        public const string Rock = "Places/sanctuary-rock", BareTree = "Places/sanctuary-apple-tree", TreeApples = "Places/sanctuary-tree-apples";
+        public static bool IsRock(string picture) => picture.StartsWith(Rock);
         public static bool IsCarrot(string picture) => picture.StartsWith(Carrot);
         public static bool IsMushroom(string picture) => picture.StartsWith(Mushroom);
         /// <summary>What there is to eat of something that grows here, as a picture; null for nothing.</summary>
@@ -104,7 +116,7 @@ namespace HappyHerd
         public void ApplyDefaults()
         {
             HomeThing T(string picture, float x, float y, float height, bool flipped = false, float width = 0f) => new HomeThing(picture, x, y, height, flipped, width);
-            always = new List<HomeThing> { T(FriendshipTree, 1400, 1290, 500), T(Barn, 1400, 800, 430), T(Founder, 1610, 905, 135), T(Truck, 1050, 1650, 150), T(Bridge, Sanctuary.Bridge.x, Sanctuary.Bridge.y, 157) };
+            always = new List<HomeThing> { T(FriendshipTree, 1400, 1290, 500), T(Barn, 1400, 800, 430), T(Truck, 1050, 1650, 150), T(Bridge, Sanctuary.Bridge.x, Sanctuary.Bridge.y, 157) };
             homes.Clear();
             void Add(string pig, float x, float y, HomeLife life, string line, string gift, float lx, float ly, float reach, string place, float sx, float sy, params HomeThing[] things) =>
                 homes.Add(new Home { pig = pig, spot = new Vector2(x, y), life = life, line = line, gift = gift, land = new Vector2(lx, ly), reach = reach, place = place, sign = new Vector2(sx, sy), things = new List<HomeThing>(things) });

@@ -230,6 +230,22 @@ namespace HappyHerd.Tests
                     Assert.GreaterOrEqual(corner.y, -layout.size.y - 6f, image.name);
                 }
             }
+            // The plates of a dinner lie where the stick was, and reach neither past the screen nor under the big button.
+            var plates = canvas.GetComponentsInChildren<Transform>(true).First(t => t.name == "Plates");
+            plates.gameObject.SetActive(true);
+            var act = new Vector3[4];
+            ((RectTransform)canvas.GetComponentsInChildren<Transform>(true).First(t => t.name == "Oink")).GetWorldCorners(act);
+            var buttons = plates.GetComponentsInChildren<Button>();
+            Assert.AreEqual(6, buttons.Length);
+            foreach (var button in buttons)
+            {
+                var plate = (RectTransform)button.transform;
+                plate.GetWorldCorners(corners);
+                Assert.GreaterOrEqual(plate.rect.height, 60f, "a thumb can hit it");
+                Assert.GreaterOrEqual(corners[0].y, -layout.size.y);
+                Assert.GreaterOrEqual(corners[0].x, 0f);
+                Assert.IsFalse(corners[2].x > act[0].x + 8f && corners[0].x < act[2].x && corners[2].y > act[0].y && corners[0].y < act[2].y, "clear of the big button");
+            }
             foreach (var home in book.homes)
             {
                 hud.Say(home.line);
@@ -340,6 +356,58 @@ namespace HappyHerd.Tests
             Assert.AreEqual(1, carrots.Count(c => land.Size(c) < 1f));
             Run(land, 20f);
             Assert.IsTrue(carrots.All(c => land.Size(c) >= 1f), "nothing runs out");
+        }
+
+        [Test]
+        public void TheApplesFallFromTheTreeAndGrowAgain()
+        {
+            var land = With(20);
+            foreach (var tree in land.Things.Where(t => t.picture == SanctuaryBook.AppleTree).ToList())
+            {
+                land.Apples.Clear();
+                StandAt(land, tree.Foot + new Vector2(0f, 60f));
+                Assert.AreEqual(Deed.Munch, land.Offer);
+                land.Act();
+                Assert.AreEqual(Sanctuary.ApplesInTree, land.Apples.Count);
+                Assert.IsTrue(land.Hangs(tree, 4));
+                foreach (var apple in land.Apples)
+                {
+                    Assert.AreEqual(tree, apple.tree);
+                    Assert.Less((apple.Now - apple.from).magnitude, 1f, "it begins where it hung");
+                    Assert.Less(apple.from.y, tree.y - tree.height * 0.3f);
+                    Assert.Less(Mathf.Abs(apple.from.x - tree.x), tree.height * 0.5f);
+                    Assert.Less((apple.at - tree.Foot).magnitude, 190f, "and lands under it");
+                    Assert.IsFalse(Sanctuary.IsWater(apple.at));
+                }
+                land.Step(0.3f, Vector2.zero);
+                Assert.IsFalse(land.Hangs(tree, 0));
+                Assert.Less(land.Size(tree), 0.1f, "the tree is empty");
+                StandAt(land, tree.Foot + new Vector2(0f, 60f));
+                Assert.AreNotEqual(Deed.Munch, land.Offer);
+                Run(land, 20f);
+                Assert.AreEqual(1f, land.Size(tree));
+            }
+        }
+
+        [Test]
+        public void SheGoesRoundEveryRock()
+        {
+            var land = With(20);
+            var rocks = land.Woods.Where(t => SanctuaryBook.IsRock(t.picture)).ToList();
+            Assert.Greater(rocks.Count, 15);
+            foreach (var rock in rocks)
+            {
+                // Straight at it: past it in the end, and never on it.
+                StandAt(land, rock.Foot + new Vector2(-90f, -6f));
+                for (float t = 0f; t < 2.5f; t += 0.05f)
+                {
+                    land.Step(0.05f, Vector2.right);
+                    Assert.Greater(new Vector2(land.Her.x - rock.x, (land.Her.y - rock.y + 8f) * 1.5f).magnitude, rock.height * 0.62f, $"on the rock at {rock.Foot}");
+                }
+                Assert.Greater(land.Her.x, rock.x + 30f, $"stuck at the rock at {rock.Foot}");
+            }
+            foreach (var stone in Sanctuary.Stones) Assert.Greater((land.Free((Vector2)stone + Vector2.one) - (Vector2)stone).magnitude, stone.z);
+            foreach (var friend in land.Friends) Assert.Less((land.Free(friend.home.spot) - friend.home.spot).magnitude, 60f);
         }
 
         [Test]
