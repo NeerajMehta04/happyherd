@@ -161,7 +161,7 @@ namespace HappyHerd
             {
                 // Not in front of the barn door or at the way out, where coming close would take her away.
                 var spot = Map.NearestOpen(RandomVisitorPoint(), Body);
-                for (int tries = 0; tries < 24 && (OnTheWay(spot, 110f, 100f) || AtTheFence(spot) || OutOfSight(spot)); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
+                for (int tries = 0; tries < 24 && (OnTheWay(spot, 110f, 100f) || AtTheFence(spot) || OutOfSight(spot) || IsWater(spot)); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
                 Visit(quest, spot);
             }
         }
@@ -182,10 +182,9 @@ namespace HappyHerd
             return point.x < min || point.x > max || point.y < min || point.y > max;
         }
 
-        /// <summary>Where a visitor would be lost to the eye in the Town: among the customers at a counter, in the lanes behind the shops, or behind a tall planter.</summary>
+        /// <summary>Where a visitor would be lost to the eye in the Town: among the customers at a counter, in the lanes behind the shops, or behind a tall planter; and in the Forest behind a fern.</summary>
         public bool OutOfSight(Vector2 spot)
         {
-            if (Shops.Count == 0) return false;
             foreach (var shop in Shops)
                 if (spot.x > shop.corner.x - 20f && spot.x < shop.corner.x + shop.width + 20f && spot.y > shop.corner.y - 30f && spot.y < shop.front + 44f) return true;
             foreach (var square in Map.SquaresOf(MapGrid.Hide))
@@ -221,7 +220,7 @@ namespace HappyHerd
             float wait = 15f;
             // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
             if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
-            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : IsTownGame(quest.action) ? config.townGameSeconds : IsFarmGame(quest.action) ? config.farmGameSeconds : config.questGameSeconds;
+            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : IsTownGame(quest.action) ? config.townGameSeconds : IsFarmGame(quest.action) ? config.farmGameSeconds : IsForestGame(quest.action) ? config.forestGameSeconds : config.questGameSeconds;
             wait *= 1f + Perks[PerkKind.Patience];
             Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             // The orbs and the golden food lie round where they will wait.
@@ -263,6 +262,7 @@ namespace HappyHerd
             QuestAction.Recipe => 58f,
             QuestAction.WalkAlong => 72f,
             QuestAction.Creep => 150f,
+            QuestAction.Guide => 58f,
             _ => 0f,
         };
 
@@ -341,6 +341,10 @@ namespace HappyHerd
                 case QuestAction.Photos:
                 case QuestAction.Recipe:
                 case QuestAction.Buckets:
+                case QuestAction.Guide:
+                case QuestAction.Samples:
+                case QuestAction.Lights:
+                case QuestAction.Drawing:
                     UpdateGame(v, dt, direction);
                     break;
                 case QuestAction.SurviveAttack:
@@ -416,6 +420,7 @@ namespace HappyHerd
             if (!Waiting) return;
             if (Visitor.quest.action == QuestAction.Blast && DistanceTo(Visitor) < Reach(QuestAction.Blast)) Succeed();
             else if (Visitor.quest.action == QuestAction.Tag) Giggle(Visitor);
+            else if (Visitor.quest.action == QuestAction.Guide) Hearten();
             else if (Visitor.quest.action == QuestAction.ApproachButcher || Visitor.quest.action == QuestAction.Creep) { Visitor.blastUsed = true; Fail(); }
         }
 

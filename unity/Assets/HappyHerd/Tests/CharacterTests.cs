@@ -65,6 +65,25 @@ namespace HappyHerd.Tests
                 Assert.IsNotNull(CharacterArt.Load(name, 40f, 16f), name);
         }
 
+        [TestCase(58f, 58f)]
+        [TestCase(422f, 58f)]
+        [TestCase(200f, 100f)]
+        [TestCase(200f, 300f)]
+        public void AVisitorsNameAndBubbleStayInTheField(float x, float y)
+        {
+            foreach (var id in QuestViews.Pictures.Keys)
+            {
+                var v = new Visitor { quest = new Quest { id = id }, position = new Vector2(x, y) };
+                Vector2 name = QuestViews.NameSpot(v), bubble = QuestViews.BubbleSpot(v, 480f);
+                foreach (var at in new[] { name, bubble })
+                {
+                    Assert.GreaterOrEqual(at.y, 20f, id);
+                    Assert.That(at.x, Is.InRange(20f, 460f), id);
+                }
+                Assert.Greater((name - bubble).magnitude, 25f, id + ": neither covers the other");
+            }
+        }
+
         [Test]
         public void EveryVisitorIsDrawnAndTheirNamesSitAboveThem()
         {

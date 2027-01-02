@@ -574,6 +574,34 @@ namespace HappyHerd
         [Tooltip("Swaps in the first round (one more in each round after), and how much Food an apple she finds gives.")]
         public int bucketSwaps = 3;
         public float bucketFood = 6f;
+        [Tooltip("The Forest's visitors with a game (sanctuary founder, environmental lawyer, scientist, author) wait this long.")]
+        public float forestGameSeconds = 45f;
+        [Tooltip("The lost piglet: how far from the founder she is (least, most, as she would walk), how near the sow must come to find her, and how far ahead she can go before the piglet stops.")]
+        public Vector2 pigletWay = new Vector2(340f, 620f);
+        public float pigletReach = 36f;
+        public float pigletCall = 105f;
+        [Tooltip("How fast she trots (px/s; the sow walks 115), and how fast and how long once an Oink has given her courage.")]
+        public float pigletSpeed = 70f;
+        public float pigletBraveSpeed = 120f;
+        public float pigletBraveSeconds = 4f;
+        [Tooltip("The murky water in the river: how fast it drifts (px/s), how near she must be, and how long a bottle takes to fill.")]
+        public float murkSpeed = 30f;
+        public float sampleReach = 30f;
+        public float sampleSeconds = 1f;
+        [Tooltip("The scientist's stones: the least space between two, how near she steps on one, and how near she must be to watch.")]
+        public float stoneGap = 50f;
+        public float stoneReach = 18f;
+        public float stoneWatch = 140f;
+        [Tooltip("How many lights the first pattern has (one more each round), how long one is lit and the dark between, and how long she stands on a stone to choose it.")]
+        public int lightsFirst = 2;
+        public float lightOnSeconds = 0.6f;
+        public float lightOffSeconds = 0.22f;
+        public float stoneSureSeconds = 0.35f;
+        [Tooltip("The author's heart: how big it may be from its middle, how many dots, how near she must walk, and how long the whole one shows.")]
+        public float heartSize = 84f;
+        public int heartDots = 28;
+        public float drawReach = 19f;
+        public float heartSeconds = 1.1f;
         [Tooltip("The Town's visitors with a game wait this long.")]
         public float townGameSeconds = 35f;
         [Tooltip("The tech founder's robot (px/s; she walks 115).")]

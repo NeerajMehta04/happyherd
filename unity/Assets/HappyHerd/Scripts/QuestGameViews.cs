@@ -51,6 +51,7 @@ namespace HappyHerd
             if (target != null) target.enabled = closing.enabled = false;
             if (robot != null) robot.enabled = robotShadow.enabled = false;
             ClearFarm();
+            ClearForest();
             foreach (var s in slips) s.enabled = false;
             foreach (var s in scents) s.look.enabled = false;
         }
@@ -181,6 +182,7 @@ namespace HappyHerd
                 float bob = Mathf.Sin(Time.time * 3f + i * 1.3f) * 2f;
                 if (action == QuestAction.Recipe) { SyncFarmMark(mark, view, bob); continue; }
                 (view.back.sortingOrder, view.icon.sortingOrder) = (Order, Order + 1);
+                if (HerdSim.IsForestGame(action)) continue;   // drawn all together below
                 if (action >= QuestAction.Race) { SyncTownMark(sim, v, view, mark, i, bob); continue; }
                 if (action == QuestAction.Fetch)
                 {
@@ -215,7 +217,8 @@ namespace HappyHerd
                 Put(closing, v.position + new Vector2(0f, -4f), RingScale(sim.CueClosed) * pop);
             }
 
-            if (action >= QuestAction.Photos) SyncFarmGame(sim, v);
+            if (HerdSim.IsForestGame(action)) SyncForestGame(sim, v);
+            else if (action >= QuestAction.Photos) SyncFarmGame(sim, v);
             else SyncTownGame(sim, action);
 
             for (int i = 0; i < v.carrying; i++)
@@ -224,7 +227,8 @@ namespace HappyHerd
                 Put(carried[i], sim.PlayerPosition + new Vector2(24f + i * 5f, -26f - i * 4f), 0.9f);
             }
 
-            for (int i = 0; sim.QuestGameCount > 1 && i < sim.QuestGameCount; i++)
+            // The scientist's dots are the lights of the pattern instead.
+            for (int i = 0; sim.QuestGameCount > 1 && action != QuestAction.Lights && i < sim.QuestGameCount; i++)
             {
                 if (i == dots.Count) dots.Add(Piece("Dot", QuestGameArt.Dot(), Order + 1));
                 dots[i].color = i < v.count ? Painter.Hex("#34D399") : Painter.Hex("#FFFAF0");

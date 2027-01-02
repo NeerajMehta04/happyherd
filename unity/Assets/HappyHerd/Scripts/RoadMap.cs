@@ -68,13 +68,13 @@ namespace HappyHerd
             ("farm-tree", 0.040f, 0.700f, 84), ("farm-tree", 0.280f, 0.330f, 84), ("farm-tree", 0.060f, 0.200f, 80), ("farm-hay", 0.215f, 0.905f, 84), ("town-hedge", 0.345f, 0.520f, 58), ("town-hedge", 0.690f, 0.930f, 58),
         };
 
-        const float SowSize = 108f, WalkSeconds = 1.1f;
+        const float SowSize = 108f, WalkSeconds = 1.1f, StepLength = 26f;
         const int Between = 24;   // points of the road between two corners
 
         RectTransform sow;
-        Image sowPicture;
-        Sprite happy;
-        Sprite[] steps;
+        PigPicture sowPicture;
+        float steps, faced = 1f;
+        Vector2 stood;
         List<Vector2> path;
         int[] stops;
         readonly List<RectTransform> clouds = new List<RectTransform>();
@@ -244,13 +244,8 @@ namespace HappyHerd
                 // The plate can be tapped like its place, and by a thumb: the part that takes it is bigger.
                 TapSpot(page, (i == end ? Journey.End : road[i].name) + " Plate", new Rect(stop.x - 58f, stop.y - 46f, 116, 84), reached, i, choose);
             }
-            sow = UiKit.Node("Her", page, 0, 0, SowSize, SowSize);
-            UiKit.Pivot(sow, 0.5f, 0.02f);
-            sowPicture = sow.gameObject.AddComponent<Image>();
-            sowPicture.preserveAspect = true;
-            sowPicture.raycastTarget = false;
-            happy = CharacterArt.Load("sow-happy", 70f, 20f);
-            steps = new[] { CharacterArt.Load("sow-walk-1", 70f, 20f), CharacterArt.Load("sow-walk-2", 70f, 20f) };
+            sowPicture = PigPicture.Make(page, "Her", CharacterArt.Load("sow-happy", 70f, 20f), 0, 0, SowSize, SowSize);
+            sow = UiKit.Pivot(sowPicture.rectTransform, 0.5f, 0.02f);
 
             float bottom = h - (tall ? 16f : 22f);
             playWord = UiKit.Button(page, w / 2f - 125, bottom - 62, 250, 62, "Play!", UiKit.Go, UiKit.OnAccent, play, 40).GetComponentInChildren<Text>();
@@ -570,15 +565,20 @@ namespace HappyHerd
         {
             int i = Mathf.Clamp(Mathf.FloorToInt(at), 0, path.Count - 2);
             var p = Vector2.Lerp(path[i], path[i + 1], at - i);
-            bool walking = walked < 1f && steps[0] != null && steps[1] != null;
-            sowPicture.sprite = walking ? steps[Mathf.FloorToInt(time * 9f) % 2] : happy;
+            bool walking = walked < 1f;
+            // Her steps follow the ground she covers, and she is glad to be there.
+            if (walking && stood != default) steps += (p - stood).magnitude / StepLength * Mathf.PI;
+            else if (sowPicture.Walking) { sowPicture.Motion.Wag(1.6f); sowPicture.Motion.Nod(); }
+            stood = p;
+            sowPicture.Walking = walking;
+            sowPicture.Phase = steps;
             // She faces the way she goes (the drawing looks to the left).
             float ahead = (path[i + 1].x - path[i].x) * Mathf.Sign(to - from);
             float facing = walking && ahead > 0.2f ? -1f : 1f;
-            float hop = walking ? Mathf.Abs(Mathf.Sin(time * 9f * Mathf.PI)) * 5f : 0f;
-            float breath = walking ? 0f : 0.02f * Mathf.Sin(time * 3f);
+            if (facing != faced) { faced = facing; sowPicture.Motion.Turned(); }
+            float hop = walking ? Mathf.Abs(Mathf.Sin(steps)) * 3f : 0f;
             sow.anchoredPosition = new Vector2(p.x, -(p.y + 6f) + hop);
-            sow.localScale = new Vector3(facing * (1f - breath), 1f + breath, 1f);
+            sow.localScale = new Vector3(facing, 1f, 1f);
         }
     }
 

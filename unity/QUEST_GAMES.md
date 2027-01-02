@@ -20,8 +20,8 @@ One place at a time, played and approved before the next.
 | Town | Exec | Walk beside them past 3 shops; they stop and think aloud | yes |
 | Town | Politician | Pull down 3 hunter posters by standing at each | yes |
 | Town | Hesitant butcher | Creep closer while his eyes are shut, freeze when they open | yes |
-| Forest | Sanctuary founder | Lead a lost piglet safely to them | |
-| Forest | Environmental lawyer | Collect 3 water samples from the river | |
-| Forest | Scientist | Watch the lights, then repeat the pattern | |
-| Forest | Author | Walk along a dotted line to draw a heart | |
+| Forest | Sanctuary founder | Find a lost piglet and lead her home: she keeps out of the river (over the log!), keeps still while a hunter looks, and an Oink gives her courage | yes |
+| Forest | Environmental lawyer | Murky water drifts down the river: wade to it and stay in it till the bottle is full, 3 times | yes |
+| Forest | Scientist | Four stones light up with a note each: step on them in the same order, 2, 3, then 4 | yes |
+| Forest | Author | Walk along a dotted line to draw a heart round the old trees | yes |
 | Forest | News crew | Just be alive: a quiet ending | yes |

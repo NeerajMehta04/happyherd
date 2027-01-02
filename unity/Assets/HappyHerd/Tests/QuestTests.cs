@@ -46,7 +46,7 @@ namespace HappyHerd.Tests
         public void AVisitorsWaitStartsAfterTheirArrivalMomentWhileTheWorldSlows()
         {
             config.questIntroSeconds = 1.5f;
-            var v = Visit("sanctuary-founder", 300);
+            var v = Visit("kind-vet", 300);
             Assert.IsTrue(sim.Introducing, "they have just arrived");
             float age = sim.Age;
             Run(1f);
@@ -60,8 +60,9 @@ namespace HappyHerd.Tests
         [Test]
         public void TheFirstMeetingWaitsNoLongerThanTheNext()
         {
-            Assert.AreEqual(15f, Visit("sanctuary-founder", 300).duration, 0.001f);
-            Assert.AreEqual(15f, Visit("kind-vet", 300).duration, 0.001f, "another stay-close task");
+            Assert.AreEqual(15f, Visit("kind-vet", 300).duration, 0.001f);
+            Ask("author", QuestAction.Spin, 0f);
+            Assert.AreEqual(15f, Visit("author", 300).duration, 0.001f, "another task");
         }
 
         [Test]
@@ -198,6 +199,7 @@ namespace HappyHerd.Tests
         [Test]
         public void StayingCloseFreesThePig()
         {
+            Ask("sanctuary-founder", QuestAction.Approach, 3f);
             Visit("sanctuary-founder", 40);
             Run(2.8f);
             Assert.IsFalse(Done("sanctuary-founder"));
@@ -211,6 +213,7 @@ namespace HappyHerd.Tests
         [Test]
         public void VisitorLeavesAfterFifteenSeconds()
         {
+            Ask("sanctuary-founder", QuestAction.Approach, 3f);
             Visit("sanctuary-founder", 100);
             Run(16.5f);
             Assert.IsNull(sim.Visitor);
@@ -244,6 +247,7 @@ namespace HappyHerd.Tests
         [Test]
         public void OrbsMustBeTakenInOrder()
         {
+            Ask("scientist", QuestAction.Sequence, 0f);
             Visit("scientist", 0);
             var positions = sim.Orbs.Select(o => o.position).ToList();
             sim.PlayerPosition = positions[1];
@@ -279,6 +283,8 @@ namespace HappyHerd.Tests
         [Test]
         public void EveryDodgeFitsInsideItsVisitorsWait()
         {
+            // No visitor asks for it any more, but one can be given the task in the quest book.
+            Ask("lawyer", QuestAction.Survive, 20f);
             foreach (var quest in book.quests.Where(q => q.action == QuestAction.Survive))
             {
                 Visit(quest.id, 150);

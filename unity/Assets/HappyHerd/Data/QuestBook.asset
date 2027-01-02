@@ -92,8 +92,8 @@ MonoBehaviour:
     age: 16.3
     captive: 0
     label: A scientist
-    hint: Collect the 3 glowing orbs in order!
-    action: 5
+    hint: Watch the stones light up, then step on them in the same order!
+    action: 26
     seconds: 0
     minLives: 0
     bodyColor: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
@@ -342,9 +342,9 @@ MonoBehaviour:
     age: 14.7
     captive: 0
     label: A sanctuary founder
-    hint: Walk close - stay near them for 3 seconds!
-    action: 0
-    seconds: 3
+    hint: 'A piglet is lost: find her and lead her to them, over the log!'
+    action: 24
+    seconds: 0
     minLives: 0
     bodyColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
     cardColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
@@ -367,9 +367,9 @@ MonoBehaviour:
     age: 15.5
     captive: 0
     label: An env. lawyer
-    hint: Avoid hunters for 20 seconds while the case builds!
-    action: 7
-    seconds: 20
+    hint: Wade to the murky water from the farm and stay in it, 3 times!
+    action: 25
+    seconds: 0
     minLives: 0
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
     cardColor: {r: 0.2901961, g: 0.87058824, b: 0.5019608, a: 1}
@@ -392,8 +392,8 @@ MonoBehaviour:
     age: 17.7
     captive: 0
     label: A children's author
-    hint: Press all 4 direction keys while nearby!
-    action: 8
+    hint: Walk along the dotted line, all the way round!
+    action: 27
     seconds: 0
     minLives: 0
     bodyColor: {r: 0.9882353, g: 0.64705884, b: 0.64705884, a: 1}

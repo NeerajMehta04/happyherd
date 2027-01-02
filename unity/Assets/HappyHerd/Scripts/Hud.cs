@@ -307,7 +307,7 @@ namespace HappyHerd
                 cue.color = new Color(1f, 1f, 1f, fade);
                 // Above their bubble, or under their feet when there is no room; kept inside the field.
                 var at = visitor.position - new Vector2(0, QuestViews.LabelHeight(visitor.quest.id) + 76f);
-                if (at.y < 28f) at.y = visitor.position.y + 62f;
+                if (at.y < 28f) at.y = visitor.position.y + 68f;
                 at.x = Mathf.Clamp(at.x, 150f * fieldSize / Mathf.Max(1f, field.sizeDelta.x), fieldSize - 150f * fieldSize / Mathf.Max(1f, field.sizeDelta.x));
                 PlaceOverField(cue, at, fieldSize);
             }
@@ -359,7 +359,7 @@ namespace HappyHerd
             freedBox.gameObject.SetActive(!Hush && Time.time < freedUntil);
 
             visitorName.text = waiting && sim.Room == null ? visitor.quest.label : "";
-            if (waiting) PlaceOverField(visitorName, visitor.position - new Vector2(0, QuestViews.LabelHeight(visitor.quest.id)), fieldSize);
+            if (waiting) PlaceOverField(visitorName, QuestViews.NameSpot(visitor), fieldSize);
             for (int i = 0; i < orbLabels.Length; i++)
             {
                 orbLabels[i].enabled = i < sim.Orbs.Count && !sim.Orbs[i].collected;

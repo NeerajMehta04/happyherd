@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What a visitor asks for. Getaway is done on the road: bales pushed off while the filmmaker films.</summary>
-    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag, Race, Sniff, Votes, WalkAlong, Posters, Creep, Photos, Recipe, Buckets }
+    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag, Race, Sniff, Votes, WalkAlong, Posters, Creep, Photos, Recipe, Buckets, Guide, Samples, Lights, Drawing }
 
     [Serializable]
     public class Quest
@@ -126,7 +126,7 @@ namespace HappyHerd
                 "#F472B6", "#F472B6", "Nina", "A viral photo reached millions of hearts"),
             Q("investigator", 0.6f, "An investigator", "They follow you: lead their camera to 3 crates, out of the farmer's sight!", QuestAction.LeadCamera, 0,
                 Cream, "#F87171", "Maya", "Undercover footage from a farrowing crate changed everything"),
-            Q("scientist", 16.3f, "A scientist", "Collect the 3 glowing orbs in order!", QuestAction.Sequence, 0,
+            Q("scientist", 16.3f, "A scientist", "Watch the stones light up, then step on them in the same order!", QuestAction.Lights, 0,
                 "#A78BFA", "#A78BFA", "Jane", "A cognition paper changed how science saw pigs"),
             Q("journalist", 2.3f, "A journalist", "Oink just as their camera ring turns gold, 3 times!", QuestAction.OinkOnCue, 0,
                 "#FCD34D", "#FCD34D", "Rosie", "Hidden-camera footage exposed factory conditions"),
@@ -146,11 +146,11 @@ namespace HappyHerd
                 "#C4B5FD", "#C4B5FD", "Sara", "Animal personhood lawsuit filed and won"),
             Q("ballot-organizer", 10.8f, "A ballot organizer", "Walk up to people on the street. Everyone you meet votes for the pigs!", QuestAction.Votes, 0,
                 Cream, "#FBBF24", "Pearl", "The ballot measure passed - gestation crates banned statewide"),
-            Q("sanctuary-founder", 14.7f, "A sanctuary founder", "Walk close - stay near them for 3 seconds!", QuestAction.Approach, 3,
+            Q("sanctuary-founder", 14.7f, "A sanctuary founder", "A piglet is lost: find her and lead her to them, over the log!", QuestAction.Guide, 0,
                 "#86EFAC", "#86EFAC", "Grace", "A sanctuary opened after one pig's story moved a nation"),
-            Q("env-lawyer", 15.5f, "An env. lawyer", "Avoid hunters for 20 seconds while the case builds!", QuestAction.Survive, 20,
+            Q("env-lawyer", 15.5f, "An env. lawyer", "Wade to the murky water from the farm and stay in it, 3 times!", QuestAction.Samples, 0,
                 Cream, "#4ADE80", "Asha", "An environmental lawsuit shut down the state's largest hog farm"),
-            Q("author", 17.7f, "A children's author", "Press all 4 direction keys while nearby!", QuestAction.Spin, 0,
+            Q("author", 17.7f, "A children's author", "Walk along the dotted line, all the way round!", QuestAction.Drawing, 0,
                 "#FCA5A5", "#FCA5A5", "Zoe", "Millions of children grew up knowing pigs have feelings"),
             Q("corp-ethics", 11.6f, "A corporate exec", "Stay in the circle beside them and show them 3 shops!", QuestAction.WalkAlong, 0,
                 Cream, "#94A3B8", "Eva", "A retailer pledge to go crate-free shifted 10 million purchases", 1),

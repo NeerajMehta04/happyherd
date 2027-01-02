@@ -5,7 +5,8 @@ namespace HappyHerd
     /// <summary>The small things of the visitors' games, painted in code: a camera, a sheet of paper, a tick, a ring and dots.</summary>
     public static class QuestGameArt
     {
-        static Sprite camera, paper, tick, badge, ring, dot, robot, flag, vote, eyeOpen, eyeShut, frame, flash, photo, card, plate, bucket;
+        static Sprite camera, paper, tick, badge, ring, dot, robot, flag, vote, eyeOpen, eyeShut, frame, flash, photo, card, plate, bucket, pencil, heart, blot;
+        static readonly Sprite[] bottles = new Sprite[3], stones = new Sprite[4];
 
         static Sprite Paint(float half, System.Action<Painter> draw)
         {
@@ -200,6 +201,110 @@ namespace HappyHerd
             p.Polygon(Painter.Hex("#EE7A66"), A(-10.6f, -3), A(-6.2f, -3), A(-6.7f, 5), A(-11.3f, 5));
             p.Ellipse(0, -15.4f * s, 8 * s, 1.9f * s, dark);
         }
+
+        /// <summary>A glass bottle with a cork, and so much murky water in it (0 to 1).</summary>
+        public static void DrawBottle(Painter p, float s = 1f, float full = 0.6f)
+        {
+            Color glass = Painter.Hex("#DDF3F7"), murk = Painter.Hex("#8A6A2C");
+            p.Outlined(PlaceholderArt.Ink, 1.3f, () =>
+            {
+                p.RoundRect(-2.8f * s, -10.5f * s, 5.6f * s, 4f * s, 1f * s, Painter.Hex("#C98A4B"));
+                p.RoundRect(-3.2f * s, -7f * s, 6.4f * s, 6f * s, 1f * s, glass);
+                p.RoundRect(-6.5f * s, -3.5f * s, 13f * s, 13.5f * s, 3.5f * s, glass);
+            });
+            if (full > 0f)
+            {
+                float top = Mathf.Lerp(7.5f, -2f, full) * s;
+                p.RoundRect(-5.3f * s, top, 10.6f * s, 8.8f * s - top, 2.4f * s, murk);
+                p.Ellipse(0, top + 0.6f * s, 5.1f * s, 1.2f * s, Painter.Hex("#B48F45"));
+            }
+            p.Line(-3.9f * s, 0, -3.9f * s, 5 * s, 1.5f * s, new Color(1f, 1f, 1f, 0.75f));
+        }
+
+        /// <summary>Four lights, one of them on.</summary>
+        public static void DrawLights(Painter p)
+        {
+            Vector2[] at = { new Vector2(0, -7), new Vector2(7, 0), new Vector2(0, 7), new Vector2(-7, 0) };
+            for (int i = 0; i < 8; i++)
+            {
+                float turn = i * Mathf.PI / 4f;
+                var way = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+                p.Line(at[2].x + way.x * 5.6f, at[2].y + way.y * 5.6f, at[2].x + way.x * 7.4f, at[2].y + way.y * 7.4f, 1.3f, Painter.Hex("#F5B301"));
+            }
+            for (int i = 0; i < 4; i++) { int k = i; p.Outlined(PlaceholderArt.Ink, 1.2f, () => p.Circle(at[k].x, at[k].y, 3.5f, Painter.Hex(QuestGameViews.StoneColours[k]))); }
+        }
+
+        public static void DrawDottedHeart(Painter p)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                var at = HerdSim.HeartPoint(i / 14f) * 9.4f;
+                bool inked = i < 7;
+                p.Circle(at.x, at.y, 1.9f, PlaceholderArt.Ink);
+                p.Circle(at.x, at.y, 1.2f, Painter.Hex(inked ? "#FF5C8A" : "#FFFAF0"));
+            }
+        }
+
+        /// <summary>A flat round stone in its own colour, with its own sign for who can't tell the colours apart.</summary>
+        static void DrawStone(Painter p, int i)
+        {
+            Color face = Painter.Hex(QuestGameViews.StoneColours[i]), deep = Color.Lerp(face, PlaceholderArt.Ink, 0.45f), cream = Painter.Hex("#FFFAF0");
+            p.Outlined(PlaceholderArt.Ink, 1.7f, () => { p.Ellipse(0, 3.5f, 18.5f, 15f, deep); p.Ellipse(0, 0, 18.5f, 15f, face); });
+            p.Ellipse(0, 0, 15f, 11.8f, Color.Lerp(face, Color.white, 0.18f));
+            p.Arc(-0.5f, 1, 14f, 1.4f, Mathf.PI * 1.1f, Mathf.PI * 1.5f, new Color(1f, 1f, 1f, 0.55f));
+            if (i == 0) p.Circle(0, 0, 5.4f, cream);
+            else if (i == 1) p.Triangle(new Vector2(0, -7), new Vector2(7, 5), new Vector2(-7, 5), cream);
+            else if (i == 2) p.Polygon(cream, Star(6.9f, 3f));
+            else p.Rectangle(-5, -5, 10, 10, cream);
+        }
+
+        static Vector2[] Star(float far, float near)
+        {
+            var points = new Vector2[10];
+            for (int i = 0; i < 10; i++)
+            {
+                float turn = i * Mathf.PI / 5f - Mathf.PI / 2f;
+                points[i] = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * (i % 2 == 0 ? far : near);
+            }
+            return points;
+        }
+
+        /// <summary>The author's pencil, its tip on the spot.</summary>
+        static void DrawPencil(Painter p)
+        {
+            Vector2 A(float along, float side) => new Vector2(along * 0.64f - side * 0.77f, -along * 0.77f - side * 0.64f);
+            p.Outlined(PlaceholderArt.Ink, 1.4f, () =>
+            {
+                p.Polygon(Painter.Hex("#F2D3A4"), A(0, 0), A(7, 3.6f), A(7, -3.6f));
+                p.Polygon(Painter.Hex("#F5B301"), A(7, 3.6f), A(23, 3.6f), A(23, -3.6f), A(7, -3.6f));
+                p.Polygon(Painter.Hex("#F58FA6"), A(23, 3.6f), A(28, 3.6f), A(28, -3.6f), A(23, -3.6f));
+            });
+            p.Polygon(Painter.Hex("#FF5C8A"), A(0, 0), A(3, 1.5f), A(3, -1.5f));
+            p.Polygon(Painter.Hex("#FFD769"), A(7, 1.2f), A(23, 1.2f), A(23, -1.2f), A(7, -1.2f));
+        }
+
+        static void DrawHeart(Painter p)
+        {
+            Vector2[] Line(float size)
+            {
+                var line = new Vector2[72];
+                for (int i = 0; i < line.Length; i++) line[i] = HerdSim.HeartPoint(i / (float)line.Length) * size;
+                return line;
+            }
+            p.Polygon(PlaceholderArt.Ink, Line(HeartHalf * 1.05f));
+            p.Polygon(Painter.Hex("#FF5C8A"), Line(HeartHalf));
+            p.Polygon(Painter.Hex("#FF86A8"), Line(HeartHalf * 0.84f));
+            p.Ellipse(-HeartHalf * 0.5f, -HeartHalf * 0.5f, HeartHalf * 0.16f, HeartHalf * 0.11f, new Color(1f, 1f, 1f, 0.85f));
+        }
+
+        public const float HeartHalf = 60f;
+        /// <summary>A plain white round spot, 10 px across, without an edge: many of them make a line.</summary>
+        public static Sprite Blot() => blot != null ? blot : blot = Paint(6, p => p.Circle(0, 0, 5f, Color.white));
+        public static Sprite Heart() => heart != null ? heart : heart = Paint(HeartHalf * 1.2f, DrawHeart);
+        public static Sprite Pencil() => pencil != null ? pencil : pencil = Paint(30, DrawPencil);
+        public static Sprite Stone(int i) => stones[i] != null ? stones[i] : stones[i] = Paint(22, p => DrawStone(p, i));
+        /// <summary>A sample bottle: 0 empty, 1 half, 2 full.</summary>
+        public static Sprite Bottle(int full) => bottles[full] != null ? bottles[full] : bottles[full] = Paint(13, p => DrawBottle(p, 1f, full * 0.5f));
 
         static void DrawPhoto(Painter p)
         {

@@ -23,7 +23,9 @@ namespace HappyHerd
         readonly CanvasGroup group;
         readonly Lettering name, joined;
         readonly RectTransform joinedNode;
-        readonly Image pigPicture;
+        readonly PigPicture pigPicture;
+        readonly List<PigPicture> cheerers = new List<PigPicture>();
+        readonly List<float> hopped = new List<float>();
         readonly Sprite leaping, landed;
         readonly List<RectTransform> friends = new List<RectTransform>(), shades = new List<RectTransform>(), beads = new List<RectTransform>();
         readonly List<Flying> straws = new List<Flying>();
@@ -99,8 +101,10 @@ namespace HappyHerd
                 float tallness = pigHeight * (i < 2 ? 0.36f : 0.30f), off = pigHeight * (i < 2 ? 0.60f : 0.70f) * (i % 2 == 0 ? -1f : 1f);
                 float x = Mathf.Clamp(pigFoot.x + off, tallness * 0.45f, (tall ? w : column - wide / 2f) - tallness * 0.45f), foot = Top(x) + pigHeight * (i < 2 ? 0.20f : 0.01f);
                 shades.Add(UiKit.Centre(Picture(root, "Shade", UiKit.Shadow, x - tallness * 0.42f, foot - tallness * 0.10f, tallness * 0.84f, tallness * 0.20f).rectTransform));
-                var node = Picture(root, "Friend", cheering[i], x - tallness / 2f, foot - tallness, tallness, tallness).rectTransform;
-                friends.Add(UiKit.Pivot(node, 0.5f, 0.02f));
+                var friend = PigPicture.Make(root, "Friend", cheering[i], x - tallness / 2f, foot - tallness, tallness, tallness, i * 1.7f);
+                cheerers.Add(friend);
+                hopped.Add(0f);
+                friends.Add(UiKit.Pivot(friend.rectTransform, 0.5f, 0.02f));
             }
 
             var seeds = new System.Random(5);
@@ -110,7 +114,7 @@ namespace HappyHerd
             Picture(root, "Shade", UiKit.Shadow, pigFoot.x - pigHeight * 0.36f, pigFoot.y - pigHeight * 0.075f, pigHeight * 0.72f, pigHeight * 0.14f);
             leaping = PigCoats.Standing(pig.name, 51f, 14f);
             landed = PigCoats.Laughing(pig.name) ?? leaping;
-            pigPicture = Picture(root, pig.name, leaping, pigFoot.x - pigHeight / 2f, pigFoot.y - pigHeight, pigHeight, pigHeight);
+            pigPicture = PigPicture.Make(root, pig.name, leaping, pigFoot.x - pigHeight / 2f, pigFoot.y - pigHeight, pigHeight, pigHeight);
             this.pig = UiKit.Pivot(pigPicture.rectTransform, 0.5f, 0.015f);
 
             for (int i = 0; i < 46; i++)
@@ -229,7 +233,10 @@ namespace HappyHerd
 
             float tallness = pig.sizeDelta.y;
             var (wide, high, up) = Leap(t);
-            pigPicture.sprite = t < Land ? leaping : landed;
+            // She runs through the air, and laughs once she has landed (that drawing has no bones).
+            pigPicture.Show(t < Land ? leaping : landed, t < Land || landed == leaping);
+            pigPicture.Walking = t > 0.12f && t < Land;
+            pigPicture.Phase = t * 20f;
             float grown = Mathf.Lerp(0.72f, 1f, Mathf.Clamp01(t / Land));   // she comes towards us as she leaps
             pig.localScale = new Vector3(wide * grown, high * grown, 1f);
             pig.anchoredPosition = new Vector2(pigFoot.x, -(pigFoot.y - up * tallness));
@@ -240,6 +247,11 @@ namespace HappyHerd
                 float since = t - FriendsAt - (friends.Count - 1 - i) * 0.12f;
                 float jump = since > 0f ? Mathf.Abs(Mathf.Sin(since * (4.6f + i * 0.35f))) : 0f, pop = since > 0f ? ButtonFeel.Back(since / 0.3f) : 0f;
                 float squash = 0.08f * Mathf.Max(0f, 1f - jump * 3f);
+                // Each time one comes down her ears fly, and her tail doesn't stop wagging.
+                float hops = since > 0f ? Mathf.Floor(since * (4.6f + i * 0.35f) / Mathf.PI) : 0f;
+                if (since > 0f) cheerers[i].Motion.Wag(0.5f);
+                if (hops > hopped[i]) cheerers[i].Motion.Bump(0.8f);
+                hopped[i] = hops;
                 shades[i].localScale = Vector3.one * (pop * (1f - 0.25f * jump));
                 friends[i].localScale = new Vector3(pop * (1f + squash), pop * (1f - squash), 1f);
                 friends[i].localPosition = new Vector3(friends[i].localPosition.x, FriendFoot(i) + jump * tallness * 0.075f, 0f);

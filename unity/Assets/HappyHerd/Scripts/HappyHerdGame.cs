@@ -359,6 +359,7 @@ namespace HappyHerd
                 effects.Burst(at, Color.white, 12, Shape.Sparkle);   // a camera's flash, or the papers in safe hands
                 effects.Burst(at, Painter.Hex("#FFD166"), 8);
             };
+            sim.StoneRang += voice.Chime;
             sim.OrbCollected += orb => effects.Burst(orb.position,
                 Painter.Hex(orb.step == 1 ? "#FFD166" : orb.step == 2 ? "#34D399" : "#A78BFA"), 8, Shape.Sparkle);
             sim.Struck += (damage, angle) =>

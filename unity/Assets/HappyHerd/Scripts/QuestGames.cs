@@ -36,7 +36,7 @@ namespace HappyHerd
 
         public static bool IsGame(QuestAction action) =>
             action == QuestAction.LeadCamera || action == QuestAction.OinkOnCue || action == QuestAction.Fetch
-            || action == QuestAction.Tag || IsTownGame(action) || IsFarmGame(action);
+            || action == QuestAction.Tag || IsTownGame(action) || IsFarmGame(action) || IsForestGame(action);
 
         /// <summary>How many parts the waiting visitor's game has.</summary>
         public int QuestGameCount => CountOf(config, Visitor?.quest.action ?? QuestAction.Fetch);
@@ -54,6 +54,7 @@ namespace HappyHerd
                 for (int i = 0; i < config.questGameCount; i++) marks.Add(new QuestMark { position = MarkSpot(at) });
             else if (IsTownGame(quest.action)) SetUpTownGame(Visitor);
             else if (IsFarmGame(quest.action)) SetUpFarmGame(Visitor);
+            else if (IsForestGame(quest.action)) SetUpForestGame(Visitor);
         }
 
         /// <summary>An open spot away from the visitor and the other marks.</summary>
@@ -87,6 +88,7 @@ namespace HappyHerd
             else if (v.quest.action == QuestAction.Fetch) Fetch(v);
             else if (v.quest.action == QuestAction.Tag) Tag(v, dt);
             else if (IsFarmGame(v.quest.action)) UpdateFarmGame(v, dt);
+            else if (IsForestGame(v.quest.action)) UpdateForestGame(v, dt);
             else UpdateTownGame(v, dt, direction);
         }
 
@@ -283,6 +285,7 @@ namespace HappyHerd
                 if (Visitor.quest.action == QuestAction.OinkOnCue || !IsGame(Visitor.quest.action) || !Visitor.Arrived) return Visitor.position;
                 if (IsTownGame(Visitor.quest.action)) return TownGoal(Visitor);
                 if (IsFarmGame(Visitor.quest.action)) return FarmGoal(Visitor);
+                if (IsForestGame(Visitor.quest.action)) return ForestGoal(Visitor);
                 Vector2? next = null;
                 foreach (var mark in marks)
                     if (!mark.done && (next == null || (mark.position - PlayerPosition).sqrMagnitude < (next.Value - PlayerPosition).sqrMagnitude)) next = mark.position;

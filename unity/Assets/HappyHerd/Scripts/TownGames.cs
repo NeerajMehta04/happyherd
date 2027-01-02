@@ -24,6 +24,8 @@ namespace HappyHerd
             QuestAction.Race => 4,
             QuestAction.Votes => config.votesNeeded,
             QuestAction.Creep => 1,
+            QuestAction.Guide => 1,
+            QuestAction.Drawing => 1,
             _ => config.questGameCount,
         };
 

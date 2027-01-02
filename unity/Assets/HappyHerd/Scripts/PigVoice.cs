@@ -99,6 +99,19 @@ namespace HappyHerd
             bell.Play();
         }
 
+        /// <summary>One of the scientist's four stones rings, each with a note of its own.</summary>
+        public void Chime(int stone)
+        {
+            if (Mode == SoundMode.Off) return;
+            if (chime == null) chime = Made("Chime", 0.8f, t =>
+                (Mathf.Sin(2f * Mathf.PI * 523f * t) + 0.35f * Mathf.Sin(2f * Mathf.PI * 1569f * t) * Mathf.Exp(-t * 8f)) * 0.5f * Mathf.Exp(-t * 4.5f) * Mathf.Clamp01(t / 0.005f));
+            chime.pitch = new[] { 1f, 1.26f, 1.5f, 2f }[stone % 4];
+            chime.volume = Mode == SoundMode.Gentle ? 0.18f : 0.34f;
+            chime.Play();
+        }
+
+        AudioSource chime;
+
         /// <summary>The crate's gate falls shut: iron on iron. Soft in Gentle.</summary>
         public void Clang()
         {

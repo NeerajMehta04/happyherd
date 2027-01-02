@@ -43,6 +43,7 @@ namespace HappyHerd.Tests
         public void FreeingAPigBringsHerToTheField()
         {
             var quest = book.quests.First(q => q.id == "sanctuary-founder");
+            (quest.action, quest.seconds) = (QuestAction.Approach, 3f);
             sim.Visit(quest, sim.PlayerPosition + new Vector2(40, 0));
             Run(3.3f);
             Assert.AreEqual(1, sim.Friends.Count);

@@ -136,6 +136,17 @@ namespace HappyHerd
             Pictures.TryGetValue(quest, out var drawn) && Resources.Load<Texture2D>("Characters/" + drawn.picture) != null
                 ? drawn.height - 2f : 30f;
 
+        /// <summary>At the top edge there is no room over a visitor for a name and a bubble, so they go beside them.</summary>
+        static bool AtTheTop(Visitor v) => v.position.y - LabelHeight(v.quest.id) < 50f;
+
+        /// <summary>Where the visitor's name stands: over them, or under their feet at the top edge.</summary>
+        public static Vector2 NameSpot(Visitor v) => v.position + new Vector2(0f, AtTheTop(v) ? 46f : -LabelHeight(v.quest.id));
+
+        /// <summary>Where their bubble floats: over the name, or beside their head, on the field's side.</summary>
+        public static Vector2 BubbleSpot(Visitor v, float fieldSize) => AtTheTop(v)
+            ? v.position + new Vector2(v.position.x < fieldSize / 2f ? 40f : -40f, Mathf.Max(24f - v.position.y, -LabelHeight(v.quest.id) + 26f))
+            : v.position - new Vector2(0f, LabelHeight(v.quest.id) + 30f);
+
         public void Clear()
         {
             if (visitorRoot != null) Destroy(visitorRoot);
@@ -238,7 +249,7 @@ namespace HappyHerd
                     shownFor += Time.deltaTime;
                     float pop = shownFor < 0.25f ? 0.6f + 0.6f * Mathf.Sin(shownFor / 0.25f * Mathf.PI * 0.5f) : 1f;
                     float bob = Mathf.Sin(Time.time * 2.6f) * 1.5f;
-                    bubble.position = HappyHerdGame.ToWorld(v.position - new Vector2(0, LabelHeight(v.quest.id) + 30f + bob), fieldSize);
+                    bubble.position = HappyHerdGame.ToWorld(BubbleSpot(v, fieldSize) - new Vector2(0, bob), fieldSize);
                     bubble.localScale = Vector3.one * pop;
                     if (v.quest.action == QuestAction.Creep)
                     {

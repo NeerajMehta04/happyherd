@@ -252,6 +252,33 @@ namespace HappyHerd.Tests
             Assert.IsFalse(root.GetComponentsInChildren<RectTransform>().Any(r => r.name == "Cloud"));
         }
 
+        [Test]
+        public void ThePigsOnThePagesHaveBones()
+        {
+            var shader = Resources.Load<Shader>("Shaders/PigPicture");
+            Assert.IsNotNull(shader);
+            Assert.IsTrue(shader.isSupported);
+            screens.ShowTitle();
+            var her = root.GetComponentsInChildren<PigPicture>().First(p => p.name == "Her");
+            her.Walking = true;
+            her.Phase = 1.2f;
+            for (int i = 0; i < 10; i++) her.Step(0.03f);
+            Assert.Greater(Mathf.Abs(her.material.GetVector("_Legs").x), 0.03f);
+            Assert.Greater(her.material.GetVector("_Across").x, 0f);
+            // Another drawing (her laugh) has no such joints, so it stays as it is.
+            her.Show(CharacterArt.Load("sow-oink", 70f, 20f), false);
+            her.Step(0.03f);
+            Assert.AreEqual(Vector4.zero, her.material.GetVector("_Legs"));
+        }
+
+        [Test]
+        public void SheWalksTheRoadOnHerOwnLegs()
+        {
+            progress.furthestPlace = 3;
+            screens.ShowWhereTo(() => { });
+            Assert.IsNotNull(root.GetComponentsInChildren<PigPicture>().First(p => p.name == "Her"));
+        }
+
         [TestCase(1080, 2340)]
         [TestCase(1080, 1920)]
         [TestCase(1920, 1080)]

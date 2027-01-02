@@ -39,6 +39,10 @@ namespace HappyHerd
                 QuestAction.Photos => "Pose for 3 photos",
                 QuestAction.Recipe => "Bring 3 vegetables",
                 QuestAction.Buckets => "Where is the apple?",
+                QuestAction.Guide => "Lead the piglet home",
+                QuestAction.Samples => "Catch the murky water",
+                QuestAction.Lights => "Repeat the lights",
+                QuestAction.Drawing => "Draw a heart",
                 _ => quest.hint,
             };
         }
@@ -105,6 +109,7 @@ namespace HappyHerd
             {
                 QuestAction.EatNear => "Food/apple",
                 QuestAction.EatGolden => "Food/golden",
+                QuestAction.Guide => "Characters/piglet-face",
                 _ => null,
             };
             var texture = name != null ? Resources.Load<Texture2D>(name) : null;
@@ -179,6 +184,9 @@ namespace HappyHerd
                 case QuestAction.Photos: QuestGameArt.DrawFrame(p, 9f); break;
                 case QuestAction.Recipe: QuestGameArt.DrawPlate(p, 0.7f); break;
                 case QuestAction.Buckets: QuestGameArt.DrawBucket(p, 0.6f); break;
+                case QuestAction.Samples: QuestGameArt.DrawBottle(p, 0.9f); break;
+                case QuestAction.Lights: QuestGameArt.DrawLights(p); break;
+                case QuestAction.Drawing: QuestGameArt.DrawDottedHeart(p); break;
                 case QuestAction.EatNear:
                     p.Outlined(ink, 1.4f, () => p.Circle(0, 1, 8, red));
                     p.Line(0, -6, 2, -10, 2f, ink);

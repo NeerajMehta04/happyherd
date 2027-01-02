@@ -84,10 +84,10 @@ namespace HappyHerd
                     var coat = PigCoats.Standing(name, 51f, 14f);
                     if (coat == null) continue;
                     float x = 250f + (i % 2 == 0 ? -1f : 1f) * (72f + i / 2 * 56f);
-                    Picture(page, name, coat, x - 28f, 232, 56, 56);
+                    PigPicture.Make(page, name, coat, x - 28f, 232, 56, 56, i + 1.4f);
                 }
                 var sow = CharacterArt.Load("sow-happy", 70f, 20f);
-                if (sow != null) Picture(page, "Her", sow, 205, 204, 90, 90);
+                if (sow != null) PigPicture.Make(page, "Her", sow, 205, 204, 90, 90);
 
                 UiKit.Button(page, 120, 304, 260, 56, PlayLabel(progress), UiKit.Go, UiKit.OnAccent, menu.play, 30);
                 UiKit.Box(page, 90, 361, 320, 22, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.88f), UiKit.Shape.Fill);
