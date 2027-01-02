@@ -30,6 +30,8 @@ namespace HappyHerd
             /// <summary>Where she waits for the vet; null when she doesn't.</summary>
             public Vector2? waits;
             public bool moving, strolling;
+            /// <summary>How she moves now, in units a second.</summary>
+            internal Vector2 pace;
             public Apple apple;
             /// <summary>She is where she loves to be, doing what she does there.</summary>
             public bool Settled => !moving && (at - home.spot).sqrMagnitude < 200f;
@@ -781,6 +783,9 @@ namespace HappyHerd
             CameHome?.Invoke(Growing);
         }
 
+        /// <summary>How she moves now, as a share of her full speed.</summary>
+        Vector2 pace;
+
         void Walk(float dt, Vector2 push)
         {
             if (push.sqrMagnitude > 0.0001f) goal = null;
@@ -799,7 +804,9 @@ namespace HappyHerd
                 if (DoingLeft <= 0f || push.magnitude > 0.3f && DoingLeft < 1.8f && Doing != Deed.Dig) Doing = Deed.None;
             }
             bool water = IsWater(Her), mud = IsMud(Her);
-            Moving = Doing == Deed.None && push.magnitude > 0.08f;
+            pace = Doing != Deed.None ? Vector2.zero : Glide.Toward(pace, push.magnitude > 0.08f ? push : Vector2.zero, dt, book.startSeconds, book.stopSeconds);
+            push = pace;
+            Moving = push.magnitude > 0.05f;
             if (Moving)
             {
                 var before = Her;
@@ -835,7 +842,11 @@ namespace HappyHerd
             }
             Self.hop = Mathf.Max(0f, Self.hop - dt);
             if (Role != Role.Pig && !IsWater(Her) && new Vector2(Her.x - You.x, (Her.y - You.y) * 1.3f).magnitude < best) Near = Self;
-            foreach (var friend in Friends) Live(friend, dt);
+            foreach (var friend in Friends)
+            {
+                Live(friend, dt);
+                if (!friend.moving) friend.pace = Vector2.zero;
+            }
             if (Near != null && !Near.moving && !Held(Near) && Near.home.life != HomeLife.Rest) Near.side = You.x > Near.at.x ? 1f : -1f;
             if (Role == Role.Vet)
             {
@@ -943,10 +954,14 @@ namespace HappyHerd
                 else if (friend.called <= 0f) { friend.wait = 3f + random() * 6f; friend.strolling = false; }
                 return;
             }
-            var step = way.normalized * (speed * dt);
+            // She gets going softly, takes corners round, and slows down for the last steps.
+            var wish = way.normalized * Mathf.Min(speed, 24f + way.magnitude * 5f);
+            friend.pace = Vector2.MoveTowards(friend.pace, wish, speed * dt / Mathf.Max(0.01f, book.startSeconds));
+            if (Vector2.Dot(friend.pace, way) < 0f) friend.pace = Vector2.zero;   // never past it and round it
+            var step = Vector2.ClampMagnitude(friend.pace * dt, way.magnitude);
             friend.at = friend.home.life == HomeLife.Wander || friend.apple != null || friend.called > 0f ? Free(friend.at + step, 12f) : friend.at + step;
             if (Mathf.Abs(way.x) > 6f) friend.side = Mathf.Sign(way.x);
-            friend.step += speed * dt / 30f * Mathf.PI;
+            friend.step += step.magnitude / 30f * Mathf.PI;
             friend.moving = true;
         }
 

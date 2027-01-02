@@ -110,7 +110,7 @@ namespace HappyHerd
             CalmLeft = Mathf.Max(0f, CalmLeft - real);
             elapsed += dt;
             if (CrateStage == CrateStage.None) Move(dt, direction);
-            else PlayerPosition = CratePosition;
+            else { PlayerPosition = CratePosition; walk = Vector2.zero; }
             Grow(dt);
             UpdateRoad(dt);
             UpdatePlace(dt);
@@ -268,13 +268,21 @@ namespace HappyHerd
         /// <summary>How near the edge of the field she can walk: to the fence, or in the Town into the lanes along its thin wall.</summary>
         float Edge => Place.look == PlaceLook.Town ? Mathf.Min(config.fenceMargin, Map.cell + Body) : config.fenceMargin;
 
+        /// <summary>How she moves now, as a share of her full speed: it follows what the player asks for softly.</summary>
+        Vector2 walk;
+
         void Move(float dt, Vector2 direction)
         {
             direction = Pace(direction);
             if (Tiptoe) direction *= config.creepPace;
+            direction = walk = Glide.Toward(walk, direction, dt, config.startSeconds, config.stopSeconds);
             float min = Edge, max = config.fieldSize - Edge;
             var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * TerrainSpeed * dt);
+            var before = PlayerPosition;
             PlayerPosition = Map.Slide(PlayerPosition, new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max)), Body);
+            // What a wall has stopped is gone, or she would be slow to turn away from it.
+            if (Mathf.Abs(PlayerPosition.x - before.x) < 0.001f) walk.x = 0f;
+            if (Mathf.Abs(PlayerPosition.y - before.y) < 0.001f) walk.y = 0f;
         }
 
         void EatFood()

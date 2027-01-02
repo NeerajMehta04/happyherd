@@ -103,7 +103,7 @@ namespace HappyHerd.Tests
             her = land.Her;
             Run(land, 0.5f, Vector2.right);
             Assert.Greater(land.Care.at.x, care.x + 40f);
-            Assert.Less((land.Her - her).magnitude, 5f, "she does not follow the stick now");
+            Assert.Less((land.Her - her).magnitude, 20f, "she comes to a gentle stop and does not follow the stick now");
             land.Be(Role.Pig);
             Assert.AreEqual(land.Her, land.You);
         }

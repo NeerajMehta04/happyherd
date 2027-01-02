@@ -57,6 +57,8 @@ namespace HappyHerd
         public Vector2 start = new Vector2(1470f, 1465f);
         [Tooltip("Units a second; the window is about 690 units wide.")]
         public float walkSpeed = 210f;
+        [Tooltip("Seconds she, her friends, the carer and the vet take to get going and to stop.")]
+        public float startSeconds = 0.22f, stopSeconds = 0.16f;
         [Tooltip("How fast she is in water and mud, as a share.")]
         public float wadeShare = 0.6f;
         public float sowHeight = 114f, friendHeight = 104f;

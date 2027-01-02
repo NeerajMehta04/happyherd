@@ -46,6 +46,8 @@ namespace HappyHerd
         [Header("Pig")]
         public Vector2 playerStart = new Vector2(240f, 240f);
         public float playerSpeed = 115f;
+        [Tooltip("Seconds she takes to reach her full speed and to come to a stop. 0: at once, as in the web game.")]
+        public float startSeconds = 0.13f, stopSeconds = 0.09f;
         public float playerRadius = 15f;
         [Tooltip("How close the middle of a pig or hunter may come to a wall. Small enough to fit a one-square gap.")]
         public float bodyRadius = 10f;

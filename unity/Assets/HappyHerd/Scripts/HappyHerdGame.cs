@@ -21,14 +21,16 @@ namespace HappyHerd
         Camera view;
         Transform pig, pigShadow;
         SkyLight skyLight;
-        Material pigPlain;
+        PigBody pigBones;
+        readonly PigMotion pigMotion = new PigMotion();
+        Mood pigMood;
+        float caped;   // which share of the picture's height right of its middle she stands in the caped one
         Sprite pinkPig;
         const float SowHeight = 58f;
         Sprite[] moods;   // by Mood; null when there are no sow pictures
         Sprite[] capeFrames;   // the super pig: cape level, up and down; null without the pictures
         /// <summary>Her two walk frames' legs under each face, by mood then frame; null without the pictures.</summary>
-        Sprite[][] walkFrames;
-        Sprite[][] capeSteps;   // for each cape picture, her two walk frames; null without them
+        Sprite[] chargeFrames;
         float flutter;
         float pleased, oinking;
         bool walking, facingRight;
@@ -135,8 +137,7 @@ namespace HappyHerd
             pinkPig = PlaceholderArt.Pig(r, ppu);
             moods = LoadMoods(r + 2f);
             capeFrames = LoadCapeFrames(r + 2f);
-            walkFrames = LoadWalking(moods, r + 2f);
-            capeSteps = LoadCapeSteps(capeFrames, r + 2f);
+            chargeFrames = LoadCharge(moods, r + 2f);
             pig = Make("Pig", pinkPig, 30, transform);
             aura = Make("Super Aura", SuperArt.Aura(ppu), 28, transform);
             cape = Make("Cape", SuperArt.Cape(r, ppu), 29, transform);
@@ -150,7 +151,7 @@ namespace HappyHerd
             rim = Make("Rim", null, 29, pig).GetComponent<SpriteRenderer>();
             foreach (var set in new[] { moods, capeFrames })
                 if (set != null) foreach (var picture in set) RimFor(picture);
-            if (walkFrames != null) foreach (var frames in walkFrames) if (frames != null) foreach (var picture in frames) RimFor(picture);
+            if (chargeFrames != null) foreach (var picture in chargeFrames) RimFor(picture);
             effects = new GameObject("Effects").AddComponent<Effects>();
             effects.transform.SetParent(transform, false);
             effects.Init(config.fieldSize);
@@ -403,6 +404,7 @@ namespace HappyHerd
             sim.Blasted += () =>
             {
                 oinking = 0.6f;
+                pigMotion.Bump();
                 if (sim.Getaway != null) { getawayView.Oink(); return; }
                 effects.Wave(sim.PlayerPosition, sim.IsSuper);
                 effects.Burst(sim.PlayerPosition, Painter.Hex("#FFD166"), 16, Shape.Sparkle);
@@ -440,7 +442,7 @@ namespace HappyHerd
             sim.HayAppeared += () => effects.Burst(sim.Hay.position, Painter.Hex("#E7BE55"), 14);
             sim.HayGone += () => effects.Burst(sim.PlayerPosition, Painter.Hex("#E7BE55"), 4);
             sim.FoodEaten += food => voice.Play(Call.Eat);
-            sim.FoodEaten += food => pleased = 0.8f;
+            sim.FoodEaten += food => { pleased = 0.8f; pigMotion.Nod(); };
             sim.FoodEaten += food =>
                 effects.Burst(food.position, Painter.Hex(FoodColour(food.type)), 5);
             sim.FoodSpawned += AddFoodView;
@@ -854,7 +856,7 @@ namespace HappyHerd
                 if (walking && Mathf.Abs(sim.PlayerPosition.x - lastPosition.x) > Mathf.Max(0.05f, 0.2f * (sim.PlayerPosition - lastPosition).magnitude))
                 {
                     bool right = sim.PlayerPosition.x > lastPosition.x;
-                    if (right != facingRight) sinceTurn = 0f;
+                    if (right != facingRight) { sinceTurn = 0f; pigMotion.Turned(); }
                     facingRight = right;
                 }
                 // Her steps follow the ground she covers, so her feet don't slide (slower in mud, quicker when fast).
@@ -868,7 +870,13 @@ namespace HappyHerd
             // A body, not a card: a small rise and landing squash with each step, a breath when still.
             var pose = CharacterArt.Gait(hop, Time.time);
             float bounce = pose.lift / 3f;
-            pig.localScale = new Vector3(pose.scaleX * CharacterArt.Turn(sinceTurn), pose.scaleY, 1f);
+            if (!paused)
+            {
+                if (pleased > 0f) pigMotion.Wag(0.3f);
+                pigMotion.Update(Time.deltaTime, walking && hop > 0f && sim.CrateStage == CrateStage.None, hop);
+            }
+            var shape = pigMotion.Shape;
+            pig.localScale = new Vector3(pose.scaleX * shape.x * CharacterArt.Turn(sinceTurn), pose.scaleY * shape.y, 1f);
             if (sim.CrateStage != CrateStage.None)
             {
                 hop = 0f;
@@ -906,8 +914,6 @@ namespace HappyHerd
             // Shaded to the place's light, so she stands in the scene rather than on it.
             var tinted = sim.Place.sowTint;
             pigRenderer.color = new Color(tinted.r, tinted.g, tinted.b, 1f - 0.3f * hideFade);
-            pigPlain ??= pigRenderer.sharedMaterial;
-            MudCoat.Show(pigRenderer, pigPlain, mudTint);
             splashTimer -= Time.deltaTime;
             if (sim.InMud && !paused && walking && splashTimer <= 0f)
             {
@@ -915,7 +921,12 @@ namespace HappyHerd
                 splashTimer = 0.2f;
             }
             SyncMood();
+            caped = 0f;
             SyncSuper(bounce);
+            // The one drawing bends; the charge is a leap with its own.
+            pigBones ??= new PigBody(pigRenderer);
+            if (moods == null || pigMood == Mood.Charge && caped == 0f) pigBones.Flat(mudTint);
+            else pigBones.Bend(pigMotion, mudTint, 0f, caped, caped > 0f || pigMood == Mood.Calm);
             SyncRim();
 
             foreach (var pair in foodViews)
@@ -962,38 +973,13 @@ namespace HappyHerd
             };
         }
 
-        /// <summary>The faces she walks with. Charging is a leap (its own picture) and a gathered step in turn.</summary>
-        static readonly Mood[] WalkingMoods = { Mood.Calm, Mood.Happy, Mood.Scared, Mood.Sleepy, Mood.Oink, Mood.Sneak };
-
-        static Sprite[][] LoadWalking(Sprite[] moods, float feet)
+        /// <summary>Charging is a leap (its own picture) and a gathered step in turn; every other face walks on its bones.</summary>
+        static Sprite[] LoadCharge(Sprite[] moods, float feet)
         {
             if (moods == null) return null;
-            var steps = new[] { CharacterArt.Load("sow-walk-1", SowHeight, feet), CharacterArt.Load("sow-walk-2", SowHeight, feet) };
-            if (steps[0] == null || steps[1] == null) return null;
-            var walking = new Sprite[moods.Length][];
-            foreach (var mood in WalkingMoods)
-            {
-                var face = moods[(int)mood];
-                var frames = new[] { CharacterArt.WithLegs(face, steps[0], CharacterArt.SowLegLine), CharacterArt.WithLegs(face, steps[1], CharacterArt.SowLegLine) };
-                if (frames[0] != null && frames[1] != null) walking[(int)mood] = frames;
-            }
             var leap = moods[(int)Mood.Charge];
-            var gathered = CharacterArt.WithLegs(leap, steps[1], CharacterArt.ChargeLegLine);
-            if (gathered != null) walking[(int)Mood.Charge] = new[] { leap, gathered };
-            return walking;
-        }
-
-        static Sprite[][] LoadCapeSteps(Sprite[] capes, float feet)
-        {
-            if (capes == null) return null;
-            var steps = new[] { CharacterArt.Load("sow-walk-1", SowHeight, feet), CharacterArt.Load("sow-walk-2", SowHeight, feet) };
-            var walking = new Sprite[capes.Length][];
-            for (int i = 0; i < capes.Length; i++)
-            {
-                walking[i] = new[] { CharacterArt.CapedLegs(capes[i], steps[0]), CharacterArt.CapedLegs(capes[i], steps[1]) };
-                if (walking[i][0] == null || walking[i][1] == null) return null;
-            }
-            return walking;
+            var gathered = CharacterArt.WithLegs(leap, CharacterArt.Load("sow-walk-2", SowHeight, feet), CharacterArt.ChargeLegLine);
+            return gathered == null ? null : new[] { leap, gathered };
         }
 
         static Sprite[] LoadCapeFrames(float feet)
@@ -1025,9 +1011,8 @@ namespace HappyHerd
             var mood = CharacterArt.SowMood(oinking > 0f, threatened, pleased > 0f || sim.Phase == Phase.Nirvana, tired,
                 sneaking: moving && (sim.Place.dark || sim.Tiptoe), charging: moving && sim.BreakingOut);
             pigRenderer.sprite = moods[(int)mood];
-            // Walking, her legs step (the face stays); a foot comes down at the bottom of each bounce.
-            var steps = walkFrames != null && moving && hop > 0f ? walkFrames[(int)mood] : null;
-            if (steps != null) pigRenderer.sprite = steps[CharacterArt.WalkFrame(hop)];
+            pigMood = mood;
+            if (mood == Mood.Charge && chargeFrames != null && hop > 0f) pigRenderer.sprite = chargeFrames[CharacterArt.WalkFrame(hop)];
             pigRenderer.flipX = facingRight;
         }
 
@@ -1060,8 +1045,7 @@ namespace HappyHerd
             {
                 if (!paused) flutter += dt;
                 int wave = CharacterArt.Flutter(flutter);
-                if (!fading) pigRenderer.sprite = capeSteps != null && walking && hop > 0f
-                    ? capeSteps[wave][CharacterArt.WalkFrame(hop)] : capeFrames[wave];
+                if (!fading) { pigRenderer.sprite = capeFrames[wave]; caped = CharacterArt.CapedRight; }
             }
             var gold = new Color(1f, 0.92f, 0.5f);
             // A lighter gold on the pictures, so her drawn cape stays red.

@@ -59,6 +59,10 @@ namespace HappyHerd
         readonly List<Transform> wheels = new List<Transform>(), farmerWheels = new List<Transform>();
         readonly List<SpriteRenderer> bales = new List<SpriteRenderer>(), roadBales = new List<SpriteRenderer>();
         Sprite bale, calm, happy, scaredSow, charge, oink;
+        PigBody bones;
+        readonly PigMotion motion = new PigMotion();
+        bool drawnSow;
+        float stride;
         float oinking;
 
         public void Init(float size)
@@ -162,6 +166,8 @@ namespace HappyHerd
             charge = CharacterArt.Load("sow-charge", 58f, 17f) ?? calm;
             oink = CharacterArt.Load("sow-oink", 58f, 17f) ?? happy;
             sow = HappyHerdGame.Make("Sow", calm, 71, truck).GetComponent<SpriteRenderer>();
+            bones = new PigBody(sow);
+            drawnSow = CharacterArt.Load("sow-calm", 58f, 17f) != null;
             var body = HappyHerdGame.Make("Truck Body", drawnTruck ?? GetawayArt.Pickup(ppu), drawnTruck != null ? 73 : 72, truck);
             body.position = corner;
             if (drawnTruck == null)
@@ -230,8 +236,13 @@ namespace HappyHerd
             if (walking) facingRight = g.SowX > lastSowX;
             lastSowX = g.SowX;
             sow.sprite = g.Hurrying ? charge : oinking > 0f ? oink : scared > 0f || g.Gap < 0.18f ? scaredSow : pleased > 0f ? happy : walking && !facingRight ? charge : calm;
+            bool leaps = sow.sprite == charge;
+            stride = walking ? stride + dt * 11f : 0f;
+            if (pleased > 0f) motion.Wag(0.3f);
+            motion.Update(dt, walking && !leaps, stride);
             sow.flipX = facingRight;   // the pictures face left, towards the back of the truck
             sow.transform.localRotation = Quaternion.Euler(0, 0, walking ? Mathf.Sin(distance * 0.12f) * 5f : 0f);
+            if (!drawnSow || leaps) bones.Flat(); else bones.Bend(motion, 0f, 0f, 0f, sow.sprite == calm);
             for (int i = 0; i < bales.Count; i++) bales[i].enabled = i < g.Bales;
 
             // The farmer's pickup: off to the left when far behind, nose to the tailgate when he catches up.

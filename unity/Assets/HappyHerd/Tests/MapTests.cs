@@ -40,7 +40,7 @@ namespace HappyHerd.Tests
 
         void Walk(Vector2 direction, float seconds)
         {
-            for (int i = 0; i < Mathf.RoundToInt(seconds * 10); i++) sim.Step(0.1f, direction);
+            for (int i = 0; i < Mathf.RoundToInt(seconds * 50); i++) sim.Step(0.02f, direction);
         }
 
         [Test]

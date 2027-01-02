@@ -19,8 +19,8 @@ namespace HappyHerd
             public float step, turned = 1f, sparkle, side;
             public bool drawn;
             public SpriteRenderer picture;
-            public Sprite standing;
-            public Sprite[] walking;   // left and right leg forward; null without the pictures
+            public PigBody bones;
+            public PigMotion motion;
         }
 
         class Joining
@@ -72,7 +72,7 @@ namespace HappyHerd
 
         public void Clear()
         {
-            foreach (var view in views.Values) Destroy(view.root);
+            foreach (var view in views.Values) { view.bones.Dispose(); Destroy(view.root); }
             views.Clear();
             foreach (var j in joining) Destroy(j.root);
             joining.Clear();
@@ -93,6 +93,8 @@ namespace HappyHerd
             if (!views.TryGetValue(friend, out var view)) return;
             views.Remove(friend);
             Destroy(view.glow.gameObject);
+            view.bones.Flat();
+            view.bones.Dispose();
             joining.Add(new Joining { body = view.body, root = view.root, from = friend.position, t = 0f });
         }
 
@@ -126,8 +128,8 @@ namespace HappyHerd
                     HappyHerdGame.Make("Shadow", shadow, 3, root.transform).name = "Shadow";
                     view.drawn = drawn.Contains(friend.name);
                     view.picture = view.body.GetComponent<SpriteRenderer>();
-                    view.standing = view.picture.sprite;
-                    if (view.drawn) view.walking = PigCoats.Walking(friend.name, 51f, radius + 2f);
+                    view.bones = new PigBody(view.picture);
+                    view.motion = new PigMotion(Mathf.Repeat(Mathf.Abs(friend.name.GetHashCode()) * 0.13f, 9f));
                     views[friend] = view;
                 }
 
@@ -135,8 +137,6 @@ namespace HappyHerd
                 float moved = (at - view.last).magnitude;
                 view.last = at;
                 view.step = CharacterArt.Step(view.step, moved, dt);
-                // Her legs take turns as she walks, like the sow's.
-                if (view.walking != null) view.picture.sprite = view.step > 0f ? view.walking[CharacterArt.WalkFrame(view.step)] : view.standing;
                 var pose = CharacterArt.Gait(view.step, Time.time + friend.age);
                 float arrive = Mathf.Clamp01(friend.age / 0.4f);   // pops in
 
@@ -144,13 +144,17 @@ namespace HappyHerd
                 float distance = (sim.PlayerPosition - at).magnitude;
                 float side = distance < meetRadius * CloseMeets && view.step == 0f
                     ? (sim.PlayerPosition.x >= at.x ? 1f : -1f) : friend.facing;
-                if (side != view.side) { view.side = side; view.turned = 0f; }
+                if (side != view.side) { view.side = side; view.turned = 0f; view.motion.Turned(); }
                 view.turned += dt;
+                // She walks on her own legs, like the sow, and wags her tail when she comes.
+                if (distance < meetRadius * CloseMeets) view.motion.Wag(0.3f);
+                view.motion.Update(dt, view.step > 0f, view.step);
                 float width = CharacterArt.Turn(view.turned);
 
                 view.body.position = HappyHerdGame.ToWorld(at - new Vector2(0, pose.lift), fieldSize);
                 // The drawn picture faces left, the painted one faces the viewer.
                 view.body.localScale = new Vector3((view.drawn ? -side : side) * pose.scaleX * width, pose.scaleY, 1f) * arrive;
+                if (view.drawn) view.bones.Bend(view.motion);
 
                 float strength = GlowStrength(distance, meetRadius, Time.time + friend.age) * arrive;
                 view.glow.position = HappyHerdGame.ToWorld(at + new Vector2(0, radius + 1f), fieldSize);
@@ -171,7 +175,7 @@ namespace HappyHerd
             // Friends that left the list without being met (a new life) disappear.
             var stale = new List<Friend>();
             foreach (var friend in views.Keys) if (!Contains(sim, friend)) stale.Add(friend);
-            foreach (var friend in stale) { Destroy(views[friend].root); views.Remove(friend); }
+            foreach (var friend in stale) { views[friend].bones.Dispose(); Destroy(views[friend].root); views.Remove(friend); }
 
             for (int i = joining.Count - 1; i >= 0; i--)
             {

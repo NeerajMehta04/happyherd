@@ -29,6 +29,7 @@ namespace HappyHerd
             public float kneelSide;
             public bool Kneels => kneel != null && busy > 0f && !moving;
             internal Vector2? goal;
+            internal Vector2 pace;
             internal float goalFor, wait = 6f;
             internal Friend to;
             internal int chores;
@@ -343,7 +344,8 @@ namespace HappyHerd
             }
             else if (!led) push = Vector2.zero;
             push = Vector2.ClampMagnitude(push, 1f);
-            if (push.magnitude > 0.08f) Go(care, push, dt); else care.step = 0f;
+            care.pace = Glide.Toward(care.pace, push.magnitude > 0.08f ? push : Vector2.zero, dt, book.startSeconds, book.stopSeconds);
+            if (care.pace.magnitude > 0.05f) Go(care, care.pace, dt); else care.step = 0f;
         }
 
         void Go(Keeper who, Vector2 push, float dt)

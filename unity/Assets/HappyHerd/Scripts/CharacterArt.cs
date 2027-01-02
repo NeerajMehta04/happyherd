@@ -75,17 +75,10 @@ namespace HappyHerd
         /// walk frame's legs are put under any face (the pictures share one crop, so the bodies line up).
         /// </summary>
         public const float SowLegLine = 0.23f;
-        /// <summary>
-        /// The same line for the charging picture (its legs reach forward, so the join is right under her chin) and the
-        /// caped one (under the knot and most of the cape).
-        /// </summary>
-        public const float ChargeLegLine = 0.285f, CapeLegLine = 0.15f;
-        /// <summary>
-        /// How far right and down (in picture pixels) she stands in the wider caped pictures, and how much of the plain
-        /// picture's width holds her legs: beyond it hangs the cape.
-        /// </summary>
-        public const int CapeLegsRight = 28, CapeLegsDown = 1;
-        public const float CapeLegsWidth = 0.83f;
+        /// <summary>The same line for the charging picture: its legs reach forward, so the join is right under her chin.</summary>
+        public const float ChargeLegLine = 0.285f;
+        /// <summary>How far right of the middle of the wider caped pictures she stands, in heights of the picture.</summary>
+        public const float CapedRight = 0.0115f;
 
         /// <summary>
         /// <paramref name="top"/> with the legs of <paramref name="legs"/>: the two pictures blended over a narrow
@@ -93,38 +86,21 @@ namespace HappyHerd
         /// <paramref name="top"/>, and readable, so it can have an outline too. Null when either can't be read or
         /// they are not the same size.
         /// </summary>
-        public static Sprite WithLegs(Sprite top, Sprite legs, float line) => WithLegs(top, legs, line, 0, 0, 1f);
-
-        /// <summary>The caped picture with a walk frame's legs; the cape itself is left alone.</summary>
-        public static Sprite CapedLegs(Sprite caped, Sprite legs) => WithLegs(caped, legs, CapeLegLine, CapeLegsRight, CapeLegsDown, CapeLegsWidth);
-
-        /// <param name="right">How far right the legs go in <paramref name="top"/>, when it is the wider picture.</param>
-        /// <param name="down">How far down.</param>
-        /// <param name="width">The share of the legs picture's width that is used.</param>
-        static Sprite WithLegs(Sprite top, Sprite legs, float line, int right, int down, float width)
+        public static Sprite WithLegs(Sprite top, Sprite legs, float line)
         {
             if (top == null || legs == null || !top.texture.isReadable || !legs.texture.isReadable) return null;
             var a = top.textureRect; var b = legs.textureRect;
-            int legsWide = (int)b.width;
-            bool fits = right == 0 ? (int)a.width == legsWide : right + legsWide <= (int)a.width;
-            if (!fits || (int)a.height != (int)b.height) return null;
+            if ((int)a.width != (int)b.width || (int)a.height != (int)b.height) return null;
             int w = (int)a.width, h = (int)a.height, band = Mathf.Max(2, h / 26);
             var upper = top.texture.GetPixels((int)a.x, (int)a.y, w, h);
-            var lower = legs.texture.GetPixels((int)b.x, (int)b.y, legsWide, h);
+            var lower = legs.texture.GetPixels((int)b.x, (int)b.y, w, h);
             float seam = line * h;
             for (int y = 0; y < h; y++)
             {
                 // 0 at and above the band's top (her body and face), 1 below it (the walk frame's legs).
                 float t = Mathf.Clamp01((seam + band / 2f - y) / band);
                 if (t <= 0f) continue;
-                int from = y + down;   // rows count from the bottom
-                for (int x = 0; x < w; x++)
-                {
-                    int lx = x - right;
-                    if (lx >= legsWide * width) break;
-                    var leg = lx < 0 || from >= h ? Color.clear : lower[from * legsWide + lx];
-                    upper[y * w + x] = Color.Lerp(upper[y * w + x], leg, t);
-                }
+                for (int i = y * w; i < (y + 1) * w; i++) upper[i] = Color.Lerp(upper[i], lower[i], t);
             }
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels(upper);

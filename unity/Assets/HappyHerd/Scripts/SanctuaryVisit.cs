@@ -76,7 +76,7 @@ namespace HappyHerd
             {
                 sanctuaryView = new GameObject("Sanctuary View").AddComponent<SanctuaryView>();
                 sanctuaryView.transform.SetParent(transform, false);
-                sanctuaryView.Init(moods, walkFrames);
+                sanctuaryView.Init(moods);
                 sanctuaryHud = UiKit.Node("Sanctuary HUD", canvas.transform, 0, 0, 0, 0).gameObject.AddComponent<SanctuaryHud>();
                 sanctuaryHud.transform.SetSiblingIndex(screens.transform.GetSiblingIndex());
                 fieldPaper = view.backgroundColor;

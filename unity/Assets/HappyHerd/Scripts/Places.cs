@@ -281,6 +281,7 @@ namespace HappyHerd
             foods.Clear();
             FoodCleared?.Invoke();
             PlayerPosition = Map.NearestOpen(ArrivesAt, Body);
+            walk = Vector2.zero;
             for (int i = 0; i < friends.Count; i++)
             {
                 var beside = PlayerPosition + new Vector2((i % 2 == 0 ? -1f : 1f) * (36f + 14f * (i / 2)), 28f);

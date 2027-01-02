@@ -351,7 +351,7 @@ namespace HappyHerd.Tests
         }
 
         [Test]
-        public void HerFeetTakeTurnsWhileSheSneaksChargesAndWearsTheCape()
+        public void HerFeetTakeTurnsWhileSheSneaksAndCharges()
         {
             Sprite left = CharacterArt.Load("sow-walk-1", 51f, 16f), right = CharacterArt.Load("sow-walk-2", 51f, 16f);
             var sneak = CharacterArt.Load("sow-sneak", 51f, 16f);
@@ -361,18 +361,6 @@ namespace HappyHerd.Tests
             var gathered = CharacterArt.WithLegs(leap, right, CharacterArt.ChargeLegLine);
             Assert.Greater(Different(leap, gathered, 0f, 0.23f), 300, "charging");
             Assert.AreEqual(0, Different(leap, gathered, 0.35f, 1f), "her face stays");
-
-            foreach (var name in new[] { "sow-super", "sow-super-up", "sow-super-down" })
-            {
-                var caped = CharacterArt.Load(name, 51f, 16f);
-                Sprite one = CharacterArt.CapedLegs(caped, left), two = CharacterArt.CapedLegs(caped, right);
-                Assert.IsNotNull(one, name);
-                Assert.IsNotNull(two, name);
-                Assert.AreEqual(caped.bounds.size, one.bounds.size);
-                Assert.AreEqual(caped.bounds.center, one.bounds.center, "she stays in place");
-                Assert.Greater(Different(one, two, 0f, 0.2f), 200, name);
-                Assert.AreEqual(0, Different(caped, one, 0.2f, 1f), "her face and cape stay");
-            }
         }
 
         [Test]

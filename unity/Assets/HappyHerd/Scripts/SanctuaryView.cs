@@ -42,7 +42,8 @@ namespace HappyHerd
             public Transform body, shade, ring, straw, medal;
             public SpriteRenderer picture, face;
             public float turned = 1f, side, mud;
-            public Material plain;
+            public PigBody bones;
+            public PigMotion motion;
         }
 
         Sanctuary land;
@@ -71,9 +72,9 @@ namespace HappyHerd
 
         Transform sow, sowShade, sowRing, sowStraw;
         SpriteRenderer sowPicture;
-        Material sowPlain;
+        PigBody sowBones;
+        readonly PigMotion sowMotion = new PigMotion();
         Sprite[] moods;
-        Sprite[][] walking;
         Transform bowl, bowlFront;
         Person carer, vet;
         readonly List<Transform> inBowl = new List<Transform>();
@@ -84,12 +85,8 @@ namespace HappyHerd
         static Vector3 World(Vector2 p) => HappyHerdGame.ToWorld(p + Offset, 480f);
         static int Order(float y) => StandOrder + Mathf.RoundToInt(Mathf.Clamp(y, 0f, 2800f) * 2f);
 
-        /// <param name="moods">The sow's faces by Mood, and her steps under each; as on the field.</param>
-        public void Init(Sprite[] moods, Sprite[][] walking)
-        {
-            this.moods = moods;
-            this.walking = walking;
-        }
+        /// <param name="moods">The sow's faces by Mood, as on the field.</param>
+        public void Init(Sprite[] moods) => this.moods = moods;
 
         public void Begin(Sanctuary land, SanctuaryBook book)
         {
@@ -113,7 +110,7 @@ namespace HappyHerd
             sowShade = Make("Her Shade", shade, ShadowOrder, root);
             sow = Make("Her", moods != null ? moods[0] : PlaceholderArt.Pig(24f, HappyHerdGame.PixelsPerUnit), 0, root);
             sowPicture = sow.GetComponent<SpriteRenderer>();
-            sowPlain = sowPicture.sharedMaterial;
+            sowBones = new PigBody(sowPicture);
             sowRing = Make("Her Ring", water, 0, root);
             sowStraw = Bed(land.Her);
             carer = Put(land.Care, "carer", SanctuaryBook.Founder);
@@ -419,7 +416,8 @@ namespace HappyHerd
             pig.shade = Make("Shade", shade, ShadowOrder, root);
             pig.body = Make(friend.name, null, 0, root);
             pig.picture = pig.body.GetComponent<SpriteRenderer>();
-            pig.plain = pig.picture.sharedMaterial;
+            pig.bones = new PigBody(pig.picture);
+            pig.motion = new PigMotion(friend.phase + pigs.Count * 1.7f);
             pig.ring = Make("Ring", water, 0, root);
             if (friend.home.life == HomeLife.Rest && !friend.home.things.Exists(t => t.picture == SanctuaryBook.Shelter)) pig.straw = Bed(friend.home.spot);
             var face = PigSheet.Face(friend.name, 56f);
@@ -609,10 +607,15 @@ namespace HappyHerd
             // Whoever lies in the mud is muddy too.
             pig.mud = wet ? 0f : Mathf.MoveTowards(pig.mud, muddy ? 1f : 0f, dt * (muddy ? 2.5f : 0.05f));
             float cut = wet || muddy ? WadeCut : 0f;
-            int frame = f.moving ? 1 + CharacterArt.WalkFrame(f.step) : 0;
-            var posed = wet ? PigSheet.Pose(f.name, PigPose.Swimming, height, SwimCut) : rolls ? PigSheet.Pose(f.name, PigPose.Rolling, height, muddy ? RollCut : 0f) : lies ? PigSheet.Pose(f.name, PigPose.Asleep, height, muddy ? MudCut : 0f)
-                : digs && !muddy ? PigSheet.Pose(f.name, PigPose.Digging, height) : leaps ? PigSheet.Pose(f.name, PigPose.Leaping, height) : null;
-            var sprite = posed ?? PigSheet.Pig(f.name, frame, height, cut) ?? Cut(PigCoats.Standing(f.name, book.friendHeight, 0f), cut);
+            // She gets down to what she does, and up again: the picture comes when her body is there.
+            PigPose? wish = wet ? PigPose.Swimming : rolls ? PigPose.Rolling : lies ? PigPose.Asleep : digs && !muddy ? PigPose.Digging : leaps ? PigPose.Leaping : (PigPose?)null;
+            if (f.hop > 0f || f.rubbed > 0f) pig.motion.Wag(0.4f);
+            if (f.side != pig.side) pig.motion.Turned();
+            pig.motion.Update(dt, f.moving && wish == null, f.step, wish, digs && wish == null ? 1f : 0f);
+            var posed = pig.motion.Shown is PigPose now ? PigSheet.Pose(f.name, now, height, CutOf(now, muddy)) : null;
+            digs &= wish == null || posed != null && pig.motion.Shown == PigPose.Digging;
+            rolls &= pig.motion.Shown == PigPose.Rolling;
+            var sprite = posed ?? PigSheet.Pig(f.name, 0, height, cut) ?? Cut(PigCoats.Standing(f.name, book.friendHeight, 0f), cut);
             if (pig.picture.sprite != sprite) pig.picture.sprite = sprite;
             if (f.side != pig.side) { pig.side = f.side; pig.turned = 0f; }
             pig.turned += dt;
@@ -634,10 +637,11 @@ namespace HappyHerd
             hop += lift;
             int order = log != null ? Order(Mathf.Max(f.at.y, log.Y)) + 1 : Order(f.at.y);
             pig.body.position = World(f.at - new Vector2(0f, hop));
-            pig.body.localScale = new Vector3(-f.side * pose.scaleX * CharacterArt.Turn(pig.turned), pose.scaleY, 1f);
+            var shape = pig.motion.Shape;
+            pig.body.localScale = new Vector3(-f.side * pose.scaleX * shape.x * CharacterArt.Turn(pig.turned), pose.scaleY * shape.y, 1f);
             pig.body.localRotation = Quaternion.Euler(0f, 0f, -f.side * tilt);
             pig.picture.sortingOrder = order;
-            MudCoat.Show(pig.picture, pig.plain, pig.mud);
+            if (posed != null) pig.bones.Flat(pig.mud); else pig.bones.Bend(pig.motion, pig.mud, cut);
             Around(pig.shade, pig.ring, f.at, height, order, wet, muddy, posed, lift > 0f);
             if (pig.medal == null || tree == null) return;
             bool looked = land.Doing == Deed.LookUp;
@@ -674,21 +678,30 @@ namespace HappyHerd
             }
         }
 
+        /// <summary>How much of a drawn pose is under water or in the mud.</summary>
+        static float CutOf(PigPose pose, bool muddy) => pose == PigPose.Swimming ? SwimCut : !muddy ? 0f : pose == PigPose.Rolling ? RollCut : pose == PigPose.Asleep ? MudCut : 0f;
+
+        Deed sowDid;
+
         void SyncHer(float dt)
         {
             bool wet = Sanctuary.IsWater(land.Her), muddy = !wet && land.IsMud(land.Her), rest = land.Doing == Deed.Rest;
             var doing = land.Doing;
             var mood = doing == Deed.Oink ? Mood.Oink : rest ? Mood.Sleepy : doing == Deed.Dig || doing == Deed.Pull ? Mood.Calm : doing != Deed.None ? Mood.Happy : Mood.Calm;
             float cut = wet || muddy ? WadeCut : 0f;
-            var posed = wet ? PigSheet.Hers(PigPose.Swimming, book.sowHeight, SwimCut) : rest ? PigSheet.Hers(PigPose.Asleep, book.sowHeight)
-                : doing == Deed.Roll ? PigSheet.Hers(PigPose.Rolling, book.sowHeight, muddy ? RollCut : 0f)
-                : doing == Deed.Dig || doing == Deed.Pull || doing == Deed.Push || doing == Deed.Eat || doing == Deed.Pick && land.Snack != null && SanctuaryBook.IsMushroom(land.Snack.picture) ? PigSheet.Hers(PigPose.Digging, book.sowHeight)
-                : land.Leap > 0f ? PigSheet.Hers(PigPose.Leaping, book.sowHeight) : null;
+            PigPose? wish = wet ? PigPose.Swimming : rest ? PigPose.Asleep : doing == Deed.Roll ? PigPose.Rolling
+                : doing == Deed.Dig || doing == Deed.Pull || doing == Deed.Push || doing == Deed.Eat || doing == Deed.Pick && land.Snack != null && SanctuaryBook.IsMushroom(land.Snack.picture) ? PigPose.Digging
+                : land.Leap > 0f ? PigPose.Leaping : (PigPose?)null;
+            if (doing == Deed.Nuzzle || doing == Deed.Splash || doing == Deed.Eat || doing == Deed.Munch || land.Self.hop > 0f) sowMotion.Wag(0.5f);
+            if (doing == Deed.Oink && sowDid != Deed.Oink) sowMotion.Bump();
+            sowDid = doing;
+            if (land.Side != sowSide) sowMotion.Turned();
+            sowMotion.Update(dt, land.Moving && wish == null, land.StepPhase, wish);
+            var posed = sowMotion.Shown is PigPose now ? PigSheet.Hers(now, book.sowHeight, now == PigPose.Asleep ? 0f : CutOf(now, muddy)) : null;
             if (posed != null) sowPicture.sprite = posed;
             else if (moods != null)
             {
                 var sprite = moods[(int)mood];
-                if (land.Moving && walking != null && walking[(int)mood] != null) sprite = walking[(int)mood][CharacterArt.WalkFrame(land.StepPhase)];
                 sprite = Cut(sprite, cut);
                 if (sowPicture.sprite != sprite) sowPicture.sprite = sprite;
             }
@@ -717,15 +730,16 @@ namespace HappyHerd
             float grow = posed != null || sowPicture.sprite == null || moods == null ? 1f : book.sowHeight / (moods[0].rect.height / moods[0].pixelsPerUnit * HappyHerdGame.PixelsPerUnit);
             sow.position = World(land.Her - new Vector2(0f, hop));
             // The drawing faces left.
-            sow.localScale = new Vector3(-land.Side * grow * pose.scaleX * CharacterArt.Turn(sowTurned), grow * pose.scaleY, 1f);
+            var shape = sowMotion.Shape;
+            sow.localScale = new Vector3(-land.Side * grow * pose.scaleX * shape.x * CharacterArt.Turn(sowTurned), grow * pose.scaleY * shape.y, 1f);
             sow.localRotation = Quaternion.Euler(0f, 0f, -land.Side * tilt);
             int order = log != null ? Order(Mathf.Max(land.Her.y, log.Y)) + 2 : Order(land.Her.y);
             sowPicture.sortingOrder = order;
             mud = Mathf.MoveTowards(mud, land.Muddy ? 1f : 0f, dt * 2.5f);
-            MudCoat.Show(sowPicture, sowPlain, mud);
+            if (posed != null || moods == null) sowBones.Flat(mud); else sowBones.Bend(sowMotion, mud, cut, 0f, mood == Mood.Calm);
             Around(sowShade, sowRing, land.Her, book.sowHeight, order, wet, muddy, posed, lift > 0f);
             bool indoors = land.Things.Exists(t => t.picture == SanctuaryBook.Shelter && (t.Foot - land.Her).magnitude < 150f);
-            sowStraw.gameObject.SetActive(rest && !indoors);
+            sowStraw.gameObject.SetActive(rest && posed != null && !indoors);
             sowStraw.position = World(land.Her + new Vector2(0f, 16f));
             sowStraw.GetComponent<SpriteRenderer>().sortingOrder = order - 1;
         }
