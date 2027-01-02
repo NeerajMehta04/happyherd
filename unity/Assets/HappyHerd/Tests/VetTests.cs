@@ -284,6 +284,34 @@ namespace HappyHerd.Tests
             Assert.Greater(tinted.r, tinted.g + 40);
             Assert.AreEqual(hoof, FootView.Tint(hoof, red), "a hoof stays a hoof");
             Assert.AreEqual(pink, FootView.Tint(pink, Color.white));
+            // Neighbours that are nearly alike stay nearly alike: no squares.
+            foreach (var skin in new[] { new Color32(250, 200, 190, 255), new Color32(253, 215, 207, 255), new Color32(226, 140, 134, 255), new Color32(244, 180, 176, 255) })
+                foreach (int off in new[] { -6, 6 })
+                {
+                    var one = FootView.Tint(skin, red);
+                    var two = FootView.Tint(new Color32(skin.r, skin.g, (byte)(skin.b + off), 255), red);
+                    Assert.Less(Mathf.Abs(one.g - two.g), 12, $"{skin} {off}");
+                }
+        }
+
+        [Test]
+        public void TheBarShowsHowFarSheHasGot()
+        {
+            var foot = new Sanctuary.Trim { sore = true, stone = true };
+            Assert.AreEqual(0f, FootView.HowFar(foot, Tool.Brush));
+            foot.mud = 0.65f;
+            float half = FootView.HowFar(foot, Tool.Brush);
+            Assert.That(half, Is.InRange(0.3f, 0.5f));
+            foot.mud = 0f;
+            Assert.Less(FootView.HowFar(foot, Tool.Brush, 1f), 1f, "the stone is still in there");
+            foot.stone = false;
+            Assert.AreEqual(1f, FootView.HowFar(foot, Tool.Brush), 0.001f);
+            foot.step = 1;
+            Assert.AreEqual(1f, FootView.HowFar(foot, Tool.Brush), "done stays done");
+            foot.extra[0] = 0.5f;
+            Assert.AreEqual(0.25f, FootView.HowFar(foot, Tool.Trimmer), 0.001f);
+            foot.rough = 0.4f;
+            Assert.AreEqual(0.6f, FootView.HowFar(foot, Tool.File), 0.001f);
         }
     }
 }

@@ -28,6 +28,7 @@ namespace HappyHerd
             public Button button;
             public Image icon;
             public Text name;
+            public Image tick;
             public float shake;
             public bool lit;
         }
@@ -37,6 +38,11 @@ namespace HappyHerd
         Sanctuary.Trim shown;
         RectTransform tools, picture;
         RawImage well, sore;
+        RectTransform bar, barFill;
+        Image barColour;
+        Text barName;
+        float barRoom, barShown;
+        Tool barTool;
         readonly RectTransform[] hooves = new RectTransform[2];
         readonly RawImage[] hoofArt = new RawImage[2];
         readonly float[] length = { Long, Long };
@@ -81,6 +87,13 @@ namespace HappyHerd
                 view.hoofArt[i] = view.Layer("Art", back, -b.x, -b.y);
                 view.hoofArt[i].texture = Resources.Load<Texture2D>("Places/foot-hoof-" + (i + 1));
             }
+            // How far she has got with this tool, along the top of the tray, where no finger covers it.
+            view.bar = UiKit.Node("How far", tray.transform, 8f, 7f, foot.width - 16f, 27f);
+            UiKit.Sheet("Track", view.bar, 0, 0, foot.width - 16f, 27f, UiKit.Track);
+            view.barRoom = foot.width - 16f - 8f;
+            view.barColour = UiKit.Sheet("Fill", view.bar, 4f, 4f, view.barRoom, 19f, UiKit.Fluid);
+            view.barFill = view.barColour.rectTransform;
+            view.barName = UiKit.Word(view.bar, 0, 0, foot.width - 16f, 27f, "", 16, Look.Cream, TextAnchor.MiddleCenter, 0f);
             view.sore = view.Layer("Sore", view.picture);
             float side = 78f * view.scale;
             view.stone = PanelIcons.Place(view.picture, PanelIcons.FromTexture(Resources.Load<Texture2D>("Places/foot-stone")), Stone.x * view.scale - side / 2f, Stone.y * view.scale - side / 2f, side, Color.white);
@@ -100,6 +113,8 @@ namespace HappyHerd
                 plate.icon = PanelIcons.Place(face, Icon(Pictures[tool]), (across - size) / 2f, 5f, size, Color.white);
                 UiKit.Centre(plate.icon.rectTransform);
                 plate.name = UiKit.Label(face, 2, down - 30f, across - 4f, 20, NameOf(tool, true), 15, UiKit.Ink, TextAnchor.MiddleCenter, true);
+                plate.tick = PanelIcons.Place(face, QuestGameArt.Tick(), across - 33f, 5f, 28f, Color.white);
+                plate.tick.enabled = false;
                 view.plates.Add(plate);
             }
             view.inHand = PanelIcons.Place(view.picture, Icon(Pictures[Tool.Brush]), 0, 0, 84f, Color.white);
@@ -134,8 +149,10 @@ namespace HappyHerd
         public static Color32 Tint(Color32 c, Color coat)
         {
             float r = c.r / 255f, g = c.g / 255f, b = c.b / 255f;
-            // How pink it is: light, and as blue as it is green.
-            float pink = Mathf.Clamp01((r - 0.72f) / 0.12f) * Mathf.Clamp01((b - g + 0.06f) / 0.05f) * Mathf.Clamp01((g - 0.34f) / 0.12f);
+            // How much skin it is: redder than grey, and hardly yellower than pink; the lightest skin is a little peachy.
+            // The limits lie well away from any shade of the skin, or the squares of the saved picture would show.
+            float yellow = -0.07f - 0.06f * Mathf.Clamp01((r - 0.86f) / 0.08f);
+            float pink = Mathf.Clamp01((r - 0.62f) / 0.1f) * Mathf.Clamp01((b - g - yellow) / 0.035f) * Mathf.Clamp01((g - 0.26f) / 0.12f) * Mathf.Clamp01((r - g - 0.035f) / 0.035f);
             if (pink <= 0f || coat == Color.white) return c;
             float light = (r * 0.3f + g * 0.5f + b * 0.2f) / 0.76f;
             Color to = coat * Mathf.Lerp(0.62f, 1.06f, Mathf.Clamp01((light - 0.6f) / 0.5f)) + Color.white * 0.05f * light;
@@ -185,7 +202,8 @@ namespace HappyHerd
             length[0] = length[1] = Long;
             foreach (var bit in bits) Destroy(bit.node.gameObject);
             bits.Clear();
-            handFor = 0f;
+            handFor = barShown = 0f;
+            barTool = Tool.Brush;
             foreach (var plate in plates)
             {
                 plate.shake = 0f;
@@ -215,6 +233,41 @@ namespace HappyHerd
                     if (mudMap[i] && left < 128) { mudMap[i] = false; mudLeft--; }
                 }
         }
+
+        /// <summary>How far she has got with a tool, 0 to 1. There is no clock: it only ever fills.</summary>
+        public static float HowFar(Sanctuary.Trim foot, Tool tool, float loosened = 0f)
+        {
+            if (foot.step > (int)tool) return 1f;
+            switch (tool)
+            {
+                case Tool.Brush:
+                    float clean = Mathf.Clamp01((1f - foot.mud) / (1f - Sanctuary.CleanEnough));
+                    return foot.sore ? clean * 0.75f + (foot.stone ? 0.2f * Mathf.Clamp01(loosened) : 0.25f) : clean;
+                case Tool.Trimmer: return 1f - (foot.extra[0] + foot.extra[1]) / 2f;
+                case Tool.File: return 1f - foot.rough;
+                default: return 0f;
+            }
+        }
+
+        void SyncBar(Sanctuary.Trim foot, float dt)
+        {
+            if (foot.held is Tool now && now != barTool) { barTool = now; barShown = 0f; }
+            // While she works with it, and a moment longer to see it full.
+            bool show = barTool != Tool.Treat && (foot.held == barTool || foot.step == (int)barTool + 1 && foot.done < 1.5f);
+            if (bar.gameObject.activeSelf != show) bar.gameObject.SetActive(show);
+            if (!show) return;
+            barShown = Mathf.MoveTowards(barShown, HowFar(foot, barTool, loosened / StoneRub), dt * 1.8f);
+            bool full = barShown >= 0.999f;
+            barFill.gameObject.SetActive(barShown > 0.005f);
+            barFill.sizeDelta = new Vector2(Mathf.Max(12f, barRoom * barShown), barFill.sizeDelta.y);
+            barColour.color = Color.Lerp(Painter.Hex("#F5A623"), Painter.Hex("#5CB531"), barShown);
+            string word = barTool == Tool.Brush ? "Clean" : barTool == Tool.Trimmer ? "Trimmed" : "Smooth";
+            word = full ? word + "!" : $"{word} {Mathf.FloorToInt(barShown * 100f)}%";
+            if (barName.text != word) barName.text = word;
+        }
+
+        /// <summary>How far the brush must rub beside the stone before it comes out.</summary>
+        const float StoneRub = 170f;
 
         public void Answer(Tool tool, bool right)
         {
@@ -257,8 +310,11 @@ namespace HappyHerd
                 plate.shake = Mathf.Max(0f, plate.shake - dt);
                 plate.icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 16f * Mathf.Sin(plate.shake * 40f) * Mathf.Min(1f, plate.shake * 4f));
                 plate.icon.color = new Color(1f, 1f, 1f, used ? 0.3f : 1f);
+                plate.tick.enabled = used;
                 plate.name.color = used ? new Color(UiKit.Dim.r, UiKit.Dim.g, UiKit.Dim.b, 0.5f) : UiKit.Ink;
             }
+
+            SyncBar(foot, dt);
 
             // What is in the hand shows where it is wanted until the finger comes down.
             handFor += dt;
@@ -330,7 +386,7 @@ namespace HappyHerd
             wiggle = 1f;
             if (foot.held == Tool.Brush)
             {
-                if (foot.stone && (to - Stone).magnitude < 64f && (loosened += far) > 170f)
+                if (foot.stone && (to - Stone).magnitude < 64f && (loosened += far) > StoneRub)
                 {
                     Wipe(Stone, 46f);
                     land.Loosen();

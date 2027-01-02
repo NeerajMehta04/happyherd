@@ -236,7 +236,7 @@ namespace HappyHerd
             // Not where something would hide it.
             var spot = Map.RandomPoint(Next, margin, margin + span, Body);
             // Nor on the barn's doorstep or at the way out, where fetching it would take her away.
-            for (int tries = 0; tries < 30 && (Covered(spot) || OnTheWay(spot, 48f, 48f)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
+            for (int tries = 0; tries < 30 && (Covered(spot) || OnTheWay(spot, 48f, 48f) || Waiting && Visitor.quest.action == QuestAction.Buckets && AtTheBuckets(spot)); tries++) spot = Map.RandomPoint(Next, margin, margin + span, Body);
             return spot;
         }
 

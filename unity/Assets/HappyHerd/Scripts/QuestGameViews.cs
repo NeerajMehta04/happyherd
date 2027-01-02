@@ -7,7 +7,7 @@ namespace HappyHerd
     /// Draws the visitors' games: a camera badge over each crate to film, the ring that closes round the journalist,
     /// the papers on the floor and the ones she carries, and a row of dots for how many are done.
     /// </summary>
-    public class QuestGameViews : MonoBehaviour
+    public partial class QuestGameViews : MonoBehaviour
     {
         const int Order = 50;   // over the darkness, like the other cues, but under the bubble and its icon
         static readonly Color Gold = new Color(1f, 0.76f, 0.1f), Spent = new Color(0.62f, 0.6f, 0.58f, 0.7f);
@@ -50,6 +50,7 @@ namespace HappyHerd
             foreach (var c in carried) c.enabled = false;
             if (target != null) target.enabled = closing.enabled = false;
             if (robot != null) robot.enabled = robotShadow.enabled = false;
+            ClearFarm();
             foreach (var s in slips) s.enabled = false;
             foreach (var s in scents) s.look.enabled = false;
         }
@@ -178,6 +179,8 @@ namespace HappyHerd
                 var view = marks[i];
                 var mark = sim.Marks[i];
                 float bob = Mathf.Sin(Time.time * 3f + i * 1.3f) * 2f;
+                if (action == QuestAction.Recipe) { SyncFarmMark(mark, view, bob); continue; }
+                (view.back.sortingOrder, view.icon.sortingOrder) = (Order, Order + 1);
                 if (action >= QuestAction.Race) { SyncTownMark(sim, v, view, mark, i, bob); continue; }
                 if (action == QuestAction.Fetch)
                 {
@@ -212,7 +215,8 @@ namespace HappyHerd
                 Put(closing, v.position + new Vector2(0f, -4f), RingScale(sim.CueClosed) * pop);
             }
 
-            SyncTownGame(sim, action);
+            if (action >= QuestAction.Photos) SyncFarmGame(sim, v);
+            else SyncTownGame(sim, action);
 
             for (int i = 0; i < v.carrying; i++)
             {
@@ -224,7 +228,7 @@ namespace HappyHerd
             {
                 if (i == dots.Count) dots.Add(Piece("Dot", QuestGameArt.Dot(), Order + 1));
                 dots[i].color = i < v.count ? Painter.Hex("#34D399") : Painter.Hex("#FFFAF0");
-                Put(dots[i], v.position + new Vector2((i - (sim.QuestGameCount - 1) / 2f) * 13f, 30f), i < v.count ? 1.15f : 0.9f);
+                Put(dots[i], v.position + new Vector2((i - (sim.QuestGameCount - 1) / 2f) * 13f, action == QuestAction.Buckets ? 96f : 30f), i < v.count ? 1.15f : 0.9f);
             }
         }
     }

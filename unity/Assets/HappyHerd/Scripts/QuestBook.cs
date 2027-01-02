@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What a visitor asks for. Getaway is done on the road: bales pushed off while the filmmaker films.</summary>
-    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag, Race, Sniff, Votes, WalkAlong, Posters, Creep }
+    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag, Race, Sniff, Votes, WalkAlong, Posters, Creep, Photos, Recipe, Buckets }
 
     [Serializable]
     public class Quest
@@ -122,7 +122,7 @@ namespace HappyHerd
         {
             Q("child-bond", 0.25f, "A child", "Run after them and touch them. An Oink makes them stop and giggle!", QuestAction.Tag, 0,
                 "#60A5FA", "#60A5FA", "Bella", "A game of tag grew into a lifelong friendship"),
-            Q("photographer", 2.4f, "A photographer", "Eat food while nearby!", QuestAction.EatNear, 0,
+            Q("photographer", 2.4f, "A photographer", "Stay inside the photo frame until it clicks. It wanders off!", QuestAction.Photos, 0,
                 "#F472B6", "#F472B6", "Nina", "A viral photo reached millions of hearts"),
             Q("investigator", 0.6f, "An investigator", "They follow you: lead their camera to 3 crates, out of the farmer's sight!", QuestAction.LeadCamera, 0,
                 Cream, "#F87171", "Maya", "Undercover footage from a farrowing crate changed everything"),
@@ -132,7 +132,7 @@ namespace HappyHerd
                 "#FCD34D", "#FCD34D", "Rosie", "Hidden-camera footage exposed factory conditions"),
             Q("kind-vet", 1.4f, "A caring vet", "Walk close and stay near them for 4 seconds!", QuestAction.Approach, 4,
                 Cream, "#34D399", "Hazel", "A vet's refusal to dock tails sparked an industry debate"),
-            Q("chef", 5.4f, "A plant-based chef", "Eat the golden food near the chef!", QuestAction.EatGolden, 0,
+            Q("chef", 5.4f, "A plant-based chef", "Bring the chef what the card shows, one by one and in order!", QuestAction.Recipe, 0,
                 "#86EFAC", "#86EFAC", "Dolly", "A chef's plant-based menu changed 10,000 meals"),
             Q("filmmaker", 8f, "A documentary filmmaker", "Push 3 bales off the getaway truck while she films!", QuestAction.Getaway, 0,
                 Cream, "#C084FC", "Ruby", "A documentary seen by 50 million revealed pigs feel grief"),
@@ -140,7 +140,7 @@ namespace HappyHerd
                 "#67E8F9", "#67E8F9", "Tina", "Lab-grown meat startup launched after witnessing survival"),
             Q("whistleblower", 3.2f, "A whistleblower", "Pick up the 3 papers they dropped and bring them back!", QuestAction.Fetch, 0,
                 Cream, "#FB923C", "Clara", "A whistleblower's testimony led to the first criminal farm case"),
-            Q("schoolteacher", 7.2f, "A school teacher", "Press all 4 direction keys while nearby - perform!", QuestAction.Spin, 0,
+            Q("schoolteacher", 7.2f, "A school teacher", "Watch the apple, then stand at the bucket it is under!", QuestAction.Buckets, 0,
                 Cream, "#60A5FA", "Lola", "A generation grew up learning pigs score higher than dogs in IQ tests"),
             Q("lawyer", 10, "A lawyer", "Follow your nose to 3 hidden files: blue is cold, red is hot!", QuestAction.Sniff, 0,
                 "#C4B5FD", "#C4B5FD", "Sara", "Animal personhood lawsuit filed and won"),

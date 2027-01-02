@@ -5,7 +5,7 @@ namespace HappyHerd
     /// <summary>The small things of the visitors' games, painted in code: a camera, a sheet of paper, a tick, a ring and dots.</summary>
     public static class QuestGameArt
     {
-        static Sprite camera, paper, tick, badge, ring, dot, robot, flag, vote, eyeOpen, eyeShut;
+        static Sprite camera, paper, tick, badge, ring, dot, robot, flag, vote, eyeOpen, eyeShut, frame, flash, photo, card, plate, bucket;
 
         static Sprite Paint(float half, System.Action<Painter> draw)
         {
@@ -158,6 +158,80 @@ namespace HappyHerd
             }
         }
 
+        /// <summary>A camera's view finder: four corners and a small red light.</summary>
+        public static void DrawFrame(Painter p, float half)
+        {
+            float arm = half * 0.42f, thick = Mathf.Max(2.2f, half * 0.1f);
+            void Corners(float t, Color c)
+            {
+                foreach (int x in new[] { -1, 1 })
+                    foreach (int y in new[] { -1, 1 })
+                        p.Stroke(c, t, new Vector2(x * half, y * (half - arm)), new Vector2(x * half, y * half), new Vector2(x * (half - arm), y * half));
+            }
+            Corners(thick + 2.6f, PlaceholderArt.Ink);
+            Corners(thick, Color.white);
+            p.Outlined(PlaceholderArt.Ink, 1.2f, () => p.Circle(-half * 0.68f, -half * 0.68f, Mathf.Max(1.8f, half * 0.06f), Painter.Hex("#EF4444")));
+            p.Line(-half * 0.1f, 0, half * 0.1f, 0, 1.3f, new Color(1f, 1f, 1f, 0.8f));
+            p.Line(0, -half * 0.1f, 0, half * 0.1f, 1.3f, new Color(1f, 1f, 1f, 0.8f));
+        }
+
+        /// <summary>A white plate with a golden rim, so the chef's vegetables are not taken for the field's food.</summary>
+        public static void DrawPlate(Painter p, float s = 1f)
+        {
+            p.Outlined(PlaceholderArt.Ink, 1.4f, () => p.Ellipse(0, 0, 15f * s, 10f * s, Painter.Hex("#F5B301")));
+            p.Ellipse(0, 0, 13f * s, 8.3f * s, Painter.Hex("#FFFDF5"));
+            p.Ellipse(0, 0.6f * s, 9f * s, 5.4f * s, Painter.Hex("#EFE6D2"));
+        }
+
+        /// <summary>A tin bucket standing upside down, with a red band.</summary>
+        public static void DrawBucket(Painter p, float s = 1f)
+        {
+            Color tin = Painter.Hex("#B9C4CE"), light = Painter.Hex("#E3EAF0"), dark = Painter.Hex("#8D9AA6"), red = Painter.Hex("#D9483B");
+            Vector2 A(float x, float y) => new Vector2(x, y) * s;
+            p.Outlined(PlaceholderArt.Ink, 1.7f, () =>
+            {
+                p.Polygon(tin, A(-12, -15), A(12, -15), A(16, 13), A(-16, 13));
+                p.Ellipse(0, -15 * s, 12 * s, 3.6f * s, light);
+                p.RoundRect(-18 * s, 11 * s, 36 * s, 6 * s, 3 * s, light);
+            });
+            p.Polygon(red, A(-13.7f, -3), A(13.7f, -3), A(14.9f, 5), A(-14.9f, 5));
+            p.Polygon(light, A(-9.5f, -12), A(-5.5f, -12), A(-7f, 10), A(-12f, 10));
+            p.Polygon(dark, A(8.5f, -11), A(11f, -11), A(14.4f, 10), A(11, 10));
+            p.Polygon(Painter.Hex("#EE7A66"), A(-10.6f, -3), A(-6.2f, -3), A(-6.7f, 5), A(-11.3f, 5));
+            p.Ellipse(0, -15.4f * s, 8 * s, 1.9f * s, dark);
+        }
+
+        static void DrawPhoto(Painter p)
+        {
+            p.Outlined(PlaceholderArt.Ink, 1.3f, () => p.RoundRect(-9, -10, 18, 21, 1.5f, Color.white));
+            p.Rectangle(-7, -8, 14, 13, Painter.Hex("#9BD8F5"));
+            p.Rectangle(-7, 1, 14, 4, Painter.Hex("#7CC35A"));
+            p.Circle(0, -1, 4.6f, Painter.Hex("#F6A5B5"));
+            p.Triangle(new Vector2(-4.4f, -3.4f), new Vector2(-1.4f, -5.2f), new Vector2(-4.6f, -7), Painter.Hex("#EE7F98"));
+            p.Triangle(new Vector2(4.4f, -3.4f), new Vector2(1.4f, -5.2f), new Vector2(4.6f, -7), Painter.Hex("#EE7F98"));
+            p.Ellipse(0, 0.2f, 2.1f, 1.5f, Painter.Hex("#DF6C88"));
+            p.Circle(-1.9f, -2.2f, 0.7f, PlaceholderArt.Ink);
+            p.Circle(1.9f, -2.2f, 0.7f, PlaceholderArt.Ink);
+        }
+
+        /// <summary>The chef's card, with room for three vegetables and a tail pointing down at the chef.</summary>
+        static void DrawCard(Painter p)
+        {
+            p.Outlined(PlaceholderArt.Ink, 2f, () =>
+            {
+                p.RoundRect(-52, -18, 104, 36, 9, Painter.Hex("#FFFDF5"));
+                p.Triangle(new Vector2(-6, 16), new Vector2(6, 16), new Vector2(0, 26), Painter.Hex("#FFFDF5"));
+            });
+            p.RoundRect(-4.5f, 14, 9, 5, 1, Painter.Hex("#FFFDF5"));
+            foreach (float x in new[] { -16f, 16f }) p.Triangle(new Vector2(x - 2f, -4f), new Vector2(x + 2.4f, 0), new Vector2(x - 2f, 4f), Painter.Hex("#E59A2E"));
+        }
+
+        public static Sprite Frame(float half) => frame != null ? frame : frame = Paint(half + 6f, p => DrawFrame(p, half));
+        public static Sprite Flash(float half) => flash != null ? flash : flash = Paint(half + 2f, p => p.RoundRect(-half, -half, half * 2f, half * 2f, 4f, Color.white));
+        public static Sprite Photo() => photo != null ? photo : photo = Paint(14, DrawPhoto);
+        public static Sprite Card() => card != null ? card : card = Paint(56, DrawCard);
+        public static Sprite Plate() => plate != null ? plate : plate = Paint(18, p => DrawPlate(p));
+        public static Sprite Bucket() => bucket != null ? bucket : bucket = Paint(21, p => DrawBucket(p));
         public static Sprite Robot() => robot != null ? robot : robot = Paint(19, p => DrawRobot(p, 1.1f));
         public static Sprite Flag() => flag != null ? flag : flag = Paint(18, DrawFlag);
         public static Sprite Vote() => vote != null ? vote : vote = Paint(13, DrawVote);

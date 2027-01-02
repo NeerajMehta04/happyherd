@@ -11,6 +11,9 @@ namespace HappyHerd
         public bool done;
         /// <summary>How far it has got (a crate being filmed), 0 to 1.</summary>
         public float progress;
+        /// <summary>Which of the chef's vegetables it is, and where it has just hopped away from.</summary>
+        public int kind;
+        public Vector2 from;
     }
 
     /// <summary>
@@ -33,7 +36,7 @@ namespace HappyHerd
 
         public static bool IsGame(QuestAction action) =>
             action == QuestAction.LeadCamera || action == QuestAction.OinkOnCue || action == QuestAction.Fetch
-            || action == QuestAction.Tag || IsTownGame(action);
+            || action == QuestAction.Tag || IsTownGame(action) || IsFarmGame(action);
 
         /// <summary>How many parts the waiting visitor's game has.</summary>
         public int QuestGameCount => CountOf(config, Visitor?.quest.action ?? QuestAction.Fetch);
@@ -50,6 +53,7 @@ namespace HappyHerd
             else if (quest.action == QuestAction.Fetch)
                 for (int i = 0; i < config.questGameCount; i++) marks.Add(new QuestMark { position = MarkSpot(at) });
             else if (IsTownGame(quest.action)) SetUpTownGame(Visitor);
+            else if (IsFarmGame(quest.action)) SetUpFarmGame(Visitor);
         }
 
         /// <summary>An open spot away from the visitor and the other marks.</summary>
@@ -82,6 +86,7 @@ namespace HappyHerd
             else if (v.quest.action == QuestAction.OinkOnCue) TurnCue(v, dt);
             else if (v.quest.action == QuestAction.Fetch) Fetch(v);
             else if (v.quest.action == QuestAction.Tag) Tag(v, dt);
+            else if (IsFarmGame(v.quest.action)) UpdateFarmGame(v, dt);
             else UpdateTownGame(v, dt, direction);
         }
 
@@ -277,6 +282,7 @@ namespace HappyHerd
                 if (!Waiting) return null;
                 if (Visitor.quest.action == QuestAction.OinkOnCue || !IsGame(Visitor.quest.action) || !Visitor.Arrived) return Visitor.position;
                 if (IsTownGame(Visitor.quest.action)) return TownGoal(Visitor);
+                if (IsFarmGame(Visitor.quest.action)) return FarmGoal(Visitor);
                 Vector2? next = null;
                 foreach (var mark in marks)
                     if (!mark.done && (next == null || (mark.position - PlayerPosition).sqrMagnitude < (next.Value - PlayerPosition).sqrMagnitude)) next = mark.position;

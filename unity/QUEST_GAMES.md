@@ -11,9 +11,9 @@ One place at a time, played and approved before the next.
 | Shed | Journalist | Oink when the camera ring turns gold, 3 times | yes |
 | Shed | Whistleblower | Pick up 3 dropped papers and bring them back | yes |
 | Farm | Child | Tag: catch the child 3 times; opens every life until Bella is free | yes |
-| Farm | Photographer | Stand inside the moving photo frame for 3 shots | |
-| Farm | Chef | Collect the 3 vegetables shown in the bubble, in order | |
-| Farm | Teacher | An apple goes under one of 3 buckets, they shuffle, pick the right one | |
+| Farm | Photographer | Keep inside the wandering photo frame until it clicks, 3 times | yes |
+| Farm | Chef | Bring the 3 vegetables on the chef's card, one by one and in order; a wrong one hops away | yes |
+| Farm | Teacher | An apple goes under one of 3 buckets, they shuffle, stand at the right one, 3 times | yes |
 | Town | Tech founder | Race their little robot round two shops, past 4 flags; if it wins they go again | yes |
 | Town | Lawyer | Sniff out 3 hidden files: her trail is blue when cold, red when hot | yes |
 | Town | Ballot organizer | Walk up to 5 townspeople and win their votes, one at a time | yes |

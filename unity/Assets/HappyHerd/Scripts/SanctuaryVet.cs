@@ -35,6 +35,8 @@ namespace HappyHerd
         }
 
         public const int Steps = 4;
+        /// <summary>With so little of the mud left it counts as clean.</summary>
+        public const float CleanEnough = 0.3f;
         const float AllDoneSeconds = 2.4f;
         /// <summary>How far to each side she limps while she waits.</summary>
         const float LimpAway = 40f;
@@ -195,7 +197,7 @@ namespace HappyHerd
         {
             if (Foot?.held != Tool.Brush) return;
             Foot.mud = Mathf.Min(Foot.mud, left);
-            if (Foot.mud > 0.3f) return;
+            if (Foot.mud > CleanEnough) return;
             if (Foot.stone) { if (Foot.mud > 0f) Said?.Invoke("Something is stuck between her hooves. Rub there!"); Foot.mud = 0f; return; }
             Foot.mud = 0f;
             Learn(FoodGuide.Clean);

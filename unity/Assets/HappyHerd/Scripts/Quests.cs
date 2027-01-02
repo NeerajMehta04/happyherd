@@ -221,7 +221,7 @@ namespace HappyHerd
             float wait = 15f;
             // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
             if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
-            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : IsTownGame(quest.action) ? config.townGameSeconds : config.questGameSeconds;
+            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : IsTownGame(quest.action) ? config.townGameSeconds : IsFarmGame(quest.action) ? config.farmGameSeconds : config.questGameSeconds;
             wait *= 1f + Perks[PerkKind.Patience];
             Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             // The orbs and the golden food lie round where they will wait.
@@ -260,6 +260,7 @@ namespace HappyHerd
             QuestAction.Spin => 90f,
             QuestAction.OinkOnCue => 170f,
             QuestAction.Fetch => 65f,
+            QuestAction.Recipe => 58f,
             QuestAction.WalkAlong => 72f,
             QuestAction.Creep => 150f,
             _ => 0f,
@@ -267,6 +268,8 @@ namespace HappyHerd
 
         public float QuestIntroSeconds => config.questIntroSeconds;
         public float QuestWarnSeconds => config.questWarnSeconds;
+        public float PoseSeconds => config.poseSeconds;
+        public float FrameHalf => config.frameHalf;
 
         /// <summary>She is close enough to the waiting visitor for their task.</summary>
         public bool InReach => Waiting && Reach(Visitor.quest.action) > 0f && DistanceTo(Visitor) < Reach(Visitor.quest.action);
@@ -335,6 +338,9 @@ namespace HappyHerd
                 case QuestAction.WalkAlong:
                 case QuestAction.Posters:
                 case QuestAction.Creep:
+                case QuestAction.Photos:
+                case QuestAction.Recipe:
+                case QuestAction.Buckets:
                     UpdateGame(v, dt, direction);
                     break;
                 case QuestAction.SurviveAttack:

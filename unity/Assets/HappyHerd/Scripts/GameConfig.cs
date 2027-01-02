@@ -550,6 +550,28 @@ namespace HappyHerd
         public float questGameSeconds = 25f;
         [Tooltip("How many crates to film, pictures to make or papers to fetch.")]
         public int questGameCount = 3;
+        [Tooltip("The Farm's visitors with a game (photographer, chef, teacher) wait this long.")]
+        public float farmGameSeconds = 38f;
+        [Tooltip("The photographer's frame: half its side, how fast it wanders and glides to its next spot (px/s), and how long she poses in it.")]
+        public float frameHalf = 40f;
+        public float frameSpeed = 44f;
+        public float frameGlideSpeed = 230f;
+        public float poseSeconds = 1.6f;
+        [Tooltip("The chef's vegetables: how near she must come to take one.")]
+        public float recipeReach = 22f;
+        [Tooltip("The teacher's buckets: the space between them, how near she must be to watch, and to choose one.")]
+        public float bucketGap = 58f;
+        public float bucketWatch = 150f;
+        public float bucketReach = 25f;
+        [Tooltip("Seconds the apple is shown, one swap takes (each round this much quicker), she stands at a bucket to choose it, and it stays lifted.")]
+        public float bucketShowSeconds = 1.2f;
+        public float bucketSwapSeconds = 0.62f;
+        public float bucketFaster = 0.85f;
+        public float bucketSureSeconds = 0.45f;
+        public float bucketRevealSeconds = 0.9f;
+        [Tooltip("Swaps in the first round (one more in each round after), and how much Food an apple she finds gives.")]
+        public int bucketSwaps = 3;
+        public float bucketFood = 6f;
         [Tooltip("The Town's visitors with a game wait this long.")]
         public float townGameSeconds = 35f;
         [Tooltip("The tech founder's robot (px/s; she walks 115).")]

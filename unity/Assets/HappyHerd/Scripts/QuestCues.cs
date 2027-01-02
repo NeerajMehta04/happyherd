@@ -36,6 +36,9 @@ namespace HappyHerd
                 QuestAction.WalkAlong => "Walk beside them",
                 QuestAction.Posters => "Pull down 3 posters",
                 QuestAction.Creep => "Creep up, then freeze!",
+                QuestAction.Photos => "Pose for 3 photos",
+                QuestAction.Recipe => "Bring 3 vegetables",
+                QuestAction.Buckets => "Where is the apple?",
                 _ => quest.hint,
             };
         }
@@ -173,6 +176,9 @@ namespace HappyHerd
                 case QuestAction.WalkAlong: QuestGameArt.DrawSteps(p); break;
                 case QuestAction.Posters: QuestGameArt.DrawPoster(p); break;
                 case QuestAction.Creep: QuestGameArt.DrawEye(p, false); break;
+                case QuestAction.Photos: QuestGameArt.DrawFrame(p, 9f); break;
+                case QuestAction.Recipe: QuestGameArt.DrawPlate(p, 0.7f); break;
+                case QuestAction.Buckets: QuestGameArt.DrawBucket(p, 0.6f); break;
                 case QuestAction.EatNear:
                     p.Outlined(ink, 1.4f, () => p.Circle(0, 1, 8, red));
                     p.Line(0, -6, 2, -10, 2f, ink);

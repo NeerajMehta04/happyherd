@@ -220,6 +220,7 @@ namespace HappyHerd.Tests
         [Test]
         public void EatingNearbyCounts()
         {
+            Ask("photographer", QuestAction.EatNear, 0f);
             Visit("photographer", 100);
             sim.AddFood(new Food { position = sim.PlayerPosition });
             Run(0.1f);
@@ -229,6 +230,7 @@ namespace HappyHerd.Tests
         [Test]
         public void ChefNeedsTheGoldenFood()
         {
+            Ask("chef", QuestAction.EatGolden, 0f);
             Visit("chef", 120);
             sim.AddFood(new Food { position = sim.PlayerPosition });
             Run(0.1f);
@@ -309,6 +311,7 @@ namespace HappyHerd.Tests
         [Test]
         public void PerformingAllFourDirections()
         {
+            Ask("schoolteacher", QuestAction.Spin, 0f);
             Visit("schoolteacher", 30);
             Run(0.1f, Vector2.left);
             Run(0.1f, Vector2.right);

@@ -42,8 +42,8 @@ MonoBehaviour:
     age: 2.4
     captive: 0
     label: A photographer
-    hint: Eat food while nearby!
-    action: 2
+    hint: 'Stay inside the photo frame until it clicks. It wanders off!'
+    action: 21
     seconds: 0
     minLives: 0
     bodyColor: {r: 0.95686275, g: 0.44705883, b: 0.7137255, a: 1}
@@ -167,8 +167,8 @@ MonoBehaviour:
     age: 5.4
     captive: 0
     label: A plant-based chef
-    hint: Eat the golden food near the chef!
-    action: 3
+    hint: 'Bring the chef what the card shows, one by one and in order!'
+    action: 22
     seconds: 0
     minLives: 0
     bodyColor: {r: 0.5254902, g: 0.9372549, b: 0.6745098, a: 1}
@@ -267,8 +267,8 @@ MonoBehaviour:
     age: 7.2
     captive: 0
     label: A school teacher
-    hint: Press all 4 direction keys while nearby - perform!
-    action: 8
+    hint: 'Watch the apple, then stand at the bucket it is under!'
+    action: 23
     seconds: 0
     minLives: 0
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}

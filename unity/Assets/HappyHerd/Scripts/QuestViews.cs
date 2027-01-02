@@ -231,7 +231,7 @@ namespace HappyHerd
 
             if (bubble != null)
             {
-                bool show = waiting && v.Arrived;
+                bool show = waiting && v.Arrived && v.quest.action != QuestAction.Recipe;   // the chef holds up a card instead
                 bubble.gameObject.SetActive(show);
                 if (show)
                 {
