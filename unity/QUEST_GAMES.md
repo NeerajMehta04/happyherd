@@ -14,12 +14,12 @@ One place at a time, played and approved before the next.
 | Farm | Photographer | Stand inside the moving photo frame for 3 shots | |
 | Farm | Chef | Collect the 3 vegetables shown in the bubble, in order | |
 | Farm | Teacher | An apple goes under one of 3 buckets, they shuffle, pick the right one | |
-| Town | Tech founder | Race their little robot round the block | |
-| Town | Lawyer | Sniff out a hidden file: the trail glows as she gets closer | |
-| Town | Ballot organizer | Walk up to 5 townspeople and win their votes | |
-| Town | Exec | Walk beside them past the shops and keep up | |
-| Town | Politician | Pull down 3 hunter posters | |
-| Town | Hesitant butcher | Creep closer while he looks away, freeze when he looks up | |
+| Town | Tech founder | Race their little robot round two shops, past 4 flags; if it wins they go again | yes |
+| Town | Lawyer | Sniff out 3 hidden files: her trail is blue when cold, red when hot | yes |
+| Town | Ballot organizer | Walk up to 5 townspeople and win their votes, one at a time | yes |
+| Town | Exec | Walk beside them past 3 shops; they stop and think aloud | yes |
+| Town | Politician | Pull down 3 hunter posters by standing at each | yes |
+| Town | Hesitant butcher | Creep closer while his eyes are shut, freeze when they open | yes |
 | Forest | Sanctuary founder | Lead a lost piglet safely to them | |
 | Forest | Environmental lawyer | Collect 3 water samples from the river | |
 | Forest | Scientist | Watch the lights, then repeat the pattern | |

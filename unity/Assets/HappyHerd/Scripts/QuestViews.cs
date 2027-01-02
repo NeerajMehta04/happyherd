@@ -28,6 +28,7 @@ namespace HappyHerd
         Sprite shadow;
         float fieldSize;
         GameConfig config;
+        SpriteRenderer bubbleIcon, bubbleBack;
         Transform bubble, reach, pointer;
         SpriteRenderer reachRenderer, pointerRenderer;
         float shownFor;   // seconds the bubble has shown, for its pop
@@ -193,6 +194,10 @@ namespace HappyHerd
             // Faces the way they walk, then turns to watch her.
             if (picture != null) picture.flipX = runs ? (Mathf.Abs(v.run.x) > 12f ? v.run.x < 0f : picture.flipX) : v.Arrived ? sow.x < v.position.x : v.target.x < v.position.x;
 
+            // Walking past the shops they look where they go; the butcher looks away while his eyes are shut.
+            if (picture != null && v.Arrived && waiting && v.quest.action == QuestAction.WalkAlong && Mathf.Abs(v.run.x) > 1f) picture.flipX = v.run.x < 0f;
+            if (picture != null && v.Arrived && waiting && v.quest.action == QuestAction.Creep && v.eyes == 0) picture.flipX = sow.x > v.position.x;
+
             timer.enabled = waiting && v.Arrived && !alive;
             // In their last seconds the ring turns red and beats.
             bool warn = timer.enabled && v.timer <= WarnSeconds;
@@ -235,6 +240,14 @@ namespace HappyHerd
                     float bob = Mathf.Sin(Time.time * 2.6f) * 1.5f;
                     bubble.position = HappyHerdGame.ToWorld(v.position - new Vector2(0, LabelHeight(v.quest.id) + 30f + bob), fieldSize);
                     bubble.localScale = Vector3.one * pop;
+                    if (v.quest.action == QuestAction.Creep)
+                    {
+                        // His eyes, easy to see from across the street: shut, fluttering, and wide open.
+                        bool open = v.eyes == 2 || v.eyes == 1 && Time.time * 9f % 1f < 0.5f;
+                        bubbleIcon.sprite = QuestGameArt.Eye(open);
+                        bubble.localScale *= v.eyes == 2 ? 1.55f : 1.3f;
+                        bubbleBack.color = v.eyes == 2 ? new Color(1f, 0.62f, 0.55f) : Color.white;
+                    }
                 }
                 else shownFor = 0f;
             }
@@ -255,8 +268,8 @@ namespace HappyHerd
             // Far away (or out of sight in the dark): a small arrow beside her points the way.
             float far = config != null ? config.pointerDistance : 140f;
             // In a game it points to the next crate or paper.
-            var toVisitor = waiting ? sim.NextGoal.Value - sow : Vector2.zero;
-            if (waiting && v.Arrived && v.quest.action == QuestAction.LeadCamera) far = 70f;
+            var toVisitor = waiting ? (sim.NextGoal ?? sow) - sow : Vector2.zero;
+            if (waiting && v.Arrived && (v.quest.action == QuestAction.LeadCamera || v.quest.action == QuestAction.Race || v.quest.action == QuestAction.Posters || v.quest.action == QuestAction.Votes)) far = 70f;
             pointerRenderer.enabled = waiting && toVisitor.magnitude > far;
             if (pointerRenderer.enabled)
             {
@@ -300,7 +313,9 @@ namespace HappyHerd
 
             // The task's icon in a bubble over their head.
             bubble = HappyHerdGame.Make("Cue Bubble", QuestCues.Bubble(), CueOrder + 1, transform);
-            HappyHerdGame.Make("Cue Icon", QuestCues.Icon(v.quest.action), CueOrder + 2, bubble).localPosition = new Vector3(0, 0.5f / HappyHerdGame.PixelsPerUnit, 0);
+            bubbleBack = bubble.GetComponent<SpriteRenderer>();
+            bubbleIcon = HappyHerdGame.Make("Cue Icon", QuestCues.Icon(v.quest.action), CueOrder + 2, bubble).GetComponent<SpriteRenderer>();
+            bubbleIcon.transform.localPosition = new Vector3(0, 0.5f / HappyHerdGame.PixelsPerUnit, 0);
             shownFor = 0f;
             // How close she must come: a dashed circle, cut to the field.
             float radius = HerdSim.Reach(v.quest.action);

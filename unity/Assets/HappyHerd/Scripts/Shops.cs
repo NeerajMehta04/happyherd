@@ -103,6 +103,9 @@ namespace HappyHerd
         /// <summary>She has changed their mind: still looking at her for so many seconds, then on their way to the green shop.</summary>
         public bool wonOver, onTheWay;
         public float listens;
+        /// <summary>She has won their vote, and how nearly (0 to 1).</summary>
+        public bool voted;
+        public float vote;
         /// <summary>Their place in the queue, 0 at the counter; -1 once they are on their way home.</summary>
         public int place;
         /// <summary>The end of the street they leave by.</summary>
@@ -242,6 +245,7 @@ namespace HappyHerd
         {
             person.age += dt;
             if (person.onTheWay) { WalkOver(person, dt); return; }
+            if (person.listens > 0f) { person.listens -= dt; person.walking = false; return; }   // they stop to look at her
             var target = person.place >= 0 ? Spot(person) : person.home;
             var left = target - person.position;
             person.walking = left.magnitude > 1.5f;

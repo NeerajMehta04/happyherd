@@ -154,7 +154,7 @@ namespace HappyHerd.Tests
                 var word = UiKit.Word(root.transform, 0, 0, room.x, room.y, "", 22, Look.Gold);
                 foreach (var quest in book.quests)
                 {
-                    string task = QuestCues.Verb(quest) + (HerdSim.IsGame(quest.action) ? " 0/3" : "");
+                    string task = QuestCues.Verb(quest) + (HerdSim.IsGame(quest.action) && HerdSim.CountOf(config, quest.action) > 1 ? $" 0/{HerdSim.CountOf(config, quest.action)}" : "");
                     UiKit.Refit(word, task, 22);
                     Assert.GreaterOrEqual(word.fontSize, 14, task + " can be read");
                     if (word.horizontalOverflow == HorizontalWrapMode.Overflow) Assert.LessOrEqual(word.preferredWidth, room.x, task);

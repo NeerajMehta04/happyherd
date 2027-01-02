@@ -255,9 +255,17 @@ namespace HappyHerd.Tests
             Assert.IsTrue(Done("scientist"));
         }
 
+        /// <summary>Gives a visitor one of the web game's tasks that no one asks for any more.</summary>
+        void Ask(string id, QuestAction action, float seconds)
+        {
+            var quest = book.quests.First(q => q.id == id);
+            (quest.action, quest.seconds) = (action, seconds);
+        }
+
         [Test]
         public void SurviveTimerResetsWhenStruck()
         {
+            Ask("lawyer", QuestAction.Survive, 15f);
             var visitor = Visit("lawyer", 150);
             Run(10f);
             sim.AddButcher(sim.PlayerPosition);
@@ -281,6 +289,7 @@ namespace HappyHerd.Tests
         [Test]
         public void SurvivingUnhurtCompletes()
         {
+            Ask("lawyer", QuestAction.Survive, 15f);
             var visitor = Visit("lawyer", 150);
             visitor.timer = 20f;
             Run(15.2f);
@@ -290,6 +299,7 @@ namespace HappyHerd.Tests
         [Test]
         public void BeingStruckInFrontOfTheFounder()
         {
+            Ask("tech-founder", QuestAction.SurviveAttack, 0f);
             Visit("tech-founder", 100);
             sim.AddButcher(sim.PlayerPosition);
             Run(0.2f);
@@ -312,6 +322,7 @@ namespace HappyHerd.Tests
         public void BlastingTheHesitatingButcherFails()
         {
             Visit("butcher-redemption", 30);
+            Run(0.05f);
             sim.Blast();
             Run(4f);
             Assert.IsFalse(Done("butcher-redemption"));

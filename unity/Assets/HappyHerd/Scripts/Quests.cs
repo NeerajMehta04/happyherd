@@ -70,6 +70,9 @@ namespace HappyHerd
         /// </summary>
         public Vector2 run;
         public float pause, dash, chased;
+        /// <summary>The butcher's eyes (0 shut, 1 fluttering, 2 open) and for how long yet; how warm the scent was when last told.</summary>
+        public int eyes, band;
+        public float eyesFor;
         public bool safe;
         public readonly HashSet<int> spins = new HashSet<int>();
     }
@@ -147,7 +150,7 @@ namespace HappyHerd
             CheckSpin(direction);
             if (Place.captive) UpdateInside(dt);
             else UpdateCallers(dt);
-            UpdateVisitor(dt);
+            UpdateVisitor(dt, direction);
             CollectOrbs();
         }
 
@@ -158,7 +161,7 @@ namespace HappyHerd
             {
                 // Not in front of the barn door or at the way out, where coming close would take her away.
                 var spot = Map.NearestOpen(RandomVisitorPoint(), Body);
-                for (int tries = 0; tries < 12 && (OnTheWay(spot, 110f, 100f) || AtTheFence(spot)); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
+                for (int tries = 0; tries < 24 && (OnTheWay(spot, 110f, 100f) || AtTheFence(spot) || OutOfSight(spot)); tries++) spot = Map.NearestOpen(RandomVisitorPoint(), Body);
                 Visit(quest, spot);
             }
         }
@@ -179,7 +182,21 @@ namespace HappyHerd
             return point.x < min || point.x > max || point.y < min || point.y > max;
         }
 
-        Vector2 RandomVisitorPoint()
+        /// <summary>Where a visitor would be lost to the eye in the Town: among the customers at a counter, in the lanes behind the shops, or behind a tall planter.</summary>
+        public bool OutOfSight(Vector2 spot)
+        {
+            if (Shops.Count == 0) return false;
+            foreach (var shop in Shops)
+                if (spot.x > shop.corner.x - 20f && spot.x < shop.corner.x + shop.width + 20f && spot.y > shop.corner.y - 30f && spot.y < shop.front + 44f) return true;
+            foreach (var square in Map.SquaresOf(MapGrid.Hide))
+            {
+                var off = Map.Centre(square) - spot;
+                if (Mathf.Abs(off.x) < 32f && off.y > -14f && off.y < 52f) return true;
+            }
+            return false;
+        }
+
+        public Vector2 RandomVisitorPoint()
         {
             const float m = 58f;
             float size = config.fieldSize, along = m + Next() * (size - m * 2f);
@@ -194,7 +211,7 @@ namespace HappyHerd
 
         Vector2 Inside(Vector2 p, float extra)
         {
-            float min = config.fenceMargin + extra, max = config.fieldSize - config.fenceMargin - extra;
+            float min = Edge + extra, max = config.fieldSize - min;
             return Map.NearestOpen(new Vector2(Mathf.Clamp(p.x, min, max), Mathf.Clamp(p.y, min, max)), Body);
         }
 
@@ -204,7 +221,7 @@ namespace HappyHerd
             float wait = 15f;
             // In the web game a 15 or 20 second dodge had to fit in a 15 second wait, so it could never be finished.
             if (quest.action == QuestAction.Survive) wait = Mathf.Max(wait, quest.seconds + config.surviveSpareSeconds);
-            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : config.questGameSeconds;
+            if (IsGame(quest.action)) wait = quest.action == QuestAction.Tag ? config.tagSeconds : IsTownGame(quest.action) ? config.townGameSeconds : config.questGameSeconds;
             wait *= 1f + Perks[PerkKind.Patience];
             Visitor = new Visitor { quest = quest, position = position, target = waitAt ?? position, duration = wait, timer = quest.action == QuestAction.Alive ? 1f : wait };
             // The orbs and the golden food lie round where they will wait.
@@ -243,6 +260,8 @@ namespace HappyHerd
             QuestAction.Spin => 90f,
             QuestAction.OinkOnCue => 170f,
             QuestAction.Fetch => 65f,
+            QuestAction.WalkAlong => 72f,
+            QuestAction.Creep => 150f,
             _ => 0f,
         };
 
@@ -265,7 +284,7 @@ namespace HappyHerd
             if (Visitor.spins.Count >= 4) Succeed();
         }
 
-        void UpdateVisitor(float dt)
+        void UpdateVisitor(float dt, Vector2 direction)
         {
             var v = Visitor;
             if (v == null) return;
@@ -310,7 +329,13 @@ namespace HappyHerd
                 case QuestAction.OinkOnCue:
                 case QuestAction.Fetch:
                 case QuestAction.Tag:
-                    UpdateGame(v, dt);
+                case QuestAction.Race:
+                case QuestAction.Sniff:
+                case QuestAction.Votes:
+                case QuestAction.WalkAlong:
+                case QuestAction.Posters:
+                case QuestAction.Creep:
+                    UpdateGame(v, dt, direction);
                     break;
                 case QuestAction.SurviveAttack:
                     if (v.wasHit) Succeed();
@@ -385,7 +410,7 @@ namespace HappyHerd
             if (!Waiting) return;
             if (Visitor.quest.action == QuestAction.Blast && DistanceTo(Visitor) < Reach(QuestAction.Blast)) Succeed();
             else if (Visitor.quest.action == QuestAction.Tag) Giggle(Visitor);
-            else if (Visitor.quest.action == QuestAction.ApproachButcher) { Visitor.blastUsed = true; Fail(); }
+            else if (Visitor.quest.action == QuestAction.ApproachButcher || Visitor.quest.action == QuestAction.Creep) { Visitor.blastUsed = true; Fail(); }
         }
 
         void QuestAte(Food food)

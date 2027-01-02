@@ -1023,7 +1023,7 @@ namespace HappyHerd
             bool tired = sim.Age >= config.lifespanYears * 0.75f || sim.CrateStage == CrateStage.Nursing;
             bool moving = walking && sim.Phase == Phase.Playing;
             var mood = CharacterArt.SowMood(oinking > 0f, threatened, pleased > 0f || sim.Phase == Phase.Nirvana, tired,
-                sneaking: moving && sim.Place.dark, charging: moving && sim.BreakingOut);
+                sneaking: moving && (sim.Place.dark || sim.Tiptoe), charging: moving && sim.BreakingOut);
             pigRenderer.sprite = moods[(int)mood];
             // Walking, her legs step (the face stays); a foot comes down at the bottom of each bounce.
             var steps = walkFrames != null && moving && hop > 0f ? walkFrames[(int)mood] : null;

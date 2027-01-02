@@ -30,6 +30,12 @@ namespace HappyHerd
                 QuestAction.OinkOnCue => "Oink when it turns gold!",
                 QuestAction.Fetch => "Bring back 3 papers",
                 QuestAction.Tag => "Tag! Catch them 3 times",
+                QuestAction.Race => "Race the robot!",
+                QuestAction.Sniff => "Sniff out 3 files",
+                QuestAction.Votes => "Win 5 votes",
+                QuestAction.WalkAlong => "Walk beside them",
+                QuestAction.Posters => "Pull down 3 posters",
+                QuestAction.Creep => "Creep up, then freeze!",
                 _ => quest.hint,
             };
         }
@@ -161,6 +167,12 @@ namespace HappyHerd
                 case QuestAction.OinkOnCue: QuestGameArt.DrawCue(p); break;
                 case QuestAction.Fetch: QuestGameArt.DrawPaper(p, 1.1f); break;
                 case QuestAction.Tag: QuestGameArt.DrawHand(p); break;
+                case QuestAction.Race: QuestGameArt.DrawRobot(p, 0.8f); break;
+                case QuestAction.Sniff: QuestGameArt.DrawNose(p); break;
+                case QuestAction.Votes: QuestGameArt.DrawVote(p); break;
+                case QuestAction.WalkAlong: QuestGameArt.DrawSteps(p); break;
+                case QuestAction.Posters: QuestGameArt.DrawPoster(p); break;
+                case QuestAction.Creep: QuestGameArt.DrawEye(p, false); break;
                 case QuestAction.EatNear:
                     p.Outlined(ink, 1.4f, () => p.Circle(0, 1, 8, red));
                     p.Line(0, -6, 2, -10, 2f, ink);

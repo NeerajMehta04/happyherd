@@ -358,7 +358,7 @@ namespace HappyHerd
 
             freedBox.gameObject.SetActive(!Hush && Time.time < freedUntil);
 
-            visitorName.text = waiting ? visitor.quest.label : "";
+            visitorName.text = waiting && sim.Room == null ? visitor.quest.label : "";
             if (waiting) PlaceOverField(visitorName, visitor.position - new Vector2(0, QuestViews.LabelHeight(visitor.quest.id)), fieldSize);
             for (int i = 0; i < orbLabels.Length; i++)
             {
@@ -433,7 +433,7 @@ namespace HappyHerd
             }
             var quest = visitor.quest;
             bool timed = quest.action != QuestAction.Alive;
-            string task = QuestCues.Verb(quest) + (HerdSim.IsGame(quest.action) ? $" {visitor.count}/{sim.QuestGameCount}" : "");
+            string task = QuestCues.Verb(quest) + (HerdSim.IsGame(quest.action) && sim.QuestGameCount > 1 ? $" {visitor.count}/{sim.QuestGameCount}" : "");
             card.Set(quest.label, task, quest.hint, QuestViews.Pictures.TryGetValue(quest.id, out var drawn) ? drawn.picture : "",
                 Color.Lerp(quest.cardColor, Color.white, 0.35f), timed ? visitor.timer / Mathf.Max(0.01f, visitor.duration) : -1f,
                 Mathf.CeilToInt(visitor.timer) + "s", visitor.timer <= sim.QuestWarnSeconds, dt);

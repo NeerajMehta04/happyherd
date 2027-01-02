@@ -87,7 +87,7 @@ namespace HappyHerd
 
         Vector2 RandomFieldPoint()
         {
-            float min = config.fenceMargin + 16f, max = config.fieldSize - config.fenceMargin - 16f;
+            float min = Edge + (Edge < config.fenceMargin ? 0f : 16f), max = config.fieldSize - min;
             return Map.RandomPoint(Next, min, max, Body);
         }
 

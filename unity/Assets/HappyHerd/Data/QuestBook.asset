@@ -217,8 +217,8 @@ MonoBehaviour:
     age: 9.2
     captive: 0
     label: A tech founder
-    hint: Get hit by a hunter while they watch!
-    action: 6
+    hint: 'Touch the robot to start, then run past the 4 flags before it does!'
+    action: 15
     seconds: 0
     minLives: 0
     bodyColor: {r: 0.40392157, g: 0.9098039, b: 0.9764706, a: 1}
@@ -292,9 +292,9 @@ MonoBehaviour:
     age: 10
     captive: 0
     label: A lawyer
-    hint: Avoid hunters for 15 seconds!
-    action: 7
-    seconds: 15
+    hint: 'Follow your nose to 3 hidden files: blue is cold, red is hot!'
+    action: 16
+    seconds: 0
     minLives: 0
     bodyColor: {r: 0.76862746, g: 0.70980394, b: 0.99215686, a: 1}
     cardColor: {r: 0.76862746, g: 0.70980394, b: 0.99215686, a: 1}
@@ -317,8 +317,8 @@ MonoBehaviour:
     age: 10.8
     captive: 0
     label: A ballot organizer
-    hint: Get hit by a hunter while they witness the fight!
-    action: 6
+    hint: 'Walk up to people on the street. Everyone you meet votes for the pigs!'
+    action: 17
     seconds: 0
     minLives: 0
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
@@ -417,9 +417,9 @@ MonoBehaviour:
     age: 11.6
     captive: 0
     label: A corporate exec
-    hint: Walk close and stay near them for 3 seconds!
-    action: 0
-    seconds: 3
+    hint: 'Stay in the circle beside them and show them 3 shops!'
+    action: 18
+    seconds: 0
     minLives: 1
     bodyColor: {r: 1, g: 0.972549, b: 0.90588236, a: 1}
     cardColor: {r: 0.5803922, g: 0.6392157, b: 0.72156864, a: 1}
@@ -442,9 +442,9 @@ MonoBehaviour:
     age: 12.3
     captive: 0
     label: A politician
-    hint: Avoid hunters for 20 seconds!
-    action: 7
-    seconds: 20
+    hint: 'Stand at each hunters'' poster until it comes off!'
+    action: 19
+    seconds: 0
     minLives: 0
     bodyColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
     cardColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
@@ -467,9 +467,9 @@ MonoBehaviour:
     age: 13
     captive: 0
     label: The butcher (hesitating)
-    hint: Walk toward them slowly - no Oink Blast!
-    action: 1
-    seconds: 3
+    hint: 'Creep closer while his eyes are shut. Let go when they open, and no Oink!'
+    action: 20
+    seconds: 0
     minLives: 2
     bodyColor: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
     cardColor: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}

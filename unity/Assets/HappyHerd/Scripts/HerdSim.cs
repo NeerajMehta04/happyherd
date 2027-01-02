@@ -265,10 +265,14 @@ namespace HappyHerd
         public static Vector2 Pace(Vector2 direction) =>
             direction.x != 0f && direction.y != 0f && direction.sqrMagnitude > 1.001f ? direction * Diagonal : direction;
 
+        /// <summary>How near the edge of the field she can walk: to the fence, or in the Town into the lanes along its thin wall.</summary>
+        float Edge => Place.look == PlaceLook.Town ? Mathf.Min(config.fenceMargin, Map.cell + Body) : config.fenceMargin;
+
         void Move(float dt, Vector2 direction)
         {
             direction = Pace(direction);
-            float min = config.fenceMargin, max = config.fieldSize - config.fenceMargin;
+            if (Tiptoe) direction *= config.creepPace;
+            float min = Edge, max = config.fieldSize - Edge;
             var next = PlayerPosition + direction * (config.playerSpeed * (1f + Perks[PerkKind.Speed]) * TerrainSpeed * dt);
             PlayerPosition = Map.Slide(PlayerPosition, new Vector2(Mathf.Clamp(next.x, min, max), Mathf.Clamp(next.y, min, max)), Body);
         }

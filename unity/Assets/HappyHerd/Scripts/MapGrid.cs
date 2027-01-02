@@ -270,6 +270,24 @@ namespace HappyHerd
             return Inside(here) ? distance[Index(here)] : -1;
         }
 
+        /// <summary>About how far a walk from one point to the other is, in pixels: smooth from step to step, and straight when nothing is in the way.</summary>
+        public float Walk(Vector2 from, Vector2 to)
+        {
+            float straight = Vector2.Distance(from, to), best = float.MaxValue;
+            if (empty || Clear(from, to)) return straight;
+            Flow(SquareOf(to));
+            var here = SquareOf(from);
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    var square = here + new Vector2Int(x, y);
+                    if (!Inside(square) || distance[Index(square)] < 0) continue;
+                    // The squares are counted round corners, never across: slanting ways are shorter than that.
+                    best = Mathf.Min(best, Vector2.Distance(from, Centre(square)) + distance[Index(square)] * cell * 0.85f);
+                }
+            return best < float.MaxValue ? Mathf.Max(straight, best) : straight;
+        }
+
         /// <summary>A random spot between <paramref name="min"/> and <paramref name="max"/> where a body fits.</summary>
         public Vector2 RandomPoint(Func<float> next, float min, float max, float radius)
         {

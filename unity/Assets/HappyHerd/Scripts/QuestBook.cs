@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HappyHerd
 {
     /// <summary>What a visitor asks for. Getaway is done on the road: bales pushed off while the filmmaker films.</summary>
-    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag }
+    public enum QuestAction { Approach, ApproachButcher, EatNear, EatGolden, Blast, Sequence, SurviveAttack, Survive, Spin, Alive, Getaway, LeadCamera, OinkOnCue, Fetch, Tag, Race, Sniff, Votes, WalkAlong, Posters, Creep }
 
     [Serializable]
     public class Quest
@@ -136,15 +136,15 @@ namespace HappyHerd
                 "#86EFAC", "#86EFAC", "Dolly", "A chef's plant-based menu changed 10,000 meals"),
             Q("filmmaker", 8f, "A documentary filmmaker", "Push 3 bales off the getaway truck while she films!", QuestAction.Getaway, 0,
                 Cream, "#C084FC", "Ruby", "A documentary seen by 50 million revealed pigs feel grief"),
-            Q("tech-founder", 9.2f, "A tech founder", "Get hit by a hunter while they watch!", QuestAction.SurviveAttack, 0,
+            Q("tech-founder", 9.2f, "A tech founder", "Touch the robot to start, then run past the 4 flags before it does!", QuestAction.Race, 0,
                 "#67E8F9", "#67E8F9", "Tina", "Lab-grown meat startup launched after witnessing survival"),
             Q("whistleblower", 3.2f, "A whistleblower", "Pick up the 3 papers they dropped and bring them back!", QuestAction.Fetch, 0,
                 Cream, "#FB923C", "Clara", "A whistleblower's testimony led to the first criminal farm case"),
             Q("schoolteacher", 7.2f, "A school teacher", "Press all 4 direction keys while nearby - perform!", QuestAction.Spin, 0,
                 Cream, "#60A5FA", "Lola", "A generation grew up learning pigs score higher than dogs in IQ tests"),
-            Q("lawyer", 10, "A lawyer", "Avoid hunters for 15 seconds!", QuestAction.Survive, 15,
+            Q("lawyer", 10, "A lawyer", "Follow your nose to 3 hidden files: blue is cold, red is hot!", QuestAction.Sniff, 0,
                 "#C4B5FD", "#C4B5FD", "Sara", "Animal personhood lawsuit filed and won"),
-            Q("ballot-organizer", 10.8f, "A ballot organizer", "Get hit by a hunter while they witness the fight!", QuestAction.SurviveAttack, 0,
+            Q("ballot-organizer", 10.8f, "A ballot organizer", "Walk up to people on the street. Everyone you meet votes for the pigs!", QuestAction.Votes, 0,
                 Cream, "#FBBF24", "Pearl", "The ballot measure passed - gestation crates banned statewide"),
             Q("sanctuary-founder", 14.7f, "A sanctuary founder", "Walk close - stay near them for 3 seconds!", QuestAction.Approach, 3,
                 "#86EFAC", "#86EFAC", "Grace", "A sanctuary opened after one pig's story moved a nation"),
@@ -152,11 +152,11 @@ namespace HappyHerd
                 Cream, "#4ADE80", "Asha", "An environmental lawsuit shut down the state's largest hog farm"),
             Q("author", 17.7f, "A children's author", "Press all 4 direction keys while nearby!", QuestAction.Spin, 0,
                 "#FCA5A5", "#FCA5A5", "Zoe", "Millions of children grew up knowing pigs have feelings"),
-            Q("corp-ethics", 11.6f, "A corporate exec", "Walk close and stay near them for 3 seconds!", QuestAction.Approach, 3,
+            Q("corp-ethics", 11.6f, "A corporate exec", "Stay in the circle beside them and show them 3 shops!", QuestAction.WalkAlong, 0,
                 Cream, "#94A3B8", "Eva", "A retailer pledge to go crate-free shifted 10 million purchases", 1),
-            Q("politician", 12.3f, "A politician", "Avoid hunters for 20 seconds!", QuestAction.Survive, 20,
+            Q("politician", 12.3f, "A politician", "Stand at each hunters' poster until it comes off!", QuestAction.Posters, 0,
                 "#60A5FA", "#60A5FA", "Amy", "A national welfare law passed - first of its kind"),
-            Q("butcher-redemption", 13, "The butcher (hesitating)", "Walk toward them slowly - no Oink Blast!", QuestAction.ApproachButcher, 3,
+            Q("butcher-redemption", 13, "The butcher (hesitating)", "Creep closer while his eyes are shut. Let go when they open, and no Oink!", QuestAction.Creep, 0,
                 "#EF4444", "#EF4444", "Kate", "A butcher who'd seen thousands - this one had a story", 2),
             Q("news-crew", 18.8f, "A global news crew", "Simply be alive - survival IS the story!", QuestAction.Alive, 0,
                 "#FCD34D", "#FCD34D", "Lucy", "An international treaty signed as the world watched"),

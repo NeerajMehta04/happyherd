@@ -33,9 +33,10 @@ namespace HappyHerd
 
         public static bool IsGame(QuestAction action) =>
             action == QuestAction.LeadCamera || action == QuestAction.OinkOnCue || action == QuestAction.Fetch
-            || action == QuestAction.Tag;
+            || action == QuestAction.Tag || IsTownGame(action);
 
-        public int QuestGameCount => config.questGameCount;
+        /// <summary>How many parts the waiting visitor's game has.</summary>
+        public int QuestGameCount => CountOf(config, Visitor?.quest.action ?? QuestAction.Fetch);
 
         void SetUpGame(Quest quest, Vector2 at)
         {
@@ -48,12 +49,13 @@ namespace HappyHerd
             }
             else if (quest.action == QuestAction.Fetch)
                 for (int i = 0; i < config.questGameCount; i++) marks.Add(new QuestMark { position = MarkSpot(at) });
+            else if (IsTownGame(quest.action)) SetUpTownGame(Visitor);
         }
 
         /// <summary>An open spot away from the visitor and the other marks.</summary>
         Vector2 MarkSpot(Vector2 visitor)
         {
-            float min = config.fenceMargin + 14f, max = config.fieldSize - config.fenceMargin - 14f;
+            float min = Edge + 14f, max = config.fieldSize - min;
             var best = visitor;
             float bestGap = -1f;
             for (int tries = 0; tries < 16; tries++)
@@ -73,21 +75,22 @@ namespace HappyHerd
             foreach (var mark in marks) mark.position = Inside(mark.position, 14f);
         }
 
-        void UpdateGame(Visitor v, float dt)
+        void UpdateGame(Visitor v, float dt, Vector2 direction)
         {
             if (!v.Arrived || v.intro < config.questIntroSeconds) return;
             if (v.quest.action == QuestAction.LeadCamera) LeadCamera(v, dt);
             else if (v.quest.action == QuestAction.OinkOnCue) TurnCue(v, dt);
             else if (v.quest.action == QuestAction.Fetch) Fetch(v);
             else if (v.quest.action == QuestAction.Tag) Tag(v, dt);
+            else UpdateTownGame(v, dt, direction);
         }
 
         void StepDone(Visitor v, Vector2 at, int by = 1)
         {
             v.count += by;
             QuestStep?.Invoke(at, v.count);
-            if (v.count >= config.questGameCount) Succeed();
-            else Shout($"{(v.quest.action == QuestAction.Tag ? "Got them! " : "")}{v.count} of {config.questGameCount}", PopKind.Good);
+            if (v.count >= QuestGameCount) Succeed();
+            else Shout($"{(v.quest.action == QuestAction.Tag ? "Got them! " : "")}{v.count} of {QuestGameCount}", PopKind.Good);
         }
 
         // ---- Lead the camera ----
@@ -273,6 +276,7 @@ namespace HappyHerd
             {
                 if (!Waiting) return null;
                 if (Visitor.quest.action == QuestAction.OinkOnCue || !IsGame(Visitor.quest.action) || !Visitor.Arrived) return Visitor.position;
+                if (IsTownGame(Visitor.quest.action)) return TownGoal(Visitor);
                 Vector2? next = null;
                 foreach (var mark in marks)
                     if (!mark.done && (next == null || (mark.position - PlayerPosition).sqrMagnitude < (next.Value - PlayerPosition).sqrMagnitude)) next = mark.position;

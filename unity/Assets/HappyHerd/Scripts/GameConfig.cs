@@ -550,6 +550,35 @@ namespace HappyHerd
         public float questGameSeconds = 25f;
         [Tooltip("How many crates to film, pictures to make or papers to fetch.")]
         public int questGameCount = 3;
+        [Tooltip("The Town's visitors with a game wait this long.")]
+        public float townGameSeconds = 35f;
+        [Tooltip("The tech founder's robot (px/s; she walks 115).")]
+        public float robotSpeed = 98f;
+        [Tooltip("The lawyer's files: how near she must come to find one, and from how far she smells it.")]
+        public float sniffReach = 28f;
+        public float scentRange = 420f;
+        [Tooltip("This near, a corner of the file peeks out and wiggles.")]
+        public float filePeek = 72f;
+        [Tooltip("The ballot organizer: how many votes, how near a person she must come, and how long it takes to win them over (one at a time).")]
+        public int votesNeeded = 5;
+        public float voteReach = 34f;
+        public float voteSeconds = 1f;
+        [Tooltip("The exec: how fast they walk, and how long they stand in front of a shop.")]
+        public float walkAlongSpeed = 58f;
+        public float thinkSeconds = 1.3f;
+        [Tooltip("The politician's posters: how near, and how long she pulls at one.")]
+        public float posterReach = 28f;
+        public float posterSeconds = 0.8f;
+        [Tooltip("The hesitating butcher: from how far he notices her, how near she must get, and her share of her pace on tiptoe.")]
+        public float creepRange = 150f;
+        public float creepReach = 40f;
+        public float creepPace = 0.32f;
+        [Tooltip("Seconds his eyes are shut (least, most), flutter, and are open; the moment she has to let go; how far he backs off when he sees her move.")]
+        public Vector2 eyesShutSeconds = new Vector2(1.2f, 2.1f);
+        public float eyesFlutterSeconds = 0.55f;
+        public float eyesOpenSeconds = 1.5f;
+        public float freezeGrace = 0.3f;
+        public float creepBack = 45f;
         [Tooltip("Tag: how long the child plays before they must go home. No hunter comes meanwhile.")]
         public float tagSeconds = 30f;
         [Tooltip("Tag: how near she must be to catch the child (px), and how near makes them run.")]

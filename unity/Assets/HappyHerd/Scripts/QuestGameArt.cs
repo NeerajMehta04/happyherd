@@ -5,7 +5,7 @@ namespace HappyHerd
     /// <summary>The small things of the visitors' games, painted in code: a camera, a sheet of paper, a tick, a ring and dots.</summary>
     public static class QuestGameArt
     {
-        static Sprite camera, paper, tick, badge, ring, dot;
+        static Sprite camera, paper, tick, badge, ring, dot, robot, flag, vote, eyeOpen, eyeShut;
 
         static Sprite Paint(float half, System.Action<Painter> draw)
         {
@@ -71,6 +71,97 @@ namespace HappyHerd
             foreach (var (x, y) in new[] { (-10.5f, 5.5f), (-9.5f, 9f) }) p.Line(x, y, x + 4.5f, y, 1.6f, Painter.Hex("#F5B301"));
         }
 
+        /// <summary>The tech founder's little robot: a round head with a screen for a face, on two wheels.</summary>
+        public static void DrawRobot(Painter p, float s = 1f)
+        {
+            Color shell = Painter.Hex("#F4F7FA"), teal = Painter.Hex("#2FA7A0"), dark = Painter.Hex("#26323D");
+            p.Outlined(PlaceholderArt.Ink, 1.4f, () =>
+            {
+                p.Line(0, -9 * s, 0, -13 * s, 1.6f * s, teal);
+                p.Circle(0, -14 * s, 2 * s, Painter.Hex("#FF6B57"));
+                p.RoundRect(-9 * s, -10 * s, 18 * s, 13 * s, 5 * s, shell);
+                p.RoundRect(-7 * s, 3 * s, 14 * s, 6 * s, 2 * s, teal);
+                p.Circle(-5.5f * s, 10 * s, 3 * s, dark);
+                p.Circle(5.5f * s, 10 * s, 3 * s, dark);
+            });
+            p.RoundRect(-7 * s, -8 * s, 14 * s, 9 * s, 3 * s, dark);
+            p.Circle(-3 * s, -4 * s, 1.7f * s, Painter.Hex("#7CF3E6"));
+            p.Circle(3 * s, -4 * s, 1.7f * s, Painter.Hex("#7CF3E6"));
+            p.Arc(0, -3 * s, 2.6f * s, 1.1f * s, 0.5f, Mathf.PI - 0.5f, Painter.Hex("#7CF3E6"));
+        }
+
+        static void DrawFlag(Painter p)
+        {
+            p.Outlined(PlaceholderArt.Ink, 1.4f, () =>
+            {
+                p.Line(-7, -15, -7, 13, 2.4f, Painter.Hex("#F3E3C3"));
+                p.Rectangle(-6, -15, 17, 12, Color.white);
+            });
+            for (int y = 0; y < 3; y++) for (int x = 0; x < 4; x++) if ((x + y) % 2 == 0) p.Rectangle(-6 + x * 4.25f, -15 + y * 4, 4.25f, 4, Painter.Hex("#3A2A26"));
+        }
+
+        /// <summary>A pig's snout and the scent it follows.</summary>
+        public static void DrawNose(Painter p)
+        {
+            p.Outlined(PlaceholderArt.Ink, 1.4f, () => p.Ellipse(-1, 3, 8.5f, 6.5f, Painter.Hex("#F490A8")));
+            p.Ellipse(-4, 3, 1.6f, 2.6f, Painter.Hex("#8C3B50"));
+            p.Ellipse(2, 3, 1.6f, 2.6f, Painter.Hex("#8C3B50"));
+            string[] warm = { "#4AA3E0", "#F5B301", "#EF4B36" };
+            for (int i = 0; i < 3; i++) p.Circle(-7 + i * 7, -7 - (i == 1 ? 2 : 0), 2.1f, Painter.Hex(warm[i]));
+        }
+
+        /// <summary>A voting slip with a green tick.</summary>
+        public static void DrawVote(Painter p)
+        {
+            p.Outlined(PlaceholderArt.Ink, 1.3f, () => p.RoundRect(-8, -9, 16, 18, 2, Painter.Hex("#FFFDF5")));
+            p.Line(-5, -5.5f, 5, -5.5f, 1.3f, Painter.Hex("#B8A48E"));
+            p.Stroke(Painter.Hex("#2E9B57"), 3f, new Vector2(-4.5f, 2f), new Vector2(-1f, 5.5f), new Vector2(5f, -1.5f));
+        }
+
+        /// <summary>Two sets of footprints side by side: shoes and trotters.</summary>
+        public static void DrawSteps(Painter p)
+        {
+            Color shoe = Painter.Hex("#6B4A36"), trotter = Painter.Hex("#EE7F98");
+            foreach (var (x, y) in new[] { (-6.5f, 5f), (-3.5f, -5f) }) { p.Ellipse(x, y - 1.5f, 2.1f, 3.2f, shoe); p.Circle(x, y + 3.4f, 1.6f, shoe); }
+            foreach (var (x, y) in new[] { (3.5f, 5f), (6.5f, -5f) }) { p.Ellipse(x - 1.5f, y, 1.3f, 3f, trotter); p.Ellipse(x + 1.5f, y, 1.3f, 3f, trotter); }
+        }
+
+        /// <summary>A hunters' poster coming off.</summary>
+        public static void DrawPoster(Painter p)
+        {
+            p.Outlined(PlaceholderArt.Ink, 1.3f, () => p.Polygon(Painter.Hex("#F6E3B4"), new Vector2(-7, -9), new Vector2(3, -9), new Vector2(7, -5), new Vector2(7, 9), new Vector2(-7, 9)));
+            p.Triangle(new Vector2(3, -9), new Vector2(7, -5), new Vector2(2, -4), Painter.Hex("#FFF8E4"));
+            p.Circle(0, 0, 3.8f, Painter.Hex("#F58FA6"));
+            p.Ellipse(0, 1, 1.8f, 1.3f, Painter.Hex("#C95673"));
+            p.Rectangle(-4.5f, 5.5f, 9, 1.6f, Painter.Hex("#C8553D"));
+        }
+
+        /// <summary>The hesitating butcher's eyes: open, or shut with their lashes down.</summary>
+        public static void DrawEye(Painter p, bool open)
+        {
+            var ink = PlaceholderArt.Ink;
+            foreach (float x in new[] { -5.5f, 5.5f })
+            {
+                if (open)
+                {
+                    p.Outlined(ink, 1.5f, () => p.Ellipse(x, -1, 4f, 5.2f, Color.white));
+                    p.Circle(x, 0, 2.3f, ink);
+                    p.Circle(x + 0.8f, -1, 0.8f, Color.white);
+                }
+                else
+                {
+                    p.Arc(x, -3, 4.2f, 2f, 0.25f, Mathf.PI - 0.25f, ink);
+                    p.Line(x - 2.6f, 1, x - 3.8f, 3.2f, 1.4f, ink);
+                    p.Line(x, 1.8f, x, 4.2f, 1.4f, ink);
+                    p.Line(x + 2.6f, 1, x + 3.8f, 3.2f, 1.4f, ink);
+                }
+            }
+        }
+
+        public static Sprite Robot() => robot != null ? robot : robot = Paint(19, p => DrawRobot(p, 1.1f));
+        public static Sprite Flag() => flag != null ? flag : flag = Paint(18, DrawFlag);
+        public static Sprite Vote() => vote != null ? vote : vote = Paint(13, DrawVote);
+        public static Sprite Eye(bool open) => open ? eyeOpen != null ? eyeOpen : eyeOpen = Paint(13, p => DrawEye(p, true)) : eyeShut != null ? eyeShut : eyeShut = Paint(13, p => DrawEye(p, false));
         public static Sprite Camera() => camera != null ? camera : camera = Paint(13, p => DrawCamera(p));
         public static Sprite Paper() => paper != null ? paper : paper = Paint(13, p => DrawPaper(p, 1.1f));
 

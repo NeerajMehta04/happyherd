@@ -61,7 +61,7 @@ townspeople with a shopping bag, and the delivery van. Signs, parcels, SOLD OUT 
 A. (built) The new street, the shops, the customers, the counters and the butchers who come out (painted stand-ins until the pictures come).
 B. (built) The plant shop's door and its room.
 C. (built) Changing minds with an Oink beside the queue, and shops that turn green for good (the Veggie Grill, the Green Mart).
-D. The Town's seven visitors fitted to this street (the ballot organizer's votes, the hesitant butcher at his own door), then the escape by night.
+D. (the visitors built, see `QUEST_GAMES.md`) The Town's visitors each have a little game on this street. Still to come: the escape by night.
 
 ## Open questions
 - The wanted posters are switched off, as the counters do their job (`posters` on the Town turns them on again). Fine?
