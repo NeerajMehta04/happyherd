@@ -372,9 +372,12 @@ namespace HappyHerd
             SanctuaryBook.FriendshipTree => 46f * thing.height / 500f,
             SanctuaryBook.Oak => 20f * thing.height / 270f,
             SanctuaryBook.AppleTree => 18f * thing.height / 270f,
-            SanctuaryBook.Truck => 88f,
+            SanctuaryBook.Truck => 94f,
             _ => SanctuaryBook.IsRock(thing.picture) ? thing.height * 0.62f : 0f,
         };
+
+        /// <summary>How far behind its foot its middle stands on the ground: the truck is seen at an angle.</summary>
+        static float Middle(HomeThing thing) => thing.picture == SanctuaryBook.Truck ? 40f : 8f;
 
         /// <summary>The nearest free spot: not in a tree, the truck or the barn, and on the land.</summary>
         public Vector2 Free(Vector2 p, float round = 16f)
@@ -385,9 +388,9 @@ namespace HappyHerd
                     float least = Thickness(thing);
                     if (least <= 0f) continue;
                     least += round;
-                    float dx = p.x - thing.x, dy = (p.y - (thing.y - 8f)) * 1.5f, far = Mathf.Sqrt(dx * dx + dy * dy);
+                    float middle = thing.y - Middle(thing), dx = p.x - thing.x, dy = (p.y - middle) * 1.5f, far = Mathf.Sqrt(dx * dx + dy * dy);
                     if (far >= least || far < 0.1f) continue;
-                    p = new Vector2(thing.x + dx / far * least, thing.y - 8f + dy / far * least / 1.5f);
+                    p = new Vector2(thing.x + dx / far * least, middle + dy / far * least / 1.5f);
                 }
             foreach (var stone in Stones)
             {

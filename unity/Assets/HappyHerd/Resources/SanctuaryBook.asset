@@ -44,7 +44,7 @@ MonoBehaviour:
   - picture: Places/sanctuary-truck
     x: 1050
     y: 1650
-    height: 150
+    height: 200
     width: 0
     flipped: 0
   - picture: Places/sanctuary-bridge

@@ -1,6 +1,6 @@
 """Cuts the carer, the vet and what they need (unity/ArtSource, made with Gemini on magenta) and sizes them for the game:
    both standing, walking and kneeling, the six foods, the bowl in two layers, the full bowl of the buttons, the sore foot
-   and the healthy one in pieces, the vet's tools, and the truck with nobody at its wheel.
+   and the healthy one in pieces, the vet's tools.
    python tools/cut-care.py [folder for everything, to look at it first]"""
 import sys
 from PIL import Image,ImageDraw,ImageFilter
@@ -67,10 +67,3 @@ for i,n in enumerate(('Icons/vet-brush','Icons/vet-trimmer','Icons/vet-file','Fo
     x,y=i%2*512,i//2*512;im=sheet.crop((x,y,x+512,y+512));im=im.crop(box(im));k=240/max(im.size);w,h=round(im.width*k),round(im.height*k)
     o=Image.new('RGBA',(256,256),(74,42,32,0));o.paste(sized(im,w,h),((256-w)//2,(256-h)//2));save(o,n)
 save(sized(well.crop((180,330,800,950)),128,128),'Icons/vet-foot')
-
-# The Sanctuary's truck: the vet walks about there, so its window is empty, as it was drawn.
-t=Image.open(R+'Places/farm-truck.png').convert('RGBA');c=Image.open(R+'Places/getaway-pickup.png').convert('RGBA');src=Image.open(A+'getaway-pickup.png').convert('RGB');a=np.asarray(src).astype(int)
-bx=Image.fromarray(((a[...,1]-np.maximum(a[...,0],a[...,2])<90)*255).astype(np.uint8)).getbbox();cb=c.getchannel('A').point(lambda v:255*(v>127)).getbbox();k=(cb[2]-cb[0])/(bx[2]-bx[0])
-plain=src.resize((round(1024*k),round(1024*k)),Image.LANCZOS);dx,dy=round(bx[0]*k)-cb[0],round(bx[1]*k)-cb[1];down=t.height-c.height
-win=(428,60,566,192);m=Image.new('L',t.size,0);ImageDraw.Draw(m).rounded_rectangle(win,10,fill=255);m=m.filter(ImageFilter.GaussianBlur(2))
-p=plain.crop((dx,dy-down,dx+t.width,dy-down+t.height)).convert('RGBA');o=t.copy();o.paste(p,(0,0),m);o.putalpha(t.getchannel('A'));save(o,'Places/sanctuary-truck')

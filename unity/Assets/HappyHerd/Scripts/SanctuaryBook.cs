@@ -116,7 +116,7 @@ namespace HappyHerd
         public void ApplyDefaults()
         {
             HomeThing T(string picture, float x, float y, float height, bool flipped = false, float width = 0f) => new HomeThing(picture, x, y, height, flipped, width);
-            always = new List<HomeThing> { T(FriendshipTree, 1400, 1290, 500), T(Barn, 1400, 800, 430), T(Truck, 1050, 1650, 150), T(Bridge, Sanctuary.Bridge.x, Sanctuary.Bridge.y, 157) };
+            always = new List<HomeThing> { T(FriendshipTree, 1400, 1290, 500), T(Barn, 1400, 800, 430), T(Truck, 1050, 1650, 200), T(Bridge, Sanctuary.Bridge.x, Sanctuary.Bridge.y, 157) };
             homes.Clear();
             void Add(string pig, float x, float y, HomeLife life, string line, string gift, float lx, float ly, float reach, string place, float sx, float sy, params HomeThing[] things) =>
                 homes.Add(new Home { pig = pig, spot = new Vector2(x, y), life = life, line = line, gift = gift, land = new Vector2(lx, ly), reach = reach, place = place, sign = new Vector2(sx, sy), things = new List<HomeThing>(things) });

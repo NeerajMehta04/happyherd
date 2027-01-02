@@ -342,7 +342,7 @@ namespace HappyHerd
 
         static bool Flat(string picture) => picture == SanctuaryBook.Mud || picture == SanctuaryBook.Soil || picture == SanctuaryBook.Garden || picture == SanctuaryBook.SunflowerBed;
         /// <summary>How far behind its foot someone may stand and still be in front of it: inside the shelter, or on the bridge.</summary>
-        static float Depth(HomeThing thing) => thing.picture == SanctuaryBook.Shelter ? 80f : thing.picture == SanctuaryBook.Bridge ? 112f : 0f;
+        static float Depth(HomeThing thing) => thing.picture == SanctuaryBook.Shelter ? 80f : thing.picture == SanctuaryBook.Bridge ? 112f : thing.picture == SanctuaryBook.Truck ? 36f : 0f;
         static bool Tree(string picture) => picture == SanctuaryBook.Oak || picture == SanctuaryBook.AppleTree || picture == SanctuaryBook.FriendshipTree;
 
         void Put(HomeThing thing, Sanctuary.Friend owner)
@@ -367,6 +367,13 @@ namespace HappyHerd
                 float across = tree ? wide * 0.76f : wide * 1.02f, deep = tree ? thing.height * 0.2f : barn ? thing.height * 0.38f : Mathf.Min(thing.height * 0.3f, wide * 0.34f);
                 stand.shade.localScale = new Vector3(across / 100f, deep / 28f, 1f);
                 stand.shade.localPosition = new Vector3(thing.height * 0.03f, barn ? 62f : thing.height * 0.04f) / HappyHerdGame.PixelsPerUnit;
+            }
+            if (thing.picture == SanctuaryBook.Truck)
+            {
+                // It stands at an angle, and so does its shade.
+                stand.shade.localScale = new Vector3(wide * 1.08f / 100f, wide * 0.3f / 28f, 1f);
+                stand.shade.localPosition = new Vector3(5f, thing.height * 0.23f) / HappyHerdGame.PixelsPerUnit;
+                stand.shade.localRotation = Quaternion.Euler(0f, 0f, thing.flipped ? -24f : 24f);
             }
             stand.body = Make("Body", stand.calm, flat ? FlatOrder : Order(thing.y - Depth(thing)), stand.root.transform);
             stand.picture = stand.body.GetComponent<SpriteRenderer>();
